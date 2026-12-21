@@ -1,0 +1,14 @@
+# Metron
+
+Android app that shows in depth what drains the battery, in Kotlin and Jetpack Compose, package `de.wg.metron`, GPL-3.0-or-later.
+
+- Gates: `make build`, `make test`, `make lint`; `make check` runs all; `make probe` checks data access on the connected phone. JDK 17 and `~/Android/Sdk` come from `tools/setup-android-sdk.sh`; Robolectric tests need JDK 21 or newer.
+- Language: code, comments, docs and commit subjects in English. App texts only in `app/src/main/res/values*/strings.xml`: English default plus German (`values-de`); every new user-visible string goes there, and `make lint` runs `tools/check-strings.py`.
+- Commit subjects: English, imperative, at most 72 characters, for example `Add checkin parser`.
+- Versions: Semantic Versioning in `gradle.properties` (`metron.versionName`); versionCode = MAJOR*10000 + MINOR*100 + PATCH; tags `vX.Y.Z`.
+- Never commit a real `dumpsys` output, bugreport or export from a device: it lists the owner's apps. Test dumps in `core/src/test/resources/checkin/` are invented.
+- Device work on voyager (Pixel 8 Pro, GrapheneOS): only when it is unlocked; `adb shell svc power stayon usb` before, `adb shell svc power stayon false` after, also on abort.
+- p94-hig: parts mobile (app screens), text (script and Makefile output) and doku (README, CHANGELOG, docs/) apply.
+
+claude-post: lokal startet es von selbst; ohne Hook-Ausgabe `claude-post start`. In der Cloud zuerst `add_repo Weegee/claude-post` und
+`add_repo Weegee/claude-tools`, dann `CLAUDE_POST_DIR=<Klon von claude-post> python3 -I <Klon von claude-tools>/post/claude_post_main.py start`. Regeln: Skill claude-post.
