@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <!-- Placeholder launcher icon until the chosen icon is built. -->
+    <color name="ic_launcher_background">#1C1B1F</color>
+    <color name="ic_launcher_symbol">#FF91AF</color>
+</resources>

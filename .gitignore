@@ -1,0 +1,23 @@
+# Build output
+build/
+.gradle/
+.kotlin/
+.cxx/
+local.properties
+captures/
+__pycache__/
+*.apk
+*.aab
+# IDE
+.idea/
+*.iml
+# Working papers of the owner: never commit
+/CHECKPOINT.md
+# Claude Code working state
+/.claude/worktrees/
+/.claude/create/
+/.claude/settings.local.json
+# Exports and dumps from the phone: they list the owner's apps
+*.checkin.txt
+/metron-*.md
+/metron-*.json
