@@ -208,7 +208,8 @@ private class ParseState {
                     val u = b.uid(uid)
                     u.stats = u.stats.copy(powerMah = mah, isSystemConsumer = isSystem, screenMah = screen)
                 } else if (uid == 0) {
-                    b.components[label] = mah
+                    // A label can repeat (real dumps print `???` several times): add the values up.
+                    b.components[label] = (b.components[label] ?: 0.0) + mah
                 }
             }
             "nt" -> {

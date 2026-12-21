@@ -13,6 +13,10 @@
     <uses-permission
         android:name="android.permission.BATTERY_STATS"
         tools:ignore="ProtectedPermissions" />
+    <!-- dumpsys batterystats looks up packages of all users and refuses without it (device probe, plan 003). -->
+    <uses-permission
+        android:name="android.permission.INTERACT_ACROSS_USERS"
+        tools:ignore="ProtectedPermissions" />
     <!-- Metron shows the names and icons of all apps that use the battery, so it has to see every installed app. -->
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"

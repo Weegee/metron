@@ -12,4 +12,6 @@ dependencies {
 }
 tasks.test {
     useJUnit()
+    // tools/probe.sh passes a dump from the phone to LiveDumpTest; empty means skip.
+    systemProperty("metron.liveDump", System.getProperty("metron.liveDump") ?: "")
 }

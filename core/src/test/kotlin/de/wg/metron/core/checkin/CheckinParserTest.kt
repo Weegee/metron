@@ -115,6 +115,13 @@ class CheckinParserTest {
     }
 
     @Test
+    fun repeatedComponentLabelsAddUp() {
+        // The device probe found `???` four times in a real dump; 1.5 + 2.5 = 4.0 mAh.
+        val d = CheckinParser.parse("9,0,i,vers,36\n9,0,l,pwi,???,1.5,1,0,0\n9,0,l,pwi,???,2.5,1,0,0\n")
+        assertEquals(4.0, d.current!!.componentPowerMah["???"]!!, 0.0001)
+    }
+
+    @Test
     fun notAvailableStartCountIsNull() {
         val d = CheckinParser.parse("9,0,i,vers,36\n9,0,l,bt,N/A,10,10,10,10,1,5,5,4950\n")
         val bt = d.current!!.battery

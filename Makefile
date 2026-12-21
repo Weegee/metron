@@ -8,7 +8,7 @@ export JAVA_HOME ANDROID_HOME METRON_TEST_JDK
 GRADLE := ./gradlew --console=plain --max-workers=$(JOBS)
 APK := app/build/outputs/apk/debug/app-debug.apk
 
-.PHONY: help build test test-jdk test-host lint check-strings check render release-smoke clean
+.PHONY: help build test test-jdk test-host lint check-strings check render release-smoke probe clean
 .NOTPARALLEL:
 
 help:
@@ -19,6 +19,7 @@ help:
 	@echo "make check          build, test, lint and the shrunk release build in one run"
 	@echo "make render         record the screens as images in app/build/outputs/roborazzi/"
 	@echo "make release-smoke  build the shrunk release APK with the debug key"
+	@echo "make probe          check data access on the connected phone (needs adb and an unlocked phone)"
 	@echo "make clean          remove the build output"
 
 build:
@@ -58,6 +59,9 @@ render: test-jdk
 # R8 can break what the JVM tests cannot see: build the shrunk APK, signed with the debug key.
 release-smoke:
 	$(GRADLE) -Pmetron.debugSignRelease=true :app:assembleRelease
+
+probe:
+	tools/probe.sh run
 
 clean:
 	$(GRADLE) clean
