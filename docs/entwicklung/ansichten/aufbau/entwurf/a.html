@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="text-scale" content="scale">
+<title>Metron, Aufbau A</title>
+<link rel="stylesheet" href="mock.css">
+<script src="mock.js"></script>
+</head>
+<body>
+<script>
+// Variant A: one scrolling start screen, no bottom navigation. Access page from the top bar.
+const v = view();
+const section = (t, rows) => `<section class="sec"><h2>${t}</h2>${facts(rows)}</section>`;
+if (v === 'start') {
+  // State: Nutzungszugriff an, Tiefe Werte fehlen.
+  mount(`${topbar('Metron', { actions: [[ICON.export, 'Exportieren'], [ICON.key, 'Zugang']] })}
+  <main class="scroll">
+    <section class="hero"><div class="big">31 %</div>
+      <div class="sub"><b>seit gestern 22:40</b>, 3,8 % pro Stunde<br>Bildschirm an 2 h 05 min, aus 16 h 25 min (2,9 % pro Stunde)</div></section>
+    <div class="pad"><div class="seg" role="group" aria-label="Zeitraum"><button class="on">Seit Laden</button><button>24 h</button><button>10 Tage</button></div></div>
+    ${timeline({ pts: batteryPts, bands: BANDS, h: 110, label: 'Akkustand seit dem Laden, Bildschirm an hinterlegt' })}
+    <div class="pad" style="margin-top:8px"><div class="card" style="padding:0">
+      <button class="expand" aria-expanded="true">${ICON.alert}<span class="txt"><span class="t1">1 Auffälligkeit</span></span>${ICON.less}</button>
+      <p class="fitem">${TIDAL.text}</p>
+      <div class="lockwrap">${locked(LOCK_FIND)}</div></div></div>
+    <div class="listhead" style="padding-top:12px"><h2>Nach Zeit auf dem Bildschirm</h2></div>
+    <div class="pad"><div class="seg" role="group" aria-label="Anzeige"><button class="on">Apps</button><button>System</button></div></div>
+    <div class="rows" style="margin-top:8px">${BYSCREEN.map(([n, p, s]) => `<button class="item">${avatar(n)}<span class="txt"><span class="t1">${n}</span><br><span class="t2">${s}</span></span><span class="pct">${p}</span></button>`).join('')}</div>
+    <div class="lockwrap">${locked(LOCK_ROW)}</div>
+  </main>`);
+} else if (v === 'app') {
+  mount(`${topbar('LibrePods', { back: true })}
+  <main class="scroll">
+    <div class="pad"><div class="tonalbox">${ICON.alert}<p>${FINDINGS[0].text}</p></div></div>
+    <div class="listhead" style="padding-top:16px"><h2>Anteil am Verbrauch seit Laden</h2></div>
+    ${timeline({ pts: appPts, ymax: 30, ylabels: [30, 15, 0], h: 96, label: 'Anteil von LibrePods am Verbrauch seit dem Laden' })}
+    ${Object.entries(LIBREPODS).map(([t, r]) => section(t, r)).join('')}
+  </main>`);
+} else if (v === 'zugang') {
+  mount(`${topbar('Zugang', { back: true })}<main class="scroll">${access()}</main>`);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="text-scale" content="scale">
+<title>Metron, Aufbau B</title>
+<link rel="stylesheet" href="mock.css">
+<script src="mock.js"></script>
+</head>
+<body>
+<script>
+// Variant B: findings first, bottom navigation with three tabs. Access is a section of the Akku tab.
+const v = view();
+if (v === 'start' || v === 'zugang') document.body.classList.add('hasnav');
+const nav = (on) => `<nav class="navbar" aria-label="Bereiche">${[['Auffällig', ICON.alert], ['Verbrauch', ICON.bars], ['Akku', ICON.battery]].map(([n, ic]) => `<button class="navitem${n === on ? ' on' : ''}"${n === on ? ' aria-current="page"' : ''}><span class="pill">${ic}</span>${n}</button>`).join('')}<div class="gap" aria-hidden="true"></div></nav>`;
+if (v === 'start') {
+  // State: Nutzungszugriff an, Tiefe Werte fehlen.
+  mount(`${topbar('Metron', { actions: [[ICON.export, 'Exportieren']] })}
+  <main class="scroll">
+    <section class="hero"><div class="big">31 %</div>
+      <div class="sub"><b>seit gestern 22:40</b><br>3,8 % pro Stunde</div></section>
+    <div class="pad" style="display:flex;flex-direction:column;gap:12px">
+      <article class="fcard"><div class="head">${ICON.alert}<span class="name">${TIDAL.app}</span><span class="pct">12 min auf dem Bildschirm</span></div>
+        <p>${TIDAL.sentence}</p>
+        <div class="foot"><span class="ev">${TIDAL.ev}</span><button class="btn text">Details</button></div></article>
+      ${locked(LOCK_FIND)}
+    </div>
+  </main>${nav('Auffällig')}`);
+} else if (v === 'app') {
+  mount(`${topbar('LibrePods', { back: true })}
+  <main class="scroll">
+    <div class="pad"><div class="tonalbox">${ICON.alert}<p>${FINDINGS[0].sentence}<span class="ev">${FINDINGS[0].ev}</span></p></div></div>
+    <section class="sec" style="padding-top:16px">${facts([['Anteil am Verbrauch', '24 %'], ['Bildschirm an', '0 min'], ['Im Hintergrund', '18 h 30 min'], ['CPU im Hintergrund', '2 h 22 min'], ['Wakelocks', '2, zusammen 3 h 10 min'], ['Wecker', '5'], ['Jobs', '2'], ['Daten', '0 MB']])}</section>
+  </main>`);
+} else if (v === 'zugang') {
+  mount(`${topbar('Akku')}
+  <main class="scroll">
+    <div class="tiles">
+      <div class="tile"><div class="v">412</div><div class="k">Ladezyklen</div></div>
+      <div class="tile"><div class="v">89 %</div><div class="k">Kapazität</div></div>
+      <div class="tile"><div class="v">31,2 °C</div><div class="k">Temperatur</div></div>
+      <p class="k cap">Kapazität etwa 4\u202f420 von 4\u202f950 mAh</p>
+    </div>
+    <section class="sec" style="padding-top:8px"><h2>Zugang</h2></section>
+    ${access(false)}
+  </main>${nav('Akku')}`);
+}
+</script>
+</body>
+</html>

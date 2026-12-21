@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="text-scale" content="scale">
+<title>Metron, Aufbau C</title>
+<link rel="stylesheet" href="mock.css">
+<script src="mock.js"></script>
+</head>
+<body>
+<script>
+// Variant C: timeline of the day with lanes; access opens from a banner as a bottom sheet.
+const v = view();
+const SEL = [477, 620];                      // 06:37 to 09:00
+const cpu = []; for (let m = 477; m < SPAN - 8; m += 40) cpu.push([m, m + 8.9]);
+const LANES = [
+  { name: 'Bildschirm', segs: BANDS },
+  { name: 'GPS', segs: [[800, 812], [905, 915]] },
+  { name: 'Bluetooth', segs: [[610, 660], [900, 950]] },
+];
+const timelineScreen = (list = true) => `${topbar('Metron', { actions: [[ICON.export, 'Exportieren']] })}
+  <main class="scroll">
+    <div class="pad"><div class="tonalbox">${ICON.alert}<p>${TIDAL.text}</p></div></div>
+    <div class="lockwrap" style="padding-bottom:8px">${locked(LOCK_ROW, 'Tiefe Werte fehlen')}</div>
+    <section class="hero" style="padding-top:0"><div class="big">31 %</div>
+      <div class="sub"><b>seit gestern 22:40</b>, 3,8 % pro Stunde<br>Bildschirm aus 2,9 % pro Stunde</div></section>
+    ${timeline({ pts: batteryPts, h: 110, lw: 76, lanes: LANES, sel: SEL, label: 'Akkustand seit dem Laden' })}
+    <p class="selnote">Ausgewählt: <b>06:37 bis 09:00</b>, 2 h 23 min</p>
+    ${list ? `<div class="listhead"><h2>In diesem Abschnitt</h2></div>
+    <div class="rows">${[['Vanadium', '26 min', 'auf dem Bildschirm'], ['Tidal', '12 min', 'auf dem Bildschirm, Vordergrunddienst']].map(([n, p, s]) => `<button class="item" style="min-height:64px">${avatar(n)}<span class="txt"><span class="t1">${n}</span><br><span class="t2">${s}</span></span><span class="pct">${p}</span></button>`).join('')}</div>` : ''}
+  </main>`;
+if (v === 'start') {
+  mount(timelineScreen());
+} else if (v === 'app') {
+  const lanes = [
+    { name: 'CPU', segs: cpu },
+    { name: 'Wakelock', segs: [[477, 577], [700, 790]] },
+    { name: 'Netz', segs: [] },
+    { name: 'Wecker', ticks: [480, 540, 600, 780, 1000] },
+  ];
+  mount(`${topbar('LibrePods', { back: true })}
+  <main class="scroll">
+    <div class="pad"><div class="tonalbox">${ICON.alert}<p>${FINDINGS[0].text}</p></div></div>
+    <div class="listhead" style="padding-top:16px"><h2>Aktivität seit Laden</h2></div>
+    ${timeline({ pts: appPts, ymax: 30, ylabels: [30, 15, 0], h: 70, lw: 76, lanes, sel: SEL, label: 'Anteil von LibrePods am Verbrauch seit dem Laden' })}
+    <section class="sec">${facts([['Anteil am Verbrauch', '24 %'], ['Bildschirm an', '0 min'], ['Im Hintergrund', '18 h 30 min'], ['CPU', '2 h 22 min'], ['Wakelocks', '2, zusammen 3 h 10 min'], ['Wecker', '5'], ['Jobs', '2'], ['Daten', '0 MB']])}</section>
+  </main>`);
+} else if (v === 'zugang') {
+  mount(`<div class="behind">${timelineScreen(false).replace(/<button/g, '<div').replace(/<\/button>/g, '</div>')}<div class="scrim"></div>
+    <section class="sheet" aria-label="Zugang"><div class="handle"></div>
+      <div class="sheethead"><h2>Zugang</h2><button class="iconbtn" aria-label="Schließen">${ICON.close}</button></div>
+      <div class="scroll">${access(false)}</div></section></div>`);
+}
+</script>
+</body>
+</html>
