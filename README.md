@@ -20,8 +20,8 @@ adb shell pm grant de.wg.metron android.permission.PACKAGE_USAGE_STATS
 adb shell pm grant de.wg.metron android.permission.INTERACT_ACROSS_USERS
 ```
 
-Open Metron again and the access sheet shows **Deep values** as **on**. Shizuku works instead of adb, right on the
-phone. Details: [docs/grant-access.md](docs/grant-access.md).
+Open Metron again: the start screen now shows the share of the drain per app, and the hint "Deep values missing"
+is gone. Shizuku works instead of adb, right on the phone. Details: [docs/grant-access.md](docs/grant-access.md).
 
 ## Read on
 

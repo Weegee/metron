@@ -46,8 +46,14 @@ After each restart of the phone, start Shizuku and connect again.
 
 ## Check it
 
-The access sheet shows **on** next to **Deep values**, and below it "Granted with adb." or "Connected through
-Shizuku." The start screen then shows the share per app.
+The list "Since the last charge" on the start screen shows the share per app (caption: "Value on the right: share
+of the drain"), and the row "Deep values missing" is gone. The row comes back when a grant is missing, or when
+Shizuku is not connected after a restart of the phone.
+
+## What else Metron asks for
+
+Metron declares `QUERY_ALL_PACKAGES` to show the name and icon of every app in the list. It has no internet
+permission: the values stay on the phone until you export them.
 
 ## Take it back
 
