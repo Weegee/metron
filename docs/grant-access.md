@@ -40,8 +40,8 @@ After each restart of the phone, start Shizuku and connect again.
 
 ## Check it
 
-The list on the start screen, headed "Since" with a date and time, now shows the share of the battery use per app,
-and the row "Deep values missing" is gone. The row comes back when a grant is missing, or when Shizuku is not
+The row "Deep values missing" is gone. The list on the start screen, headed "Since" with a date and time, shows the
+share of the battery use per app; right after a charge it first says "Not enough time on battery for shares yet". The row comes back when a grant is missing, or when Shizuku is not
 connected after a restart of the phone.
 
 ## What else Metron asks for

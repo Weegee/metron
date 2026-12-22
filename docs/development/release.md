@@ -12,8 +12,10 @@ Publishing a GitHub release, pre-release or full, starts `.github/workflows/rele
 2. decodes the keystore from the repository secrets into the runner's temp folder and builds with `make release`,
    which runs `tools/check-release.sh` against the certificate fingerprint in `tools/release-cert-sha256.txt`: a
    wrong or debug key fails the build;
-3. removes the keystore, then a second job, the only one that may write, attaches `metron-VERSION.apk` and
-   `metron-VERSION.apk.sha256` to the release.
+3. removes the keystore.
+
+A second job runs `make test` and `make lint` on the tag beside it. Only when both passed, a third job, the only one
+that may write, attaches `metron-VERSION.apk` and `metron-VERSION.apk.sha256` to the release.
 
 To run it again for an existing release (for example after a failed run), start the workflow **release** by hand
 and enter the tag; it replaces the assets.
@@ -25,25 +27,26 @@ and enter the tag; it replaces the assets.
   password and alias variables without `_BASE64`.
 - The owner creates the key and keeps the backup offline. Losing the key means users must uninstall before they
   can update, and lose their history.
-- `tools/release-cert-sha256.txt` holds the SHA-256 of the release certificate, one line. It does not exist until
-  the key does: create it from the first signed APK, then `make release` and CI compare against it.
-  `"$ANDROID_HOME"/build-tools/36.0.0/apksigner verify --print-certs APK` prints the value.
+- `tools/release-cert-sha256.txt` holds the SHA-256 of the release certificate, one line; `make release` and CI
+  compare against it. `"$ANDROID_HOME"/build-tools/36.0.0/apksigner verify --print-certs APK` prints the value of an
+  APK.
 - Changing the key changes this value and breaks updates for everyone: do not.
 
 ## Make a release
 
 1. On `master`, run `make check`. With a phone connected and unlocked, also run `make probe`.
 2. Set `metron.versionName` in `gradle.properties` (Semantic Versioning) and give the top block of `CHANGELOG.md`
-   that version and the date. Commit and push to `master`.
-3. Create the release; this creates the tag on the pushed commit and starts the workflow. Add `--prerelease` for a
-   test release:
+   that version and the date. Commit this as `Release X.Y.Z` and push to `master`.
+3. With that release commit checked out, create the release; this puts the tag on it and starts the workflow. Add
+   `--prerelease` for a test release:
 
    ```sh
-   gh release create vX.Y.Z --target master --title X.Y.Z --notes-file notes.md
+   gh release create vX.Y.Z --target "$(git rev-parse HEAD)" --title X.Y.Z --notes-file notes.md
+   git fetch --tags
    gh run list -R Weegee/metron -w release.yml -L 1
    ```
 
-   `notes.md` holds the CHANGELOG block of this version. Repeat the second command until the run shows `completed`
+   `notes.md` holds the CHANGELOG block of this version. Repeat the last command until the run shows `completed`
    and `success`.
 4. Download the assets and check the checksum and the certificate:
 

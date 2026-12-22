@@ -28,7 +28,8 @@ it used. How much battery each app took, and why, needs deep values: adb from a 
 
 | What you see | No access | Usage access | Deep values |
 | --- | :---: | :---: | :---: |
-| Battery level, current, temperature and their history | ✓ | ✓ | ✓ |
+| Battery level since the last charge, temperature | ✓ | ✓ | ✓ |
+| Battery health and capacity, charge cycles (where the phone reports them) | ✓ | ✓ | ✓ |
 | Time on screen and as a foreground service per app | | ✓ | ✓ |
 | Mobile and Wi-Fi data per app | | ✓ | ✓ |
 | Warnings about hidden drain: long foreground service, mobile data in the background | | ✓ | ✓ |
@@ -36,6 +37,8 @@ it used. How much battery each app took, and why, needs deep values: adb from a 
 | CPU, wakelocks (keeping the phone awake), wake-up alarms, jobs and GPS per app | | | ✓ |
 | Share of screen, mobile network and system | | | ✓ |
 | The other eight [warnings](docs/findings.md), such as a stuck wakelock | | | ✓ |
+
+On some phones Android names no computing power. The share per app then leaves it out.
 
 How you get each level:
 
@@ -58,8 +61,8 @@ adb shell pm grant de.wg.metron android.permission.PACKAGE_USAGE_STATS
 adb shell pm grant de.wg.metron android.permission.INTERACT_ACROSS_USERS
 ```
 
-Metron's access sheet shows the same commands with a **Copy** button. Open Metron again: the list "Since the last
-charge" now shows the share per app, and the hint "Access missing" or "Deep values missing" is gone.
+Metron's access sheet shows the same commands with a **Copy** button. Open Metron again: the hint "Access missing" or
+"Deep values missing" is gone, and the app list shows the share per app once there was enough time on battery.
 
 Step by step with adb or Shizuku, and how to take it back: [Unlock deep values](docs/grant-access.md).
 

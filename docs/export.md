@@ -1,19 +1,20 @@
 # Export a report
 
-Metron exports what it shows, in three formats. Tap the **Export** icon in the top bar of the start screen, pick a format and choose where
+Metron exports its report in three formats. Tap the **Export** icon in the top bar of the start screen, pick a format and choose where
 to send it. The file goes through the Android share sheet; Metron has no network access and uploads nothing.
 
 **The export contains the names of your apps.** Read it before you send it to someone.
 
 | Format | Contains | Use it for |
 | --- | --- | --- |
-| **Report (Markdown)** | findings, apps with share, screen, background, CPU, wakelocks, wake-ups and mobile data, system parts, battery and access level | reading, or pasting into a message or issue |
-| **Data (JSON)** | the same values as numbers (schema 1), plus the battery level curve | scripts and other tools |
+| **Report (Markdown)** | findings, apps with share, screen, background, CPU, wakelocks, wake-ups and mobile data, system parts, charge cycles, temperature, capacity and access level | reading, or pasting into a message or issue |
+| **Data (JSON)** | findings, apps, system parts and access level as numbers (schema 1), and the battery level curve; no cycles, temperature or capacity | scripts and other tools |
 | **Raw data (batterystats)** | the last `dumpsys batterystats --checkin` text, without account names | your own analysis; needs deep values |
 
 ## Details
 
 - The period is the one the export sheet shows, with date and time.
+- The capacity in the report is the charge counter divided by the level. The app can show another value.
 - Shares are of what the battery gave out, time on the charger not counted; what Android names no cause for is
   "Not attributed".
 - JSON names the source in `powerSource` (`USAGE` or `CHECKIN`) and lists the `components` of each app.
@@ -22,6 +23,15 @@ to send it. The file goes through the Android share sheet; Metron has no network
   instead of a button. See [Unlock deep values](grant-access.md).
 - Some Android 14 versions put the account name, often an e-mail address, into the names of syncs. Metron cuts it out before
   it keeps the raw text.
-- Metron deletes the raw text when it loses the access to deep values, and after 10 days without a new one.
 - Files are named `metron-YYYY-MM-DD-HHMM` plus `.md`, `.json` or `-checkin.txt`. Metron keeps only the newest one
   in its cache.
+
+## How long Metron keeps values
+
+| What | Kept |
+| --- | --- |
+| History: battery readings and app values | 10 days |
+| Capacity measurements from charging | the newest 20 |
+| Names and icons of apps, also removed ones | 60 days after Metron last saw them |
+| Raw text | until the access to deep values is lost, or 10 days pass without a new one |
+| Exported file in the cache | until the next export |
