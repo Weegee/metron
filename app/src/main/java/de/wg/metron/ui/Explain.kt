@@ -70,7 +70,7 @@ fun ExplanationBody(explanation: Explanation) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         explanation.action?.let { action ->
-            TextButton(onClick = action.run, contentPadding = PaddingValues(vertical = 8.dp)) { Text(action.label) }
+            TextButton(onClick = action.run, shape = MaterialTheme.shapes.extraSmall, contentPadding = PaddingValues(vertical = 8.dp)) { Text(action.label) }
         }
     }
 }

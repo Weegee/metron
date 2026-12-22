@@ -95,7 +95,7 @@ fun CapacityDialog(
                     keyboardActions = KeyboardActions(onDone = { save() }),
                 )
                 if (searchTerm != null) {
-                    TextButton(onClick = onSearch, contentPadding = PaddingValues(vertical = 8.dp)) {
+                    TextButton(onClick = onSearch, shape = MaterialTheme.shapes.extraSmall, contentPadding = PaddingValues(vertical = 8.dp)) {
                         Text(stringResource(R.string.capacity_search))
                     }
                     Text(stringResource(R.string.capacity_search_term, searchTerm), style = MaterialTheme.typography.bodySmall)

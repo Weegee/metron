@@ -57,7 +57,7 @@ fun Facts(rows: List<Fact>, modifier: Modifier = Modifier) {
                 if (fact.action != null) {
                     Column(Modifier.weight(1f).padding(end = 8.dp, top = 10.dp)) {
                         Label(fact.label)
-                        TextButton(onClick = fact.action.run, contentPadding = PaddingValues(vertical = 8.dp)) {
+                        TextButton(onClick = fact.action.run, shape = MaterialTheme.shapes.extraSmall, contentPadding = PaddingValues(vertical = 8.dp)) {
                             Text(fact.action.label, style = MaterialTheme.typography.bodyLarge)
                         }
                     }
