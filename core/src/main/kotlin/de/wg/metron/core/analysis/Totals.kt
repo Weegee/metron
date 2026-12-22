@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.core.analysis
 
+import de.wg.metron.core.checkin.BatteryLine
 import de.wg.metron.core.checkin.CheckinBlock
 import de.wg.metron.core.checkin.DischargeLine
 import de.wg.metron.core.checkin.UidStats
@@ -115,10 +116,19 @@ fun CheckinBlock.deviceTotals(): DeviceTotals? {
         componentMah = componentPowerMah,
         kernelWakelockMs = kernelWakelocks.groupingBy { it.name }.fold(0L) { acc, k -> acc + k.totalMs },
         wakeupReasonCounts = wakeupReasons.groupingBy { it.name }.fold(0L) { acc, w -> acc + w.count },
-        dischargeMah = discharge?.plausibleMah(bt.estimatedCapacityMah),
+        dischargeMah = discharge?.plausibleMah(bt.referenceMah()),
         statsAgeMs = bt.totalRealtimeMs,
     )
 }
+
+/** Some phones name 1000 mAh or less instead of a capacity. */
+private const val PLACEHOLDER_MAH = 1000L
+
+/** The capacity to check the counter against: the larger of the estimate and the learned one; 0 without either. */
+private fun BatteryLine.referenceMah(): Long = maxOf(
+    estimatedCapacityMah.takeIf { it > PLACEHOLDER_MAH } ?: 0L,
+    (maxLearnedCapacityUah ?: 0L) / 1000,
+)
 
 /** The counted charge, or null when it does not fit the percentages: some phones count in another unit. */
 private fun DischargeLine.plausibleMah(capacityMah: Long): Long? {

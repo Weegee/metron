@@ -61,6 +61,19 @@ class TotalsTest {
     }
 
     @Test
+    fun aPlaceholderCapacityDoesNotRejectTheCounter() {
+        fun counted(mah: Long, estimated: Long, learnedUah: Long = 0) = CheckinParser.parse(
+            "9,0,i,vers,36\n9,0,l,bt,0,3600000,0,3600000,0,1766300000000,0,0,$estimated,0,$learnedUah,0\n9,0,l,dc,41,42,35,7,$mah,362,0,0\n",
+        ).current!!.deviceTotals()!!.dischargeMah
+        // 1000 mAh stands for "unknown": without anything else the counter is taken as it is.
+        assertEquals(2_100L, counted(2_100, 1_000))
+        // What Android has learned still tells a counter in another unit apart.
+        assertEquals(2_100L, counted(2_100, 1_000, 5_000_000))
+        assertNull(counted(21_000, 1_000, 5_000_000))
+        assertNull(counted(2, 1_000, 5_000_000))
+    }
+
+    @Test
     fun withoutBatteryLineThereAreNoDeviceTotals() =
         assertNull(CheckinParser.parse("9,0,i,vers,36\n9,10101,l,cpu,1,2,0\n").current!!.deviceTotals())
 }
