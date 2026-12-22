@@ -6,6 +6,13 @@ All notable changes to Metron are listed here. The format follows
 
 ## Unreleased
 
+## 0.1.1 - 2026-12-22
+
+### Fixed
+
+- The access hint now disappears as soon as you return to Metron after granting access, also after a restart of the app.
+- After you revoke a grant, the start screen no longer shows values that are gone.
+
 ## 0.1.0 - 2026-12-22
 
 First release.
