@@ -18,7 +18,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,6 +72,8 @@ fun AccessContent(
                 null -> {
                     WayCard(stringResource(R.string.access_adb_title)) {
                         Text(stringResource(R.string.access_adb_text), style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.access_adb_needs), style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(8.dp)) {
                             // One block per command that breaks only after a dot, never inside a word. Copy takes the
                             // plain commands; the zero-width spaces exist only on screen.
@@ -92,7 +93,7 @@ fun AccessContent(
                         when {
                             access?.shizukuInstalled != true -> {
                                 Text(stringResource(R.string.access_shizuku_missing), style = MaterialTheme.typography.bodyMedium)
-                                TextButton(onClick = onShizukuLink) { Text(stringResource(R.string.access_shizuku_link)) }
+                                OutlinedButton(onClick = onShizukuLink) { Text(stringResource(R.string.access_shizuku_link)) }
                             }
                             !access.shizukuRunning ->
                                 Text(stringResource(R.string.access_shizuku_stopped), style = MaterialTheme.typography.bodyMedium)
@@ -120,8 +121,8 @@ private fun LevelRow(title: Int, text: Int, on: Boolean) {
         }
         Surface(
             shape = RoundedCornerShape(8.dp),
-            color = if (on) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.errorContainer,
-            contentColor = if (on) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onErrorContainer,
+            color = if (on) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
+            contentColor = if (on) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
         ) {
             Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (on) Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.padding(end = 4.dp))

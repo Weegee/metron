@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -68,6 +69,7 @@ fun StartScreen(
     onOpenSystem: (SystemPart) -> Unit,
     onExport: () -> Unit,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    onShowAllFindings: () -> Unit = {},
 ) {
     Scaffold(
         topBar = {
@@ -88,7 +90,7 @@ fun StartScreen(
             when {
                 state.loading -> CircularProgressIndicator(Modifier.padding(48.dp))
                 !state.hasData -> EmptyStart(Modifier.widthIn(max = MaxContentWidth))
-                else -> StartContent(state, onSelect, onTab, onOpenAccess, onOpenApp, onOpenSystem)
+                else -> StartContent(state, onSelect, onTab, onOpenAccess, onOpenApp, onOpenSystem, onShowAllFindings)
             }
         }
     }
@@ -111,14 +113,25 @@ private fun StartContent(
     onOpenAccess: () -> Unit,
     onOpenApp: (String) -> Unit,
     onOpenSystem: (SystemPart) -> Unit,
+    onShowAllFindings: () -> Unit,
 ) {
     val context = LocalContext.current
     val format = remember(context) { Format(context) }
     val padded = Modifier.fillMaxWidth().widthIn(max = MaxContentWidth).padding(horizontal = 16.dp)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        items(state.findings.take(3), key = { "f:${it.kind}:${it.key}" }) { finding ->
+        val shownFindings = if (state.allFindings) state.findings else state.findings.take(3)
+        items(shownFindings, key = { "f:${it.kind}:${it.key}" }) { finding ->
             FindingBox(finding, format, state.nowMs, padded.padding(top = 8.dp)) {
                 if (finding.kind != FindingKind.MODEM_ACTIVE) onOpenApp(finding.key) else onOpenSystem(SystemPart.CELL)
+            }
+        }
+        if (!state.allFindings && state.findings.size > 3) {
+            item(key = "morefindings") {
+                Row(padded) {
+                    TextButton(onClick = onShowAllFindings) {
+                        Text(pluralStringResource(R.plurals.findings_more, state.findings.size - 3, state.findings.size - 3))
+                    }
+                }
             }
         }
         if (state.checkinFailure != null && state.access?.level == de.wg.metron.data.AccessLevel.DEEP) {
@@ -140,10 +153,18 @@ private fun StartContent(
         state.timeline?.let { timeline ->
             item(key = "timeline") {
                 Column(padded.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Timeline(timeline, state.selection, onSelect)
-                    SelectionLine(state, format, onSelect)
+                    if (timeline.points.size >= 2) {
+                        Timeline(timeline, state.selection, onSelect)
+                        SelectionLine(state, format, onSelect)
+                    } else {
+                        Text(stringResource(R.string.start_empty_text), style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
+        }
+        state.health?.let { health ->
+            item(key = "health") { BatteryHealth(health, format, padded.padding(top = 16.dp)) }
         }
         item(key = "listhead") {
             Column(padded.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -160,6 +181,13 @@ private fun StartContent(
                             shape = SegmentedButtonDefaults.itemShape(i, ListTab.entries.size),
                         ) { Text(stringResource(if (tab == ListTab.APPS) R.string.tab_apps else R.string.tab_system)) }
                     }
+                }
+                // What the value on the right of each row means: share with deep values, else time on screen.
+                if (state.level != Level.BASIC && !(state.tab == ListTab.SYSTEM && state.level != Level.DEEP)) {
+                    Text(
+                        stringResource(if (state.level == Level.DEEP) R.string.list_caption_share else R.string.list_caption_screen),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }
@@ -238,6 +266,7 @@ fun FindingBox(finding: FindingUi, format: Format, nowMs: Long, modifier: Modifi
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(painterResource(R.drawable.ic_alert), contentDescription = null)
             Text(findingText(finding, format, nowMs), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            if (onClick != null) Icon(painterResource(R.drawable.ic_chevron), contentDescription = null)
         }
     }
 }
@@ -285,6 +314,7 @@ private fun AppListRow(row: AppRow, format: Format, modifier: Modifier, onClick:
     // With a share the value is the share; without one it is the time on screen, and the line says so.
     val secondary = when {
         parts.isNotEmpty() -> parts.joinToString(", ")
+        r.packages.isEmpty() -> stringResource(R.string.row_estimate_only)
         r.sharePercent == null -> stringResource(R.string.row_on_screen_plain)
         else -> stringResource(R.string.row_quiet)
     }

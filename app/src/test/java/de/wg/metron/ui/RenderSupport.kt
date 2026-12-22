@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.ui
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -28,3 +32,8 @@ fun ComposeContentTestRule.render(file: String, look: Look, content: @Composable
     setContent { MetronTheme(dark = look.dark) { content() } }
     onRoot().captureRoboImage("build/outputs/roborazzi/$file-${look.name}.png")
 }
+
+/** A sheet body as the bottom sheet draws it, for rendering sheet content alone. */
+@Composable
+fun Sheet(content: @Composable () -> Unit) =
+    Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerLow) { content() }

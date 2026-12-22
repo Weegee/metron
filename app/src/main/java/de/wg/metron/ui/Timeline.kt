@@ -42,7 +42,14 @@ import kotlin.math.max
  * snapshots, a drag picks a range; both snap to snapshot times.
  */
 @Composable
-fun Timeline(timeline: TimelineUi, selection: Pair<Long, Long>?, onSelect: (Pair<Long, Long>?) -> Unit, modifier: Modifier = Modifier) {
+fun Timeline(
+    timeline: TimelineUi,
+    selection: Pair<Long, Long>?,
+    onSelect: (Pair<Long, Long>?) -> Unit,
+    modifier: Modifier = Modifier,
+    description: String = stringResource(R.string.timeline_label),
+    plotHeight: androidx.compose.ui.unit.Dp = 120.dp,
+) {
     val span = (timeline.endMs - timeline.startMs).coerceAtLeast(1)
     fun timeAt(x: Float, width: Float) = timeline.startMs + (x / width * span).toLong().coerceIn(0, span)
     var dragStart by remember { mutableStateOf<Long?>(null) }
@@ -74,21 +81,20 @@ fun Timeline(timeline: TimelineUi, selection: Pair<Long, Long>?, onSelect: (Pair
         drawLine(colors.primary, Offset(x0, 0f), Offset(x0, size.height), 1.5.dp.toPx())
         drawLine(colors.primary, Offset(x1, 0f), Offset(x1, size.height), 1.5.dp.toPx())
     }
-    val description = stringResource(R.string.timeline_label)
     val rows = ArrayList<Pair<@Composable () -> Unit, @Composable () -> Unit>>()
     rows += Pair({
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
-            listOf(100, 50, 0).forEach {
+            listOf(timeline.yMax, timeline.yMax / 2, 0).forEach {
                 Text(Format(LocalContext.current).wholePercent(it), style = MaterialTheme.typography.labelSmall,
                     color = colors.onSurfaceVariant, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
             }
         }
     }, {
-        Canvas(Modifier.fillMaxWidth().height(120.dp).then(gestures).semantics { contentDescription = description }) {
+        Canvas(Modifier.fillMaxWidth().height(plotHeight).then(gestures).semantics { contentDescription = description }) {
             val grid = colors.outlineVariant
             for (f in listOf(0f, 0.5f, 1f)) drawLine(grid, Offset(0f, size.height * f), Offset(size.width, size.height * f), 1.dp.toPx())
             val pts = timeline.points.map {
-                Offset((it.timeMs - timeline.startMs).toFloat() / span * size.width, (1f - it.levelPercent / 100f) * size.height)
+                Offset((it.timeMs - timeline.startMs).toFloat() / span * size.width, (1f - it.levelPercent / timeline.yMax.toFloat()) * size.height)
             }
             if (pts.size >= 2) {
                 val line = Path().apply { moveTo(pts[0].x, pts[0].y); pts.drop(1).forEach { lineTo(it.x, it.y) } }
@@ -126,6 +132,9 @@ private val LaneKind.label: Int
         LaneKind.CELL -> R.string.lane_cell
         LaneKind.CPU -> R.string.lane_cpu
         LaneKind.GPS -> R.string.lane_gps
+        LaneKind.WAKELOCK -> R.string.lane_wakelock
+        LaneKind.NETWORK -> R.string.lane_network
+        LaneKind.ALARMS -> R.string.lane_alarms
     }
 
 /** Start, full six hours in between and the end, without overlap. */

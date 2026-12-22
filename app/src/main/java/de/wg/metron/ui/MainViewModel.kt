@@ -15,6 +15,7 @@ import de.wg.metron.core.analysis.Analysis
 import de.wg.metron.core.analysis.Level
 import de.wg.metron.core.analysis.Range
 import de.wg.metron.core.analysis.SnapshotData
+import de.wg.metron.core.analysis.SystemPart
 import de.wg.metron.core.analysis.SYSTEM_PACKAGE
 import de.wg.metron.data.AccessDetector
 import de.wg.metron.data.AccessState
@@ -22,7 +23,9 @@ import de.wg.metron.store.SnapshotEntity
 import de.wg.metron.store.SnapshotRepository
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -47,17 +50,27 @@ class MainViewModel(
     private val cache = ConcurrentHashMap<Long, SnapshotData>()
     private val labels = ConcurrentHashMap<String, String>()
 
+    /** Snapshots of the period since the charge and the newest row, kept for the detail views and the export. */
+    @Volatile private var data: List<SnapshotData> = emptyList()
+    @Volatile var latest: SnapshotEntity? = null
+        private set
+
     val state: StateFlow<StartUiState> = combine(
         repository.dao.observeRange(clock() - SnapshotRepository.RETENTION_MS),
         access,
         saved.getStateFlow<LongArray?>(KEY_SELECTION, null),
         saved.getStateFlow(KEY_TAB, ListTab.APPS.name),
-    ) { rows, accessState, selection, tab ->
-        build(rows, accessState, selection?.let { it[0] to it[1] }, ListTab.valueOf(tab))
+        saved.getStateFlow(KEY_ALL_FINDINGS, false),
+    ) { rows, accessState, selection, tab, all ->
+        build(rows, accessState, selection?.let { it[0] to it[1] }, ListTab.valueOf(tab)).copy(allFindings = all)
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StartUiState())
 
     fun select(range: Pair<Long, Long>?) {
         saved[KEY_SELECTION] = range?.let { longArrayOf(it.first, it.second) }
+    }
+
+    fun showAllFindings() {
+        saved[KEY_ALL_FINDINGS] = true
     }
 
     fun showTab(tab: ListTab) {
@@ -83,6 +96,8 @@ class MainViewModel(
         val latest = rows.lastOrNull() ?: return StartUiState(loading = false, nowMs = clock(), access = accessState, tab = tab)
         val from = windowStart(rows, latest)
         val data = rows.filter { it.timeMs >= from }.map { load(it) }
+        this.data = data
+        this.latest = latest
         val report = Analysis.report(data, Range.SINCE_CHARGE, latest.timeMs)
         val timeline = TimelineBuilder.build(data, report.fromMs)
         val section = selection?.let { (a, b) ->
@@ -113,8 +128,37 @@ class MainViewModel(
             system = shown.system,
             report = report,
             names = names,
+            health = HealthUi(
+                cycleCount = latest.cycleCount,
+                temperatureDeciC = latest.temperatureDeciC,
+                capacityMah = latest.chargeCounterUah?.takeIf { it > 0 && latest.levelPercent in 5..100 }
+                    ?.let { (it / latest.levelPercent / 10).toInt() },
+            ),
         )
     }
+
+    /** Detail of one app since the charge: its row, its findings and its own timeline. */
+    fun appDetail(key: String): Flow<AppDetailUi> = state.map { s ->
+        val app = s.report?.apps?.firstOrNull { it.key == key }
+        val own = data.lastOrNull()?.uids.orEmpty().filter { (it.packages.singleOrNull() ?: "uid:${it.uid}") == key }
+        AppDetailUi(
+            key = key, name = s.names[key] ?: label(key, app?.packages.orEmpty()), nowMs = s.nowMs, level = s.level, app = app,
+            findings = s.findings.filter { it.key == key },
+            timeline = s.sinceMs?.let { TimelineBuilder.forApp(data, it, key) },
+            wakelockCount = if (s.level == Level.DEEP && own.isNotEmpty()) own.sumOf { it.wakelockCount } else null,
+        )
+    }.flowOn(Dispatchers.Default)
+
+    /** All system parts since the charge with the largest kernel wakelocks and wakeup reasons. */
+    fun systemDetail(part: SystemPart): Flow<SystemDetailUi> = state.map { s ->
+        val device = data.lastOrNull()?.device
+        SystemDetailUi(
+            part = part, level = s.level, parts = s.report?.system.orEmpty(),
+            radioActiveMs = device?.mobileRadioActiveMs, unpluggedMs = device?.unpluggedMs,
+            kernelWakelocks = device?.kernelWakelockMs.orEmpty().entries.sortedByDescending { it.value }.take(10).map { it.key to it.value },
+            wakeupReasons = device?.wakeupReasonCounts.orEmpty().entries.sortedByDescending { it.value }.take(10).map { it.key to it.value },
+        )
+    }.flowOn(Dispatchers.Default)
 
     /** Start of the period since the charge: the checkin window with deep values, else the last unplugging. */
     private fun windowStart(rows: List<SnapshotEntity>, latest: SnapshotEntity): Long {
@@ -135,7 +179,11 @@ class MainViewModel(
             key == "system" -> app.getString(R.string.export_system_subject)
             else -> {
                 val pkg = if (key.startsWith("uid:")) packages.firstOrNull() else key
-                pkg?.let { appLabel(it) } ?: pkg ?: key
+                when {
+                    pkg != null -> appLabel(pkg) ?: pkg
+                    // Android keeps the estimate of apps removed since the charge, without their name.
+                    else -> app.getString(R.string.app_unknown, key.removePrefix("uid:"))
+                }
             }
         }
     }
@@ -150,6 +198,7 @@ class MainViewModel(
     companion object {
         private const val KEY_SELECTION = "selection"
         private const val KEY_TAB = "tab"
+        private const val KEY_ALL_FINDINGS = "allFindings"
 
         val Factory = viewModelFactory {
             initializer {

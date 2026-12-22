@@ -10,8 +10,10 @@ import android.provider.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -19,6 +21,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -27,31 +30,50 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import de.wg.metron.R
+import de.wg.metron.core.analysis.SystemPart
 import de.wg.metron.data.shell.ShizukuBridge
+import de.wg.metron.export.ExportFormat
+import de.wg.metron.export.ExportWriter
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 object Routes {
     const val START = "start"
     const val APP = "app/{key}"
     const val SYSTEM = "system/{part}"
     fun app(key: String) = "app/${Uri.encode(key)}"
-    fun system(part: String) = "system/$part"
+    fun system(part: SystemPart) = "system/${part.name}"
+}
+
+/** Export through [ExportWriter] with the report since the charge and the facts of the newest snapshot. */
+class AppExporter(private val context: Context, private val viewModel: MainViewModel) : Exporter {
+    private val writer = ExportWriter(context)
+    override fun rawAvailable() = writer.rawAvailable()
+    override fun write(format: ExportFormat): Uri =
+        writer.write(format, checkNotNull(viewModel.state.value.report), ExportWriter.facts(viewModel.latest))
+    override fun share(uri: Uri, format: ExportFormat) = context.startActivity(writer.shareIntent(uri, format.mime))
 }
 
 /**
- * Navigation of the app. The access opens as a sheet over the start view, as in structure C; Back closes the
- * sheet first. The detail routes come with plan 010.
+ * Navigation of the app: start, app detail and system detail. Access and export open as sheets over the current
+ * view, as in structure C; Back closes a sheet first.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MetronNavHost(viewModel: MainViewModel, detail: DetailRoutes = DetailRoutes.None) {
+fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
     val nav = rememberNavController()
     val context = LocalContext.current
+    val export = exporter ?: remember(context, viewModel) { AppExporter(context, viewModel) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     var accessOpen by rememberSaveable { mutableStateOf(false) }
+    var exportOpen by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshAccess() }
+    val openSettings: (String) -> Unit = { pkg ->
+        context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$pkg".toUri()))
+    }
     NavHost(nav, startDestination = Routes.START) {
         composable(Routes.START) {
             StartScreen(
@@ -59,17 +81,27 @@ fun MetronNavHost(viewModel: MainViewModel, detail: DetailRoutes = DetailRoutes.
                 onSelect = viewModel::select,
                 onTab = viewModel::showTab,
                 onOpenAccess = { accessOpen = true },
-                onOpenApp = { if (detail != DetailRoutes.None) nav.navigate(Routes.app(it)) },
-                onOpenSystem = { if (detail != DetailRoutes.None) nav.navigate(Routes.system(it.name)) },
-                onExport = { detail.export() },
+                onOpenApp = { nav.navigate(Routes.app(it)) },
+                onOpenSystem = { nav.navigate(Routes.system(it)) },
+                onExport = { exportOpen = true },
                 snackbar = snackbar,
+                onShowAllFindings = viewModel::showAllFindings,
             )
         }
-        detail.register(this, nav, state) { accessOpen = true }
+        composable(Routes.APP) { entry ->
+            val key = Uri.decode(entry.arguments?.getString("key").orEmpty())
+            val detail by remember(key) { viewModel.appDetail(key) }.collectAsState(null)
+            detail?.let { AppDetailScreen(it, { nav.popBackStack() }, { accessOpen = true }, openSettings) }
+        }
+        composable(Routes.SYSTEM) { entry ->
+            val part = runCatching { SystemPart.valueOf(entry.arguments?.getString("part").orEmpty()) }.getOrDefault(SystemPart.OTHER)
+            val detail by remember(part) { viewModel.systemDetail(part) }.collectAsState(null)
+            detail?.let { SystemDetailScreen(it, { nav.popBackStack() }, { accessOpen = true }) }
+        }
     }
     if (accessOpen) {
         val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        val copied = androidx.compose.ui.res.stringResource(R.string.access_copied)
+        val copied = stringResource(R.string.access_copied)
         ModalBottomSheet(onDismissRequest = { accessOpen = false }, sheetState = sheet) {
             AccessContent(
                 access = state.access,
@@ -86,23 +118,33 @@ fun MetronNavHost(viewModel: MainViewModel, detail: DetailRoutes = DetailRoutes.
             )
         }
     }
+    if (exportOpen) {
+        val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val failed = stringResource(R.string.export_failed)
+        val retry = stringResource(R.string.export_retry)
+        fun run(format: ExportFormat) {
+            scope.launch {
+                val uri = runCatching { withContext(Dispatchers.IO) { export.write(format) } }
+                uri.onSuccess { export.share(it, format) }.onFailure { e ->
+                    val result = snackbar.showSnackbar(String.format(failed, e.message ?: e.javaClass.simpleName), retry)
+                    if (result == SnackbarResult.ActionPerformed) run(format)
+                }
+            }
+        }
+        ModalBottomSheet(onDismissRequest = { exportOpen = false }, sheetState = sheet) {
+            val format = remember(context) { Format(context) }
+            ExportContent(
+                rawAvailable = remember { export.rawAvailable() },
+                period = state.sinceMs?.let { stringResource(R.string.export_sheet_period, format.time(it, state.nowMs)) },
+                onPick = { format -> scope.launch { sheet.hide() }.invokeOnCompletion { exportOpen = false; run(format) } },
+                onClose = { scope.launch { sheet.hide() }.invokeOnCompletion { exportOpen = false } },
+                onOpenAccess = { exportOpen = false; accessOpen = true },
+            )
+        }
+    }
 }
 
 fun copyCommands(context: Context) {
     val clipboard = context.getSystemService(ClipboardManager::class.java)
     clipboard.setPrimaryClip(ClipData.newPlainText("adb", AdbCommands.joinToString("\n")))
-}
-
-/** Hook for the detail views and the export of plan 010; [None] keeps the start view alone. */
-open class DetailRoutes {
-    open fun register(
-        builder: androidx.navigation.NavGraphBuilder,
-        nav: androidx.navigation.NavHostController,
-        state: StartUiState,
-        onOpenAccess: () -> Unit,
-    ) = Unit
-
-    open fun export() = Unit
-
-    object None : DetailRoutes()
 }

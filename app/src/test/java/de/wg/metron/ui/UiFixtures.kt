@@ -102,19 +102,54 @@ object UiFixtures {
 
     private fun rows(apps: List<AppReport>) = apps.map { AppRow(it, names[it.key] ?: it.key) }
 
+    private val usageApps = listOf(
+        app("org.example.browser", null, 48 * MIN, null),
+        app("org.example.music", null, 12 * MIN, null, fgs = 100 * MIN, mobileBg = 283_000_000),
+        app("org.example.chat", null, 9 * MIN, null),
+        app("org.example.pods", null, 0, null),
+    )
+
+    private fun appTimeline(): TimelineUi {
+        val base = timeline(true)
+        val share = steps.distinct().map { LevelPoint(since + it * MIN, (24.0 * it / 1110 + 0.6 * kotlin.math.sin(it / 80.0)).toInt().coerceAtLeast(0), false, false) }
+        fun lane(kind: LaneKind, pick: (Int) -> Float) = Lane(kind, steps.distinct().zipWithNext().mapNotNull { (a, b) ->
+            pick(a).takeIf { it > 0f }?.let { LaneSegment(since + a * MIN, since + b * MIN, it) }
+        })
+        return base.copy(points = share, yMax = 30, lanes = listOf(
+            lane(LaneKind.CPU) { if (it >= 477) 0.45f else 0f },
+            lane(LaneKind.WAKELOCK) { if (it in 477..576 || it in 700..789) 1f else 0f },
+            lane(LaneKind.NETWORK) { 0f },
+            lane(LaneKind.ALARMS) { if (it in listOf(480, 540, 600, 780, 990)) 0.6f else 0f },
+        ))
+    }
+
+    val appDeep = AppDetailUi(
+        key = "org.example.pods", name = "LibrePods", nowMs = now, level = Level.DEEP,
+        app = deepApps.first().copy(cpuMs = 142 * MIN, partialWakelockMs = 190 * MIN, longestWakelockMs = 100 * MIN, wakeupAlarms = 5, jobCount = 2, gpsMs = 0),
+        findings = listOf(FindingUi(FindingKind.BACKGROUND_CPU, "org.example.pods", "LibrePods", 142.0 * MIN, since + 477 * MIN)),
+        timeline = appTimeline(), wakelockCount = 2,
+    )
+
+    val appUsage = AppDetailUi(
+        key = "org.example.music", name = "Tidal", nowMs = now, level = Level.USAGE, app = usageApps[1],
+        findings = listOf(FindingUi(FindingKind.BACKGROUND_DATA, "org.example.music", "Tidal", 283_000_000.0, since)),
+        timeline = timeline(false), wakelockCount = null,
+    )
+
+    val systemDeep = SystemDetailUi(
+        part = SystemPart.CELL, level = Level.DEEP, parts = system, radioActiveMs = 610 * MIN, unpluggedMs = 1110 * MIN,
+        kernelWakelocks = listOf("PowerManagerService.Display" to 125 * MIN, "NETLINK" to 41 * MIN, "qcom_rx_wakelock" to 17 * MIN),
+        wakeupReasons = listOf("Abort:Pending Wakeup Sources" to 212L, "unknown" to 88L, "rtc0" to 40L),
+    )
+
+    val systemUsage = systemDeep.copy(level = Level.USAGE, parts = emptyList(), kernelWakelocks = emptyList(), wakeupReasons = emptyList())
+
     val firstStart = StartUiState(loading = false, nowMs = now, access = accessBasic)
 
     val basic = StartUiState(
         loading = false, nowMs = now, access = accessBasic, level = Level.BASIC, levelPercent = 31, sinceMs = since,
         drainPerHour = 3.8, drainScreenOffPerHour = null, timeline = timeline(false).copy(lanes = emptyList()),
         report = report(Level.BASIC, emptyList(), emptyList()),
-    )
-
-    private val usageApps = listOf(
-        app("org.example.browser", null, 48 * MIN, null),
-        app("org.example.music", null, 12 * MIN, null, fgs = 100 * MIN, mobileBg = 283_000_000),
-        app("org.example.chat", null, 9 * MIN, null),
-        app("org.example.pods", null, 0, null),
     )
 
     val usage = basic.copy(
@@ -130,6 +165,7 @@ object UiFixtures {
             FindingUi(FindingKind.MODEM_ACTIVE, "system", "Mobile network", 0.74, since),
         ),
         apps = rows(deepApps), system = system, report = report(Level.DEEP, deepApps, system),
+        health = HealthUi(cycleCount = 582, temperatureDeciC = 301, capacityMah = 4720),
     )
 
     val deepSelected = deep.copy(selection = (since + 480 * MIN) to (since + 630 * MIN))

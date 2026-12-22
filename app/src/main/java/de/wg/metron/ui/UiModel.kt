@@ -11,7 +11,7 @@ import de.wg.metron.data.AccessState
 
 enum class ListTab { APPS, SYSTEM }
 
-enum class LaneKind { SCREEN, CELL, CPU, GPS }
+enum class LaneKind { SCREEN, CELL, CPU, GPS, WAKELOCK, NETWORK, ALARMS }
 
 /** A piece of a lane: how much of the time between [fromMs] and [toMs] it was active (0 to 1). */
 data class LaneSegment(val fromMs: Long, val toMs: Long, val share: Float)
@@ -25,6 +25,8 @@ data class TimelineUi(
     val points: List<LevelPoint>,
     val lanes: List<Lane>,
     val stepsMs: List<Long>,
+    /** Top of the value axis: 100 for the battery level, smaller for the share of one app. */
+    val yMax: Int = 100,
 )
 
 data class FindingUi(val kind: FindingKind, val key: String, val name: String, val value: Double, val sinceMs: Long)
@@ -52,6 +54,32 @@ data class StartUiState(
     /** The report of the whole period since the charge, for the detail views and the export. */
     val report: Report? = null,
     val names: Map<String, String> = emptyMap(),
+    val health: HealthUi? = null,
+    val allFindings: Boolean = false,
 ) {
     val hasData: Boolean get() = levelPercent != null
 }
+
+/** Battery facts below the timeline; the capacity is an estimate from the charge counter and the level. */
+data class HealthUi(val cycleCount: Int?, val temperatureDeciC: Int?, val capacityMah: Int?)
+
+data class AppDetailUi(
+    val key: String,
+    val name: String,
+    val nowMs: Long,
+    val level: de.wg.metron.core.analysis.Level,
+    val app: de.wg.metron.core.analysis.AppReport?,
+    val findings: List<FindingUi>,
+    val timeline: TimelineUi?,
+    val wakelockCount: Long?,
+)
+
+data class SystemDetailUi(
+    val part: de.wg.metron.core.analysis.SystemPart,
+    val level: de.wg.metron.core.analysis.Level,
+    val parts: List<de.wg.metron.core.analysis.SystemReport>,
+    val radioActiveMs: Long?,
+    val unpluggedMs: Long?,
+    val kernelWakelocks: List<Pair<String, Long>>,
+    val wakeupReasons: List<Pair<String, Long>>,
+)

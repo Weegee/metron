@@ -3,7 +3,11 @@ package de.wg.metron.ui
 
 import de.wg.metron.core.analysis.Level
 import de.wg.metron.core.analysis.LevelPoint
+import de.wg.metron.core.analysis.SYSTEM_PACKAGE
 import de.wg.metron.core.analysis.SnapshotData
+import de.wg.metron.core.analysis.UidTotals
+import de.wg.metron.core.analysis.isSystemUid
+import kotlin.math.roundToInt
 
 /**
  * Builds the timeline from the snapshots of one window. A lane shows per step between two snapshots which share
@@ -56,6 +60,56 @@ object TimelineBuilder {
             points = points.map { LevelPoint(it.timeMs, it.levelPercent, it.plugged, it.screenOn) },
             lanes = lanes,
             stepsMs = points.map { it.timeMs },
+        )
+    }
+
+    /**
+     * Timeline of one app: with deep values its share of the drain over time and lanes for CPU, wakelocks,
+     * network and alarms; below that the battery level with the time the app was on screen.
+     */
+    fun forApp(snapshots: List<SnapshotData>, fromMs: Long, key: String): TimelineUi? {
+        val points = snapshots.filter { it.timeMs >= fromMs }.sortedBy { it.timeMs }
+        if (points.isEmpty()) return null
+        fun mine(u: UidTotals) = if (key == SYSTEM_PACKAGE) isSystemUid(u.uid) else
+            (u.packages.singleOrNull() ?: "uid:${u.uid}") == key || "uid:${u.uid}" == key
+        val deep = points.any { it.level == Level.DEEP && it.device != null }
+        if (!deep) {
+            val screen = ArrayList<LaneSegment>()
+            for (i in 1 until points.size) {
+                val step = (points[i].timeMs - points[i - 1].timeMs).toFloat()
+                val on = points[i].appUsage.filter { it.packageName == key }.sumOf { it.foregroundMs }
+                if (step > 0 && on > 0) screen += LaneSegment(points[i - 1].timeMs, points[i].timeMs, (on / step).coerceIn(0f, 1f))
+            }
+            return build(points, fromMs)?.copy(lanes = listOf(Lane(LaneKind.SCREEN, screen)))
+        }
+        val deepPoints = points.filter { it.level == Level.DEEP && it.device != null }
+        val shares = deepPoints.map { p ->
+            val total = p.uids.sumOf { it.powerMah }
+            val own = p.uids.filter(::mine).sumOf { it.powerMah }
+            LevelPoint(p.timeMs, if (total > 0) (own * 100 / total).roundToInt() else 0, p.plugged, p.screenOn)
+        }
+        val lanes = mapOf(LaneKind.CPU to ArrayList<LaneSegment>(), LaneKind.WAKELOCK to ArrayList(),
+            LaneKind.NETWORK to ArrayList(), LaneKind.ALARMS to ArrayList())
+        for (i in 1 until deepPoints.size) {
+            val a = deepPoints[i - 1]
+            val b = deepPoints[i]
+            val step = (b.timeMs - a.timeMs).toFloat()
+            if (step <= 0f || a.device?.windowStartClockMs != b.device?.windowStartClockMs) continue
+            fun delta(f: (UidTotals) -> Long) = (b.uids.filter(::mine).sumOf(f) - a.uids.filter(::mine).sumOf(f)).coerceAtLeast(0)
+            fun add(kind: LaneKind, share: Float) {
+                if (share > 0f) lanes.getValue(kind) += LaneSegment(a.timeMs, b.timeMs, share.coerceIn(0f, 1f))
+            }
+            add(LaneKind.CPU, delta { it.cpuMs } / step)
+            add(LaneKind.WAKELOCK, delta { it.partialWakelockMs } / step)
+            val bytes = delta { it.mobileBytes + it.wifiBytes }
+            add(LaneKind.NETWORK, if (bytes > 0) (0.25f + bytes / 50_000_000f) else 0f)
+            val alarms = delta { it.wakeupAlarms }
+            add(LaneKind.ALARMS, if (alarms > 0) (0.25f + alarms / 8f) else 0f)
+        }
+        val yMax = ((shares.maxOfOrNull { it.levelPercent } ?: 0) / 10 + 1) * 10
+        return TimelineUi(
+            startMs = minOf(fromMs, deepPoints.first().timeMs), endMs = deepPoints.last().timeMs, points = shares,
+            lanes = lanes.map { (k, v) -> Lane(k, v) }, stepsMs = deepPoints.map { it.timeMs }, yMax = yMax.coerceAtMost(100),
         )
     }
 
