@@ -33,7 +33,7 @@ class CapacityListTest {
     @Test
     fun everyLineIsAPhoneBattery() {
         val lines = context.assets.open(CapacityList.ASSET).bufferedReader().readLines()
-        assertTrue(lines.size > 900)
+        assertTrue(lines.size > 850)
         assertEquals(lines.size, lines.map { it.substringBeforeLast(',').lowercase() }.toSet().size)
         assertTrue(lines.filterNot { it.substringAfterLast(',').toIntOrNull() in 2000..12_000 }.isEmpty())
     }

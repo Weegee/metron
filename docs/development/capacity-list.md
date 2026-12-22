@@ -34,3 +34,7 @@ left out.
 The makers' pages were compared by region the same day. Three values were wrong in the directory and are corrected
 from the pages (vivo X300 FE, OPPO A60, OnePlus Open). Every phone above 5000 mAh without proof for two regions was
 taken out; for Xiaomi and Motorola that is nearly all of them, as their pages could not be read.
+
+A second check the same evening took out three more: realme 14x 5G and Note 70T, where realme's pages for one country
+name 6000 mAh and the directory says 5000 and 4025, and the moto g54 5G, reported with 6000 mAh in India. Phones up to
+5000 mAh are otherwise checked only in samples.

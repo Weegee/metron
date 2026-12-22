@@ -101,7 +101,7 @@ Motorola,Motorola moto g47,,https://androidenterprisepartners.withgoogle.com/dev
 Motorola,Motorola moto g53j 5G,5000,https://androidenterprisepartners.withgoogle.com/devices/
 Motorola,Motorola moto g53s 5G,5000,https://androidenterprisepartners.withgoogle.com/devices/
 Motorola,Motorola moto g53y 5G,5000,https://androidenterprisepartners.withgoogle.com/devices/
-Motorola,Motorola moto g54 5G,5000,https://androidenterprisepartners.withgoogle.com/devices/
+Motorola,Motorola moto g54 5G,,https://androidenterprisepartners.withgoogle.com/devices/
 Motorola,Motorola moto g55 5G,5000,https://androidenterprisepartners.withgoogle.com/devices/
 Motorola,Motorola moto g56 5G,,https://androidenterprisepartners.withgoogle.com/devices/
 Motorola,Motorola moto g57,,https://androidenterprisepartners.withgoogle.com/devices/
@@ -179,7 +179,6 @@ OPPO,OPPO A3 Pro 5G,,https://androidenterprisepartners.withgoogle.com/devices/
 OPPO,OPPO A3x,,https://androidenterprisepartners.withgoogle.com/devices/
 OPPO,OPPO A3x 5G,,https://androidenterprisepartners.withgoogle.com/devices/
 OPPO,OPPO A40/A40m,5100,https://androidenterprisepartners.withgoogle.com/devices/
-OPPO,OPPO A5,6000,https://androidenterprisepartners.withgoogle.com/devices/
 OPPO,OPPO A5 5G,6000,https://androidenterprisepartners.withgoogle.com/devices/
 OPPO,OPPO A5 Pro 5G,5800,https://androidenterprisepartners.withgoogle.com/devices/
 OPPO,OPPO A5i,,https://androidenterprisepartners.withgoogle.com/devices/
@@ -227,7 +226,7 @@ realme,realme 14 5G,6000,https://androidenterprisepartners.withgoogle.com/device
 realme,realme 14 Pro 5G,,https://androidenterprisepartners.withgoogle.com/devices/
 realme,realme 14 Pro+ 5G,6000,https://androidenterprisepartners.withgoogle.com/devices/
 realme,realme 14T 5G,6000,https://androidenterprisepartners.withgoogle.com/devices/
-realme,realme 14x 5G,5000,https://androidenterprisepartners.withgoogle.com/devices/
+realme,realme 14x 5G,,https://androidenterprisepartners.withgoogle.com/devices/
 realme,realme 16 5G,,https://androidenterprisepartners.withgoogle.com/devices/
 realme,realme 16 Pro 5G,,https://androidenterprisepartners.withgoogle.com/devices/
 realme,realme 16 Pro+ 5G,7000,https://androidenterprisepartners.withgoogle.com/devices/
@@ -235,7 +234,7 @@ realme,realme C100 5G,,https://androidenterprisepartners.withgoogle.com/devices/
 realme,realme C61,5000,https://androidenterprisepartners.withgoogle.com/devices/
 realme,realme C71,,https://androidenterprisepartners.withgoogle.com/devices/
 realme,realme C75,,https://androidenterprisepartners.withgoogle.com/devices/
-realme,realme Note 70T,4025,https://androidenterprisepartners.withgoogle.com/devices/
+realme,realme Note 70T,,https://androidenterprisepartners.withgoogle.com/devices/
 realme,realme RMX3939,5000,https://androidenterprisepartners.withgoogle.com/devices/
 Samsung,Galaxy A05,5000,https://www.samsung.com/ph/smartphones/galaxy-a/galaxy-a05-black-64gb-sm-a055fzkdphl/
 Samsung,Galaxy A05s,5000,https://www.samsung.com/ph/smartphones/galaxy-a/galaxy-a05s-light-green-128gb-sm-a057flggphl/
