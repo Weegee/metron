@@ -37,12 +37,13 @@ class FindingMarksTest {
     private val db = Room.inMemoryDatabaseBuilder(context, MetronDatabase::class.java).allowMainThreadQueries().build()
     private var now = 1_766_400_000_000L
     private var plugged = false
+    private var level = 64
     private var serviceMs = 12 * HOUR
     private val music = "org.example.music"
 
     private val repository = SnapshotRepository(
         db = db,
-        readBattery = { BatteryReading(now, 64, 3_000_000, -200_000, -180_000, 300, 3900, plugged, 3, 2, 582, false) },
+        readBattery = { BatteryReading(now, level, 3_000_000, -200_000, -180_000, 300, 3900, plugged, 3, 2, 582, false) },
         readAccess = { UiFixtures.accessUsage },
         // A service that ran nearly all of the time.
         readUsage = { _, _ -> listOf(AppUsage(music, 0, serviceMs)) },
@@ -195,6 +196,22 @@ class FindingMarksTest {
         // A short charge: the statistics Android names began before all of it.
         db.openHelper.writableDatabase.execSQL("UPDATE snapshot SET unpluggedMs = 1, windowStartClockMs = (SELECT MIN(timeMs) FROM snapshot)")
         open(read = false)
+        settle { shown.findings.isNotEmpty() }
+        assertEquals(listOf(FindingKind.LONG_FOREGROUND_SERVICE), kinds())
+    }
+
+    @Test
+    fun aChargeNobodySawBringsAHiddenFindingBack() {
+        settle { shown.findings.isNotEmpty() }
+        vm.hide(shown.findings.single())
+        settle { shown.findings.isEmpty() }
+        // One point up is the gauge correcting itself.
+        level = 65
+        serviceMs = 0
+        later(HOUR)
+        assertEquals(emptyList<FindingKind>(), kinds())
+        level = 90
+        later(HOUR)
         settle { shown.findings.isNotEmpty() }
         assertEquals(listOf(FindingKind.LONG_FOREGROUND_SERVICE), kinds())
     }

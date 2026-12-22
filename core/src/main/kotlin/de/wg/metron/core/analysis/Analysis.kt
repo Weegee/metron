@@ -180,7 +180,7 @@ object Analysis {
      */
     private fun unpluggedClockMs(points: List<SnapshotData>): Long? {
         if (points.size < 2) return null
-        if (points.zipWithNext().any { (a, b) -> a.plugged != b.plugged || Windows.chargedUnseen(a, b) }) return null
+        if (points.zipWithNext().any { (a, b) -> a.plugged != b.plugged || chargedUnseen(a, b) }) return null
         return if (points.first().plugged) 0 else points.last().timeMs - points.first().timeMs
     }
 

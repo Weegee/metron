@@ -24,6 +24,7 @@ import de.wg.metron.core.analysis.SystemPart
 import de.wg.metron.core.analysis.SYSTEM_PACKAGE
 import de.wg.metron.core.analysis.WakeGroup
 import de.wg.metron.core.analysis.WakeNames
+import de.wg.metron.core.analysis.chargedUnseen
 import de.wg.metron.core.analysis.periodStart
 import de.wg.metron.core.analysis.startsNewStatistics
 import de.wg.metron.data.PackageMemory
@@ -169,7 +170,8 @@ class MainViewModel(
         val latest = rows.lastOrNull() ?: return StartUiState(loading = false, nowMs = clock(), access = accessState, tab = tab)
         val period = period(rows, latest)
         val from = period.fromMs
-        val data = rows.filter { it.timeMs >= from }.map { load(it) }
+        val inPeriod = rows.filter { it.timeMs >= from }
+        val data = inPeriod.map { load(it) }
         this.data = data
         this.latest = latest
         val health = health(rows, latest)
@@ -188,7 +190,9 @@ class MainViewModel(
             Analysis.report(data.filter { it.timeMs in a..b }, Range.LAST_10_DAYS, b, health.capacityMah)
         }
         val current = marks.marks.value
-        val sinceCharge = maxOf(period.firstRowId, unplugged(rows)?.let { rows[it].id } ?: 0L)
+        // A charge nobody saw ends what was hidden too; the period itself stays as it is.
+        val unseen = (data.lastIndex downTo 1).firstOrNull { chargedUnseen(data[it - 1], data[it]) }
+        val sinceCharge = maxOf(period.firstRowId, unplugged(rows)?.let { rows[it].id } ?: 0L, unseen?.let { inPeriod[it].id } ?: 0L)
         val (hidden, open) = report.findings.filterNot { current.isFine(it.kind, it.subject) }
             .partition { current.hides(it.kind, it.subject, sinceCharge, it.value / it.threshold) }
         val resolver = AppNames(app, repository.dao.knownApps(), packages)

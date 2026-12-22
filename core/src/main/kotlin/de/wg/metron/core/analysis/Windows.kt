@@ -34,6 +34,15 @@ private enum class Change { NONE, NEW, RESTORED }
 fun startsNewStatistics(previous: SnapshotData, next: SnapshotData): Boolean = change(previous, next) == Change.NEW
 
 /**
+ * True when the battery was charged between two readings that both saw no charger. One point up can be the gauge
+ * correcting itself.
+ */
+fun chargedUnseen(a: SnapshotData, b: SnapshotData): Boolean =
+    !a.plugged && !b.plugged && b.levelPercent - a.levelPercent > LEVEL_WOBBLE
+
+private const val LEVEL_WOBBLE = 1
+
+/**
  * Where the period since the charge starts, told by [first], the first snapshot in these statistics; null without
  * device values. Statistics that began in this start of the phone began just their age before the snapshot, whatever
  * the clock was set to since. All others only name a start, which cannot lie after the snapshot.
@@ -269,13 +278,6 @@ internal object Windows {
         components = merge(a.components, b.components, Double::plus),
     )
 
-    /**
-     * True when the battery was charged between two readings that both saw no charger. One point up can be the gauge
-     * correcting itself.
-     */
-    fun chargedUnseen(a: SnapshotData, b: SnapshotData): Boolean =
-        !a.plugged && !b.plugged && b.levelPercent - a.levelPercent > LEVEL_WOBBLE
-
     /** Level drop per hour over the time without charger between consecutive points; null when that is too short to tell. */
     fun drainPerHour(points: List<SnapshotData>): Double? {
         var drop = 0.0
@@ -313,6 +315,5 @@ internal object Windows {
     }
 
     private const val SCREEN_OFF_STEP_SHARE = 0.9
-    private const val LEVEL_WOBBLE = 1
     private const val ROUNDING_MAH = 1.0
 }
