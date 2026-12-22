@@ -114,7 +114,6 @@ object Analysis {
         return Lists(apps, values, system.sortedWith(order), pending, noCpu, noCpu && !pending && unattributed > 0)
     }
 
-    /** Part of the system to its components with their charge. */
     /** What 100 % of the battery use is: every UID and part, or what the battery gave out if that is more. */
     fun baseMah(uids: List<UidTotals>, device: DeviceTotals): Double = baseMah(uids, device, parts(device))
 
@@ -129,6 +128,7 @@ object Analysis {
         return maxOf(named, gaveOut)
     }
 
+    /** Part of the system to its components with their charge. */
     private fun parts(device: DeviceTotals): Map<SystemPart, Map<String, Double>> {
         val parts = LinkedHashMap<SystemPart, LinkedHashMap<String, Double>>()
         fun add(part: SystemPart, name: String, mah: Double) {
