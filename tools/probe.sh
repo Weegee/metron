@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Device probe: install Metron and its probe test on the connected phone, grant the three
+# Device probe: install Metron and its probe test on the connected phone, grant the four
 # permissions with adb and report which data sources the app reaches. Prints numbers only,
 # never package names; the dump used for the parser check is deleted at the end.
 set -euo pipefail

@@ -7,18 +7,21 @@ METRON_TEST_JDK ?= $(lastword $(sort $(wildcard /usr/lib/jvm/java-2[1-9]-openjdk
 export JAVA_HOME ANDROID_HOME METRON_TEST_JDK
 GRADLE := ./gradlew --console=plain --max-workers=$(JOBS)
 APK := app/build/outputs/apk/debug/app-debug.apk
+RELEASE_APK := app/build/outputs/apk/release/app-release.apk
 
-.PHONY: help build test test-jdk test-host lint check-strings check render release-smoke probe clean
+.PHONY: help build test test-jdk test-host lint lint-workflows check-strings check render release release-smoke probe clean
 .NOTPARALLEL:
 
 help:
 	@echo "make build          build the debug APK"
 	@echo "make test           run the unit and Compose tests, the manifest check and the tool tests"
 	@echo "make lint           run Android lint, shellcheck and the string check"
+	@echo "make lint-workflows check the GitHub Actions workflows with actionlint"
 	@echo "make check-strings  check that every app text is in the English and German catalogs"
-	@echo "make check          build, test, lint and the shrunk release build in one run"
+	@echo "make check          build, test, lint, check the workflows and the shrunk release build in one run"
 	@echo "make render         record the screens as images in app/build/outputs/roborazzi/"
-	@echo "make release-smoke  build the shrunk release APK with the debug key"
+	@echo "make release        build the release APK (METRON_KEYSTORE selects the key, see docs/development/release.md) and check it"
+	@echo "make release-smoke  build the shrunk release APK with the debug key and check it"
 	@echo "make probe          check data access on the connected phone (needs adb and an unlocked phone)"
 	@echo "make clean          remove the build output"
 
@@ -43,6 +46,10 @@ lint:
 	shellcheck tools/*.sh
 	$(MAKE) --no-print-directory check-strings
 
+# actionlint is a Go binary, not a Gradle plugin: without it the check says so and skips.
+lint-workflows:
+	@if command -v actionlint >/dev/null; then actionlint; else echo "make: warning: actionlint not found, skipping lint-workflows. Install it: https://github.com/rhysd/actionlint" >&2; fi
+
 check-strings:
 	python3 -I tools/check-strings.py
 
@@ -51,14 +58,20 @@ check: test-jdk
 	$(GRADLE) assembleDebug $(GRADLE_TEST_TASKS) lintDebug
 	$(MAKE) --no-print-directory test-host
 	shellcheck tools/*.sh
-	$(MAKE) --no-print-directory check-strings release-smoke
+	$(MAKE) --no-print-directory check-strings lint-workflows release-smoke
 
 render: test-jdk
 	$(GRADLE) recordRoborazziDebug
 
-# R8 can break what the JVM tests cannot see: build the shrunk APK, signed with the debug key.
+release:
+	@test -n "$(METRON_KEYSTORE)" || { echo "make: error: METRON_KEYSTORE is not set, so the APK would be unsigned. See docs/development/release.md." >&2; exit 1; }
+	$(GRADLE) :app:assembleRelease
+	tools/check-release.sh --cert-sha256 tools/release-cert-sha256.txt $(RELEASE_APK)
+
+# R8 can break what the JVM tests cannot see: build the shrunk APK and check it, signed with the debug key.
 release-smoke:
 	$(GRADLE) -Pmetron.debugSignRelease=true :app:assembleRelease
+	tools/check-release.sh --debug-key $(RELEASE_APK)
 
 probe:
 	tools/probe.sh run
