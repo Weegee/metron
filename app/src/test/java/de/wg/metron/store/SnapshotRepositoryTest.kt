@@ -40,6 +40,7 @@ class SnapshotRepositoryTest {
     private val usageFrom = ArrayList<Long>()
     private val usageTo = ArrayList<Long>()
     private var accessTakesMs = 0L
+    private var usageTakesMs = 0L
     /** Answers of the next checkin commands, before the usual one. */
     private val checkins = ArrayDeque<DumpResult>()
     private var checkinReads = 0
@@ -54,7 +55,11 @@ class SnapshotRepositoryTest {
     @After
     fun close() = db.close()
 
+    private var plugged = false
+    private var levelPercent = 64
+
     private fun battery() = BatteryReading(now, 64, 3_000_000, -200_000, -180_000, 300, 3900, false, 3, 2, 582, false)
+        .copy(plugged = plugged, levelPercent = levelPercent)
 
     private fun repo(access: AccessState, dump: DumpResult = DumpResult.Success(libRePods, DeepSource.ADB_GRANT, 900)) =
         SnapshotRepository(
@@ -62,6 +67,7 @@ class SnapshotRepositoryTest {
             readBattery = ::battery,
             readAccess = { pass(accessTakesMs); access },
             readUsage = { from, to ->
+                pass(usageTakesMs)
                 usageFrom += from
                 usageTo += to
                 listOf(AppUsage("org.example.player", 60_000, 1_800_000))
@@ -242,34 +248,92 @@ class SnapshotRepositoryTest {
         assertNull(db.snapshots().latest()!!.powerSource)
     }
 
+    private fun checkin(ageMs: Long, start: Long) = DumpResult.Success(
+        libRePods.replace(Regex("9,0,l,bt,.*"), "9,0,l,bt,0,$ageMs,$ageMs,$ageMs,$ageMs,$start,0,0,4950,4800000,5000000,0"),
+        DeepSource.ADB_GRANT, 900,
+    )
+
+    /** Takes a snapshot half an hour after the last one, with [texts] as answers; returns how many were read. */
+    private suspend fun readsHalfAnHourLater(vararg texts: DumpResult): Int {
+        now += HALF_HOUR
+        elapsed += HALF_HOUR
+        checkins.clear()
+        checkins += texts
+        checkinReads = 0
+        repo(deep).takeSnapshot(0)
+        return checkinReads
+    }
+
     @Test
     fun theLastTextOfOldStatisticsIsNotTakenForTheNewOnes() = runTest {
-        fun text(ageMs: Long, start: Long) = DumpResult.Success(
-            libRePods.replace(Regex("9,0,l,bt,.*"), "9,0,l,bt,0,$ageMs,$ageMs,$ageMs,$ageMs,$start,0,0,4950,4800000,5000000,0"),
-            DeepSource.ADB_GRANT, 900,
-        )
-        fun pass(ms: Long) { now += ms; elapsed += ms }
         boot = "a"
-        val start = now - 3_600_000
-        checkins += listOf(text(3_600_000, start), text(3_600_000, start))
-        repo(deep).takeSnapshot(0)
+        val start = now
         // Nothing to compare the first one with: it is read twice.
-        assertEquals(2, checkinReads)
-
-        pass(1_800_000)
-        checkins += text(5_400_000, start)
-        repo(deep).takeSnapshot(0)
-        assertEquals(3, checkinReads)
+        assertEquals(2, readsHalfAnHourLater(checkin(HALF_HOUR, start), checkin(HALF_HOUR, start)))
+        assertEquals(1, readsHalfAnHourLater(checkin(2 * HALF_HOUR, start)))
 
         // Unplugged ten minutes later: Android prints the old statistics once more, then the new ones.
-        pass(1_800_000)
-        checkins += listOf(text(6_000_000, start), text(1_200_000, now - 1_200_000))
-        repo(deep).takeSnapshot(0)
-        assertEquals(5, checkinReads)
-        val newest = db.snapshots().latest()!!
-        assertEquals(1_200_000L, newest.statsAgeMs)
-        assertEquals(now - 1_200_000, newest.windowStartClockMs)
+        val new = checkin(1_200_000, now + 600_000)
+        assertEquals(3, readsHalfAnHourLater(checkin(2 * HALF_HOUR + 600_000, start), new, new))
+        assertNewest(1_200_000)
         assertTrue(",1200000,1200000,1200000,1200000," in lastCheckin.readText())
+    }
+
+    @Test
+    fun anOldTextFromTheMomentOfUnpluggingIsNotTaken() = runTest {
+        boot = "a"
+        val start = now
+        plugged = true
+        readsHalfAnHourLater(checkin(HALF_HOUR, start), checkin(HALF_HOUR, start))
+        // Unplugged one second before the reading: the age of the old text fits.
+        plugged = false
+        val new = checkin(1_000, now + HALF_HOUR - 1_000)
+        assertEquals(3, readsHalfAnHourLater(checkin(2 * HALF_HOUR - 1_000, start), new, new))
+        assertNewest(1_000)
+    }
+
+    @Test
+    fun aHigherLevelMeansThePhoneWasPluggedInBetween() = runTest {
+        boot = "a"
+        val start = now
+        readsHalfAnHourLater(checkin(HALF_HOUR, start), checkin(HALF_HOUR, start))
+        levelPercent = 95
+        val new = checkin(1_000, now + HALF_HOUR - 1_000)
+        assertEquals(3, readsHalfAnHourLater(checkin(2 * HALF_HOUR - 1_000, start), new, new))
+        assertNewest(1_000)
+    }
+
+    @Test
+    fun anOldTextWrittenBetweenTwoReadingsIsNotTaken() = runTest {
+        boot = "a"
+        val start = now
+        readsHalfAnHourLater(checkin(HALF_HOUR, start), checkin(HALF_HOUR, start))
+        // Android 14 begins anew before it has written the old statistics: the second text is the old one.
+        val new = checkin(10, now + HALF_HOUR - 10)
+        assertEquals(3, readsHalfAnHourLater(new, checkin(2 * HALF_HOUR, start), new))
+        assertNewest(10)
+    }
+
+    @Test
+    fun withoutABootIdTheTextIsReadOnceToo() = runTest {
+        val start = now
+        readsHalfAnHourLater(checkin(HALF_HOUR, start), checkin(HALF_HOUR, start))
+        assertEquals(1, readsHalfAnHourLater(checkin(2 * HALF_HOUR, start)))
+    }
+
+    @Test
+    fun slowAppUsageDoesNotCauseASecondReading() = runTest {
+        boot = "a"
+        usageTakesMs = 5_000
+        val start = now
+        readsHalfAnHourLater(checkin(HALF_HOUR + 5_000, start), checkin(HALF_HOUR + 5_000, start))
+        assertEquals(1, readsHalfAnHourLater(checkin(2 * HALF_HOUR + 10_000, start)))
+    }
+
+    private suspend fun assertNewest(ageMs: Long) {
+        val newest = db.snapshots().latest()!!
+        assertEquals(ageMs, newest.statsAgeMs)
+        assertEquals(now - ageMs, newest.windowStartClockMs)
     }
 
     @Test
@@ -390,6 +454,7 @@ class SnapshotRepositoryTest {
     }
 
     private companion object {
+        const val HALF_HOUR = 1_800_000L
         const val TEN_MINUTES = 10 * 60_000L
         const val HOUR = 60 * 60_000L
     }
