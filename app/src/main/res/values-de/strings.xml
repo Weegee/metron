@@ -106,6 +106,8 @@
     <string name="timeline_selected">Ausgewählt: %1$s bis %2$s, %3$s</string>
     <string name="timeline_hint">Tippe oder ziehe in der Zeitleiste, um einen Abschnitt zu wählen.</string>
     <string name="timeline_show_all">Alles zeigen</string>
+    <string name="timeline_previous">Voriger Abschnitt</string>
+    <string name="timeline_next">Nächster Abschnitt</string>
     <string name="list_in_section">In diesem Abschnitt</string>
     <string name="tab_apps">Apps</string>
     <string name="tab_system">System</string>

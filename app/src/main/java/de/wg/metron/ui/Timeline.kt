@@ -29,7 +29,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
@@ -39,7 +42,8 @@ import kotlin.math.max
 
 /**
  * Level curve since the charge with lanes below it, as in Battery Historian. A tap picks the step between two
- * snapshots, a drag picks a range; both snap to snapshot times.
+ * snapshots, a drag picks a range; both snap to snapshot times. Chart and lanes are one target, which a screen
+ * reader steps through section by section.
  */
 @Composable
 fun Timeline(
@@ -51,25 +55,42 @@ fun Timeline(
     plotHeight: androidx.compose.ui.unit.Dp = 120.dp,
 ) {
     val span = (timeline.endMs - timeline.startMs).coerceAtLeast(1)
-    fun timeAt(x: Float, width: Float) = timeline.startMs + (x / width * span).toLong().coerceIn(0, span)
+    // Where the chart and the lanes begin, right of the labels; known after layout.
+    val bodyLeft = remember { IntArray(1) }
+    fun timeAt(x: Float, width: Int) =
+        timeline.startMs + ((x - bodyLeft[0]) / (width - bodyLeft[0]) * span).toLong().coerceIn(0, span)
     var dragStart by remember { mutableStateOf<Long?>(null) }
     val gestures = Modifier
         .pointerInput(timeline) {
             detectTapGestures { offset ->
-                onSelect(TimelineBuilder.stepAt(timeline, timeAt(offset.x, size.width.toFloat())))
+                if (offset.x >= bodyLeft[0]) onSelect(TimelineBuilder.stepAt(timeline, timeAt(offset.x, size.width)))
             }
         }
         .pointerInput(timeline) {
             // Only sideways: an upward swipe that starts here must still scroll the page.
             detectHorizontalDragGestures(
-                onDragStart = { dragStart = timeAt(it.x, size.width.toFloat()) },
+                onDragStart = { dragStart = timeAt(it.x, size.width) },
                 onDragEnd = { dragStart = null },
                 onDragCancel = { dragStart = null },
             ) { change, _ ->
                 val from = dragStart ?: return@detectHorizontalDragGestures
-                TimelineBuilder.snap(timeline, from, timeAt(change.position.x, size.width.toFloat()))?.let(onSelect)
+                TimelineBuilder.snap(timeline, from, timeAt(change.position.x, size.width))?.let(onSelect)
             }
         }
+    val context = LocalContext.current
+    val format = remember(context) { Format(context) }
+    val spoken = selection?.let {
+        stringResource(R.string.timeline_selected, format.time(it.first, timeline.endMs), format.time(it.second, timeline.endMs),
+            format.duration(it.second - it.first))
+    }
+    // Without a finger: one section back or forth, and back to the whole period.
+    val actions = listOf(
+        stringResource(R.string.timeline_next) to TimelineBuilder.neighbour(timeline, selection, forward = true),
+        stringResource(R.string.timeline_previous) to TimelineBuilder.neighbour(timeline, selection, forward = false),
+    ).mapNotNull { (label, section) -> section?.let { CustomAccessibilityAction(label) { onSelect(section); true } } } +
+        listOfNotNull(selection?.let {
+            CustomAccessibilityAction(stringResource(R.string.timeline_show_all)) { onSelect(null); true }
+        })
     val colors = MaterialTheme.colorScheme
     val chart = LocalChartColors.current
     val curve = if (timeline.share) colors.primary else chart.battery
@@ -97,7 +118,7 @@ fun Timeline(
             }
         }
     }, {
-        Canvas(Modifier.fillMaxWidth().height(plotHeight).then(gestures).semantics { contentDescription = description }) {
+        Canvas(Modifier.fillMaxWidth().height(plotHeight)) {
             val grid = colors.outlineVariant
             for (f in listOf(0f, 0.5f, 1f)) drawLine(grid, Offset(0f, size.height * f), Offset(size.width, size.height * f), 1.dp.toPx())
             val pts = timeline.points.map {
@@ -126,7 +147,7 @@ fun Timeline(
         rows += Pair({
             Text(name, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
         }, {
-            Canvas(Modifier.fillMaxWidth().height(20.dp).then(gestures).semantics { contentDescription = name }) {
+            Canvas(Modifier.fillMaxWidth().height(20.dp)) {
                 drawRoundRect(colors.surfaceContainerHighest, cornerRadius = CornerRadius(4.dp.toPx()))
                 for (seg in lane.segments) {
                     val x0 = (seg.fromMs - timeline.startMs).toFloat() / span * size.width
@@ -145,7 +166,11 @@ fun Timeline(
             Text(stringResource(R.string.timeline_charging), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
         })
     }
-    LabeledRows(rows, modifier)
+    LabeledRows(rows, modifier.then(gestures).semantics {
+        contentDescription = description
+        spoken?.let { stateDescription = it }
+        customActions = actions
+    }, onBody = { bodyLeft[0] = it })
 }
 
 private val LaneKind.label: Int
@@ -207,7 +232,7 @@ private fun AxisLabels(timeline: TimelineUi) {
  * third of the width (large fonts), the lane names move above their lanes and only the axis labels stay left.
  */
 @Composable
-private fun LabeledRows(rows: List<Pair<@Composable () -> Unit, @Composable () -> Unit>>, modifier: Modifier) {
+private fun LabeledRows(rows: List<Pair<@Composable () -> Unit, @Composable () -> Unit>>, modifier: Modifier, onBody: (Int) -> Unit) {
     Layout(content = { rows.forEach { (label, body) -> Box(propagateMinConstraints = true) { label() }; Box { body() } } }, modifier = modifier.fillMaxWidth()) { m, c ->
         val width = c.maxWidth
         val gap = 12.dp.roundToPx()
@@ -218,6 +243,7 @@ private fun LabeledRows(rows: List<Pair<@Composable () -> Unit, @Composable () -
         val stacked = natural.max() > width / 3
         val labelWidth = if (stacked) natural.first() else natural.max()
         val bodyWidth = width - labelWidth - gap
+        onBody(labelWidth + gap)
         val bodyPlaceables = bodies.map { it.measure(Constraints(minWidth = bodyWidth, maxWidth = bodyWidth)) }
         val labelPlaceables = labels.mapIndexed { i, l ->
             if (i == 0) {

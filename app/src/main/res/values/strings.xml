@@ -106,6 +106,8 @@
     <string name="timeline_selected">Selected: %1$s to %2$s, %3$s</string>
     <string name="timeline_hint">Tap or drag in the timeline to pick a section.</string>
     <string name="timeline_show_all">Show all</string>
+    <string name="timeline_previous">Previous section</string>
+    <string name="timeline_next">Next section</string>
     <string name="list_in_section">In this section</string>
     <string name="tab_apps">Apps</string>
     <string name="tab_system">System</string>

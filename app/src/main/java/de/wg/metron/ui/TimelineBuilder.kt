@@ -129,6 +129,21 @@ object TimelineBuilder {
         return steps[i] to steps[i + 1]
     }
 
+    /**
+     * The section after or before [selection], for stepping through the timeline; without a selection the first or
+     * the last one. Null past an end.
+     */
+    fun neighbour(timeline: TimelineUi, selection: Pair<Long, Long>?, forward: Boolean): Pair<Long, Long>? {
+        val steps = timeline.stepsMs
+        if (steps.size < 2) return null
+        val from = if (forward) {
+            if (selection == null) 0 else steps.indexOfFirst { it >= selection.second }
+        } else {
+            (if (selection == null) steps.lastIndex else steps.indexOfLast { it <= selection.first }) - 1
+        }
+        return if (from in 0 until steps.lastIndex) steps[from] to steps[from + 1] else null
+    }
+
     /** A range snapped outward to snapshot times; null when it covers less than one step. */
     fun snap(timeline: TimelineUi, fromMs: Long, toMs: Long): Pair<Long, Long>? {
         val steps = timeline.stepsMs
