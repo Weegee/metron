@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package de.wg.metron.core.analysis
+
+import de.wg.metron.core.checkin.CheckinBlock
+import de.wg.metron.core.checkin.UidStats
+
+/** Cumulative values of one UID since the last batterystats reset, as one checkin reports them. */
+data class UidTotals(
+    val uid: Int,
+    val packages: List<String>,
+    val powerMah: Double,
+    val screenMah: Double,
+    val cpuMs: Long,
+    val topMs: Long,                 // process state TOP
+    val backgroundMs: Long,          // FOREGROUND_SERVICE + FOREGROUND + BACKGROUND + TOP_SLEEPING + HEAVY_WEIGHT
+    val foregroundServiceMs: Long,   // `fgs`
+    val partialWakelockMs: Long,     // `awl` total, else sum of `wl` partial
+    val longestWakelockMs: Long,     // max of `wl` partialMaxMs
+    val wakelockCount: Long,
+    val wakeupAlarms: Long,
+    val jobCount: Long,
+    val jobMs: Long,
+    val syncCount: Long,
+    val gpsMs: Long,
+    val wifiScanCountBackground: Long,
+    val mobileBytes: Long,
+    val wifiBytes: Long,
+    val mobileBackgroundBytes: Long,
+    val wifiBackgroundBytes: Long,
+)
+
+/** Cumulative device values of one checkin. */
+data class DeviceTotals(
+    val windowStartClockMs: Long,    // `bt` startClockTime
+    val unpluggedMs: Long,           // `bt` batteryRealtime
+    val screenOffMs: Long,           // `bt` screenOffRealtime
+    val screenOnMs: Long,            // `m` screenOn
+    val mobileRadioActiveMs: Long,   // `m` mobileRadioActive
+    val componentMah: Map<String, Double>,
+    val kernelWakelockMs: Map<String, Long>,
+    val wakeupReasonCounts: Map<String, Long>,
+    val dischargeMah: Long?,
+)
+
+/** Package name used for every UID below 10000: those belong to the system, never to one app (BatStats issue #36). */
+const val SYSTEM_PACKAGE = "android"
+
+private const val PER_USER_RANGE = 100_000
+private const val FIRST_APPLICATION_UID = 10_000
+
+/** True for UIDs that belong to the system (appId below 10000). */
+fun isSystemUid(uid: Int): Boolean = uid % PER_USER_RANGE < FIRST_APPLICATION_UID
+
+fun CheckinBlock.uidTotals(): List<UidTotals> = uids.values.sortedBy { it.uid }.map { it.totals(this) }
+
+private fun UidStats.totals(block: CheckinBlock): UidTotals {
+    val states = processStateMs
+    val packages = if (isSystemUid(uid)) listOf(SYSTEM_PACKAGE) else block.packagesByAppId[uid % PER_USER_RANGE].orEmpty().sorted()
+    val wakelockSum = wakelocks.sumOf { it.partialMs }
+    return UidTotals(
+        uid = uid,
+        packages = packages,
+        powerMah = powerMah ?: 0.0,
+        screenMah = screenMah ?: 0.0,
+        cpuMs = cpuUserMs + cpuSystemMs,
+        topMs = states?.getOrNull(0) ?: 0L,
+        backgroundMs = states?.let { (1..5).sumOf { i -> it.getOrNull(i) ?: 0L } } ?: 0L,
+        foregroundServiceMs = foregroundServiceMs,
+        partialWakelockMs = if (partialWakelockTotalMs > 0) partialWakelockTotalMs else wakelockSum,
+        longestWakelockMs = wakelocks.maxOfOrNull { it.partialMaxMs } ?: 0L,
+        wakelockCount = wakelocks.sumOf { it.partialCount },
+        wakeupAlarms = wakeupAlarms.sumOf { it.count },
+        jobCount = jobs.sumOf { it.count },
+        jobMs = jobs.sumOf { it.totalMs },
+        syncCount = syncs.sumOf { it.count },
+        gpsMs = sensors.filter { it.isGps }.sumOf { it.totalMs },
+        wifiScanCountBackground = wifi?.scanCountBackground ?: 0L,
+        mobileBytes = network?.let { it.mobileRxBytes + it.mobileTxBytes } ?: 0L,
+        wifiBytes = network?.let { it.wifiRxBytes + it.wifiTxBytes } ?: 0L,
+        mobileBackgroundBytes = network?.let { (it.mobileBgRxBytes ?: 0L) + (it.mobileBgTxBytes ?: 0L) } ?: 0L,
+        wifiBackgroundBytes = network?.let { (it.wifiBgRxBytes ?: 0L) + (it.wifiBgTxBytes ?: 0L) } ?: 0L,
+    )
+}
+
+/** null when the block has no `bt` line, because then the window is unknown. */
+fun CheckinBlock.deviceTotals(): DeviceTotals? {
+    val bt = battery ?: return null
+    return DeviceTotals(
+        windowStartClockMs = bt.startClockTimeMs,
+        unpluggedMs = bt.batteryRealtimeMs,
+        screenOffMs = bt.screenOffRealtimeMs,
+        screenOnMs = misc?.screenOnMs ?: 0L,
+        mobileRadioActiveMs = misc?.mobileRadioActiveMs ?: 0L,
+        componentMah = componentPowerMah,
+        kernelWakelockMs = kernelWakelocks.groupingBy { it.name }.fold(0L) { acc, k -> acc + k.totalMs },
+        wakeupReasonCounts = wakeupReasons.groupingBy { it.name }.fold(0L) { acc, w -> acc + w.count },
+        dischargeMah = discharge?.dischargeMah,
+    )
+}
