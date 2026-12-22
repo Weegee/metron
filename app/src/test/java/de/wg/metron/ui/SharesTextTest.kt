@@ -13,10 +13,12 @@ import androidx.test.core.app.ApplicationProvider
 import de.wg.metron.R
 import de.wg.metron.core.analysis.Level
 import de.wg.metron.core.analysis.PowerSource
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /** What the pages say when shares cannot be told, or cannot tell everything. */
@@ -84,6 +86,17 @@ class SharesTextTest {
         source = PowerSource.CHECKIN
         compose.onNodeWithText(context.getString(R.string.info_share_meaning_estimates), substring = true).assertExists()
         compose.onNodeWithText(context.getString(R.string.info_share_meaning), substring = true).assertDoesNotExist()
+    }
+
+    /** On Android 14 and 15 these estimates count time on battery only, so they make no claim about the charger. */
+    @Test
+    fun theTextsForEstimatesDoNotSayThatTheChargerCounts() {
+        for (language in listOf("en" to "charger", "de" to "Ladegerät")) {
+            RuntimeEnvironment.setQualifiers(language.first)
+            for (id in listOf(R.string.info_share_meaning_estimates, R.string.export_power_estimates)) {
+                assertFalse(language.second in context.getString(id))
+            }
+        }
     }
 
     @Test
