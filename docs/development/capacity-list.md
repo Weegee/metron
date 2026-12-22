@@ -17,6 +17,8 @@ The list does not count when Android or Metron measures more than 1.1 times its 
 1. Edit `tools/capacity-when-new/capacities.csv`: maker, name, mAh, source.
 2. Take the *typical* capacity, as data sheets print it, from the maker's own page and give its address.
 3. Leave `mah` empty when the capacity differs by region under one name. That keeps the phone out of the list.
+   Many makers sell phones above 5000 mAh with a smaller battery in Europe. Of those makers, a value above 5000 needs
+   the same figure on a European page and on one from outside Europe.
 4. Download Google Play's [list of supported devices](https://storage.googleapis.com/play_public/supported_devices.csv).
 5. Run `tools/build-capacity-table.py supported_devices.csv`. It names every phone it could not find.
 
@@ -28,3 +30,7 @@ Makers' own pages, and the values makers give for Google's
 [Android Enterprise device directory](https://androidenterprisepartners.withgoogle.com/devices/). On 2026-12-22, all
 65 phones that the LineageOS device files also describe had the same value there. One more differed by region and was
 left out.
+
+The makers' pages were compared by region the same day. Three values were wrong in the directory and are corrected
+from the pages (vivo X300 FE, OPPO A60, OnePlus Open). Every phone above 5000 mAh without proof for two regions was
+taken out; for Xiaomi and Motorola that is nearly all of them, as their pages could not be read.
