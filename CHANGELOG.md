@@ -5,3 +5,16 @@ All notable changes to Metron are listed here. The format follows
 [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
+
+## 0.1.0 - 2026-12-22
+
+First release.
+
+- Battery level history, charge cycles, temperature and capacity, without any grant.
+- With usage access: time on screen and mobile or Wi-Fi data per app.
+- With adb or Shizuku (deep values): share of the drain, CPU, wakelocks, wake-up alarms, jobs and mobile radio per app.
+- Findings for hidden drain: background CPU, stuck wakelocks, frequent wake-ups, Wi-Fi scans, jobs, GPS, the modem
+  with the screen off, foreground services and background data, each with its limit and source.
+- Timeline since the last charge: pick a section to see what ran in it.
+- Export as Markdown report, JSON and raw batterystats data through the share sheet.
+- English and German.
