@@ -287,8 +287,8 @@
     <string name="info_apps_system">Apps are what has an icon in your app list or what you installed. System is the screen, the radios, standby and the parts of Android that run without an icon. Together they are 100\u00a0%.</string>
     <string name="info_health_title">Battery health</string>
     <string name="info_health_reported">How much the battery still holds compared with when it was new. The phone reports this value itself.</string>
-    <string name="info_health_estimated">How much the battery still holds compared with when it was new: about %1$s of %2$s\u00a0mAh. Metron estimates it; the value moves a little after charging.</string>
-    <string name="info_health_unknown">This phone does not name what is needed: the capacity it was built with or the capacity it has now. Metron does not guess.</string>
+    <string name="info_health_estimated">How much the battery still holds compared with when it was new: about %1$s of %2$s\u00a0mAh. Metron estimates it.</string>
+    <string name="info_health_unknown">This phone gives neither a health value nor its current charge, so Metron cannot tell.</string>
     <string name="info_health_normal">From 80\u00a0% on it is normal. Below that the battery lasts noticeably shorter.</string>
     <string name="info_health_term">state of health</string>
     <string name="info_cycles_meaning">One cycle is one full charge from empty to full. Two charges of half the battery add up to one.</string>
@@ -297,9 +297,9 @@
     <string name="info_temperature_meaning">The temperature measured at the battery, not in your hand.</string>
     <string name="info_temperature_normal">About 20 to 40\u00a0°C in everyday use. Charging, games and sun warm it. Heat ages a battery faster.</string>
     <string name="info_temperature_term">battery temperature</string>
-    <string name="info_capacity_meaning">How much charge the battery holds when full, as Android has learned it while charging. Until then it is worked out from the charge now and the level.</string>
-    <string name="info_capacity_normal">Built for %1$s\u00a0mAh. It shrinks slowly with age.</string>
-    <string name="info_capacity_term">learned full charge capacity</string>
+    <string name="info_capacity_meaning">How much charge the battery holds when full today. Android learns it while charging. Without that, Metron works it out from your larger charges and discharges, or roughly from the current charge.</string>
+    <string name="info_capacity_normal">When new: %1$s\u00a0mAh. It shrinks slowly with age.</string>
+    <string name="info_capacity_term">full charge capacity</string>
     <string name="info_counted_on_battery">Counted only while the phone ran on battery.</string>
     <string name="info_counted_screen_off">Counted only while the phone ran on battery with the screen off.</string>
     <string name="info_on_screen">How long the app was in front of you with the screen on.</string>
@@ -343,4 +343,26 @@
     <string name="info_name_sandbox">Android runs some parts of an app, such as advertising libraries, separately from the app and counts them on their own.</string>
     <string name="info_name_isolated">Apps and browsers start such processes to show web pages or files safely. Android does not say which app this one belonged to.</string>
     <string name="info_name_unknown">Most likely an app or a process that was gone before Metron saw it. From now on Metron remembers the names of the apps it sees.</string>
+    <string name="health_enter_new">Enter capacity when new</string>
+    <string name="health_change_new">Change capacity when new</string>
+    <string name="capacity_dialog_title">Capacity when new</string>
+    <string name="capacity_dialog_help">In the phone\'s data sheet, often called typical capacity</string>
+    <string name="capacity_dialog_help_phone">Empty uses the phone\'s %1$s\u00a0mAh. Data sheets call it typical capacity.</string>
+    <string name="capacity_dialog_error">Enter a number from 1000 to 30000</string>
+    <string name="capacity_field">Capacity in mAh</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="info_now_learned">Today: learned by Android while charging.</string>
+    <string name="info_now_charge">Today: a rough value from the current charge. It gets better once Metron has watched 20\u00a0% or more go in or out.</string>
+    <string name="info_new_entered">When new: entered by you.</string>
+    <string name="info_new_phone">When new: named by the phone.</string>
+    <string name="info_health_needs_new">How much the battery still holds compared with when it was new. This phone does not name what it held then, so you can enter it once.</string>
+    <string name="info_health_mismatch">The battery holds about %1$s\u00a0mAh today. That does not fit %2$s\u00a0mAh when new, so Metron shows no percentage. Please check the value.</string>
+    <plurals name="info_now_runs">
+        <item quantity="one">Today: from the last larger charge or discharge, %d so far.</item>
+        <item quantity="other">Today: from the last %d larger charges and discharges.</item>
+    </plurals>
+    <string name="capacity_search">Search in browser</string>
+    <string name="capacity_search_suffix">battery capacity mAh</string>
+    <string name="capacity_search_term">Searches for “%1$s”</string>
 </resources>

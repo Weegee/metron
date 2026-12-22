@@ -42,6 +42,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -84,7 +88,18 @@ fun StartScreen(
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     onShowAllFindings: () -> Unit = {},
     onRefresh: () -> Unit = {},
+    onCapacityWhenNew: (Int?) -> Unit = {},
 ) {
+    // Outside the list, so that the dialog is still open after a trip to the browser, wherever the list then stands.
+    var entering by rememberSaveable { mutableStateOf(false) }
+    val health = state.health
+    if (entering && health != null) {
+        CapacityEntry(
+            health,
+            onSave = { entering = false; onCapacityWhenNew(it) },
+            onDismiss = { entering = false },
+        )
+    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -109,7 +124,7 @@ fun StartScreen(
             when {
                 state.loading -> CircularProgressIndicator(Modifier.padding(48.dp))
                 !state.hasData -> EmptyStart(Modifier.widthIn(max = MaxContentWidth))
-                else -> StartContent(state, onSelect, onTab, onOpenAccess, onOpenApp, onOpenSystem, onShowAllFindings, onRefresh)
+                else -> StartContent(state, onSelect, onTab, onOpenAccess, onOpenApp, onOpenSystem, onShowAllFindings, onRefresh) { entering = true }
             }
         }
     }
@@ -135,6 +150,7 @@ private fun StartContent(
     onOpenSystem: (SystemPart) -> Unit,
     onShowAllFindings: () -> Unit,
     onRefresh: () -> Unit,
+    onEnterCapacity: () -> Unit,
 ) {
     val context = LocalContext.current
     val format = remember(context) { Format(context) }
@@ -186,7 +202,7 @@ private fun StartContent(
             }
         }
         state.health?.let { health ->
-            item(key = "health") { BatteryHealth(health, format, padded.padding(top = 16.dp)) }
+            item(key = "health") { BatteryHealth(health, format, onEnterCapacity, padded.padding(top = 16.dp)) }
         }
         item(key = "listhead") {
             Column(padded.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

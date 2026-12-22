@@ -17,6 +17,8 @@ import de.wg.metron.data.AppUsage
 import de.wg.metron.data.BatteryReader
 import de.wg.metron.data.BatteryReading
 import de.wg.metron.data.DefaultDumpsysRunner
+import de.wg.metron.core.analysis.Capacity
+import de.wg.metron.core.analysis.ChargeReading
 import de.wg.metron.data.DumpResult
 import de.wg.metron.data.DumpsysRunner
 import de.wg.metron.data.NetworkReader
@@ -128,9 +130,21 @@ class SnapshotRepository(
             usageDrainMah = drainMah,
             learnedCapacityMah = learnedMah,
         )
+        // Before the snapshot, so that whoever watches the snapshots finds the sessions already there.
+        keepCapacityRuns(snapshot)
         val id = dao.insertSnapshot(snapshot, uids, usageRows, system)
         rememberApps(now)
         SnapshotOutcome.Saved(id, level, failure)
+    }
+
+    /** Keeps what the charges and discharges up to [next] say about the capacity; a failure never costs the snapshot. */
+    private suspend fun keepCapacityRuns(next: SnapshotEntity) {
+        runCatching {
+            val rows = dao.between(next.timeMs - RETENTION_MS, next.timeMs) + next
+            val found = Capacity.runs(rows.map { ChargeReading(it.timeMs, it.plugged, it.levelPercent, it.chargeCounterUah) })
+            dao.keepRuns(found.map { CapacityRunEntity(it.endMs, it.points, it.capacityMah) })
+            dao.keepNewestRuns(KEPT_RUNS)
+        }.onFailure { if (it is CancellationException) throw it }
     }
 
     /** Names and icons of what is installed now; a failure here never costs the snapshot. */
@@ -194,6 +208,7 @@ class SnapshotRepository(
         const val FIRST_SECTION_MS = 30L * 60 * 1000
         const val RETENTION_MS = 10L * 24 * 60 * 60 * 1000
         const val TOP_ROWS = 30
+        const val KEPT_RUNS = 20
         const val KNOWN_APPS_MS = 60L * 24 * 60 * 60_000
         const val LAST_CHECKIN_FILE = "last-checkin.txt"
 

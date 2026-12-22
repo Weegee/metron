@@ -20,7 +20,7 @@ too, and the screen, mobile network, Wi-Fi and GPS are counted twice. 0.1.2 fixe
 - a clear difference between services that still run and services that have ended
 - app icons, and colours with a fixed meaning
 - an explanation behind an (i) for each value, in everyday words
-- battery health on phones that name the original capacity
+- battery health on every phone that has a charge counter; you may have to enter the capacity when new once
 
 ## 0.2: say what helps
 

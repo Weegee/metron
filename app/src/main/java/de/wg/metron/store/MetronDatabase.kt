@@ -10,7 +10,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 /** Schema 2. A later schema needs a migration; never a destructive fallback. */
 @Database(
-    entities = [SnapshotEntity::class, UidTotalEntity::class, AppUsageEntity::class, SystemTotalEntity::class, KnownAppEntity::class],
+    entities = [
+        SnapshotEntity::class, UidTotalEntity::class, AppUsageEntity::class, SystemTotalEntity::class, KnownAppEntity::class,
+        CapacityRunEntity::class,
+    ],
     version = 2,
     exportSchema = true,
 )
@@ -35,6 +38,10 @@ abstract class MetronDatabase : RoomDatabase() {
                 db.execSQL(
                     "CREATE TABLE IF NOT EXISTS `known_app` (`uid` INTEGER NOT NULL, `packageName` TEXT NOT NULL, " +
                         "`label` TEXT NOT NULL, `lastSeenMs` INTEGER NOT NULL, `icon` BLOB, PRIMARY KEY(`uid`, `packageName`))",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `capacity_run` (`endMs` INTEGER NOT NULL, `points` INTEGER NOT NULL, " +
+                        "`capacityMah` INTEGER NOT NULL, PRIMARY KEY(`endMs`))",
                 )
             }
         }

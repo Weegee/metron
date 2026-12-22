@@ -6,6 +6,7 @@ import androidx.annotation.StringRes
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -16,6 +17,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,7 +33,11 @@ import de.wg.metron.R
 import de.wg.metron.core.analysis.PowerSource
 
 /** What one thing means: its plain name, the explanation, what is normal and the technical term. */
-data class Explanation(val title: String, val meaning: String, val normal: String? = null, val term: String? = null)
+data class Explanation(
+    val title: String, val meaning: String, val normal: String? = null, val term: String? = null,
+    /** A button under the text, for what can be set right from here. */
+    val action: Action? = null,
+)
 
 /** The (i) beside a value: opens a bottom sheet that explains it. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -42,7 +48,10 @@ fun InfoButton(explanation: Explanation, modifier: Modifier = Modifier) {
         Icon(painterResource(R.drawable.ic_info), stringResource(R.string.action_explain, explanation.title),
             tint = MaterialTheme.colorScheme.primary)
     }
-    if (open) ModalBottomSheet(onDismissRequest = { open = false }) { ExplanationBody(explanation) }
+    if (open) ModalBottomSheet(onDismissRequest = { open = false }) {
+        // The sheet goes before the action opens something of its own.
+        ExplanationBody(explanation.copy(action = explanation.action?.let { Action(it.label) { open = false; it.run() } }))
+    }
 }
 
 @Composable
@@ -60,6 +69,9 @@ fun ExplanationBody(explanation: Explanation) {
         explanation.term?.let {
             Text(stringResource(R.string.explain_term, it), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        explanation.action?.let { action ->
+            TextButton(onClick = action.run, contentPadding = PaddingValues(vertical = 8.dp)) { Text(action.label) }
         }
     }
 }

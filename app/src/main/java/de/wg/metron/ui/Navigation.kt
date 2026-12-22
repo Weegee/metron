@@ -134,6 +134,7 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
                 snackbar = snackbar,
                 onShowAllFindings = viewModel::showAllFindings,
                 onRefresh = { viewModel.refresh(0L) },
+                onCapacityWhenNew = viewModel::enterCapacityWhenNew,
             )
         }
         composable(Routes.APP) { entry ->

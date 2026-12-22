@@ -2,9 +2,8 @@
 package de.wg.metron.ui
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.junit4.createComposeRule
-import de.wg.metron.R
 import de.wg.metron.core.analysis.PowerSource
 import org.junit.Rule
 import org.junit.Test
@@ -25,10 +24,12 @@ class ExplainRenderTest(private val look: Look) {
     @Test fun share() = sheet("share") { Explanations.share(PowerSource.USAGE) }
 
     @Test fun health() = sheet("health") {
-        Explanation(
-            stringResource(R.string.info_health_title), stringResource(R.string.info_health_estimated, "4.342", "5.022"),
-            stringResource(R.string.info_health_normal), stringResource(R.string.info_health_term),
-        )
+        healthExplanation(UiFixtures.deep.health!!, Format(LocalContext.current)) {}
+    }
+
+    /** Without a capacity when new, the sheet offers to enter it. */
+    @Test fun healthWithoutCapacityWhenNew() = sheet("health-new") {
+        healthExplanation(UiFixtures.noCapacityWhenNew.health!!, Format(LocalContext.current)) {}
     }
 
     companion object {

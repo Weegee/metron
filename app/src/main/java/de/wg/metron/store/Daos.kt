@@ -4,6 +4,7 @@ package de.wg.metron.store
 import androidx.room.Upsert
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
@@ -73,6 +74,16 @@ abstract class SnapshotDao {
 
     @Query("DELETE FROM known_app WHERE lastSeenMs < :ms")
     abstract suspend fun forgetAppsUnseenSince(ms: Long)
+
+    /** A run already kept stays: it was worked out while all its readings were there. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    abstract suspend fun keepRuns(runs: List<CapacityRunEntity>)
+
+    @Query("SELECT * FROM capacity_run ORDER BY endMs DESC")
+    abstract suspend fun capacityRuns(): List<CapacityRunEntity>
+
+    @Query("DELETE FROM capacity_run WHERE endMs NOT IN (SELECT endMs FROM capacity_run ORDER BY endMs DESC LIMIT :count)")
+    abstract suspend fun keepNewestRuns(count: Int)
 
     @Query("SELECT COUNT(*) FROM snapshot")
     abstract suspend fun count(): Int

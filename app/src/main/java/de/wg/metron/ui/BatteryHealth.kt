@@ -5,31 +5,31 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import de.wg.metron.R
 
-/** State of health, charge cycles, temperature and the capacity, below the timeline as in structure C. */
+/**
+ * State of health, charge cycles, temperature and the capacity, below the timeline as in structure C. Health and its
+ * sheet lead to the dialog for the capacity when new, which [onEnterCapacity] opens.
+ */
 @Composable
-fun BatteryHealth(health: HealthUi, format: Format, modifier: Modifier = Modifier) {
-    fun mah(value: Int) = format.number(value.toDouble(), 0)
-    val unknown = stringResource(R.string.health_unknown)
+fun BatteryHealth(health: HealthUi, format: Format, onEnterCapacity: () -> Unit, modifier: Modifier = Modifier) {
     val percent = health.healthPercent
+    val explanation = healthExplanation(health, format, onEnterCapacity)
     val state = when {
-        percent == null -> unknown
-        else -> stringResource(if (percent >= HEALTH_NORMAL) R.string.health_normal else R.string.health_reduced,
+        percent != null -> stringResource(if (percent >= HEALTH_NORMAL) R.string.health_normal else R.string.health_reduced,
             format.wholePercent(percent))
+        else -> stringResource(R.string.health_unknown)
     }
-    val meaning = when {
-        percent != null && health.reportedByBattery -> stringResource(R.string.info_health_reported)
-        percent != null && health.capacityMah != null && health.designMah != null ->
-            stringResource(R.string.info_health_estimated, mah(health.capacityMah), mah(health.designMah))
-        else -> stringResource(R.string.info_health_unknown)
-    }
+    // Without a percentage, a capacity today is half of it: the other half can be entered.
+    val enter = explanation.action.takeIf { percent == null && health.capacityMah != null }
     val rows = buildList {
-        add(Fact(stringResource(if (health.reportedByBattery) R.string.info_health_title else R.string.health_state), state, Explanation(
-            stringResource(R.string.info_health_title), meaning,
-            stringResource(R.string.info_health_normal), stringResource(R.string.info_health_term))))
+        val label = stringResource(
+            if (health.reportedByBattery || enter != null) R.string.info_health_title else R.string.health_state,
+        )
+        add(Fact(label, state, explanation, action = enter))
         health.cycleCount?.let {
             add(Fact(stringResource(R.string.health_cycles), format.number(it.toDouble(), 0), Explanation(
                 stringResource(R.string.health_cycles), stringResource(R.string.info_cycles_meaning),
@@ -42,10 +42,11 @@ fun BatteryHealth(health: HealthUi, format: Format, modifier: Modifier = Modifie
                     stringResource(R.string.info_temperature_normal), stringResource(R.string.info_temperature_term))))
         }
         health.capacityMah?.let {
-            add(Fact(stringResource(R.string.health_capacity), stringResource(R.string.health_capacity_value, mah(it)), Explanation(
-                stringResource(R.string.health_capacity), stringResource(R.string.info_capacity_meaning),
-                health.designMah?.let { design -> stringResource(R.string.info_capacity_normal, mah(design)) },
-                stringResource(R.string.info_capacity_term))))
+            add(Fact(stringResource(R.string.health_capacity), stringResource(R.string.health_capacity_value, format.mah(it)),
+                Explanation(
+                    stringResource(R.string.health_capacity), stringResource(R.string.info_capacity_meaning),
+                    health.designMah?.let { design -> stringResource(R.string.info_capacity_normal, format.mah(design)) },
+                    stringResource(R.string.info_capacity_term))))
         }
     }
     Column(modifier) {
@@ -53,6 +54,41 @@ fun BatteryHealth(health: HealthUi, format: Format, modifier: Modifier = Modifie
         Facts(rows)
     }
 }
+
+/** The (i) of the health row: what the percentage compares and where both capacities come from. */
+@Composable
+fun healthExplanation(health: HealthUi, format: Format, onChange: () -> Unit): Explanation {
+    val capacity = health.capacityMah
+    val design = health.designMah
+    val now = when (health.capacitySource) {
+        CapacitySource.LEARNED -> stringResource(R.string.info_now_learned)
+        CapacitySource.RUNS -> pluralStringResource(R.plurals.info_now_runs, health.runs, health.runs)
+        CapacitySource.CHARGE -> stringResource(R.string.info_now_charge)
+        null -> null
+    }
+    val meaning = when {
+        health.healthPercent != null && health.reportedByBattery -> stringResource(R.string.info_health_reported)
+        health.healthPercent != null && capacity != null && design != null -> listOfNotNull(
+            stringResource(R.string.info_health_estimated, format.mah(capacity), format.mah(design)),
+            now,
+            stringResource(if (health.enteredMah != null) R.string.info_new_entered else R.string.info_new_phone),
+        ).joinToString("\n\n")
+        capacity != null && design == null -> listOfNotNull(stringResource(R.string.info_health_needs_new), now).joinToString("\n\n")
+        capacity != null && design != null -> listOfNotNull(
+            stringResource(R.string.info_health_mismatch, format.mah(capacity), format.mah(design)), now,
+        ).joinToString("\n\n")
+        else -> stringResource(R.string.info_health_unknown)
+    }
+    val change = if (capacity == null && design == null) null else {
+        Action(stringResource(if (design == null) R.string.health_enter_new else R.string.health_change_new), onChange)
+    }
+    return Explanation(
+        stringResource(R.string.info_health_title), meaning,
+        stringResource(R.string.info_health_normal), stringResource(R.string.info_health_term), change,
+    )
+}
+
+private fun Format.mah(value: Int) = number(value.toDouble(), 0)
 
 /** From this state of health on a battery counts as normal. */
 private const val HEALTH_NORMAL = 80

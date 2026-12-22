@@ -90,16 +90,26 @@ data class StartUiState(
     val hasData: Boolean get() = levelPercent != null
 }
 
-/** Battery facts below the timeline; the capacity is an estimate from the charge counter and the level. */
+/** Where the capacity the battery has now comes from. */
+enum class CapacitySource { LEARNED, RUNS, CHARGE }
+
+/** Battery facts below the timeline; all capacities are in mAh. */
 data class HealthUi(
     val cycleCount: Int?,
     val temperatureDeciC: Int?,
+    /** What the battery holds when full today. */
     val capacityMah: Int?,
     /** State of health in percent, at most 100; null when it cannot be told. */
     val healthPercent: Int? = null,
+    /** The capacity when new: [enteredMah], else [phoneMah]. */
     val designMah: Int? = null,
     /** The percent is what the battery reports, not Metron's estimate from the capacities. */
     val reportedByBattery: Boolean = false,
+    val capacitySource: CapacitySource? = null,
+    /** Number of charges and discharges behind a capacity from [CapacitySource.RUNS]. */
+    val runs: Int = 0,
+    val enteredMah: Int? = null,
+    val phoneMah: Int? = null,
 )
 
 data class AppDetailUi(

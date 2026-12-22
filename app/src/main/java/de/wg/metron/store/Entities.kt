@@ -7,6 +7,12 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
+/**
+ * What a finished charge or discharge says about the full capacity; kept beyond the snapshots, which go after 10 days.
+ */
+@Entity(tableName = "capacity_run")
+data class CapacityRunEntity(@PrimaryKey val endMs: Long, val points: Int, val capacityMah: Int)
+
 /** One snapshot: basic battery values always, checkin values only with deep access. */
 @Entity(tableName = "snapshot", indices = [Index("timeMs")])
 data class SnapshotEntity(

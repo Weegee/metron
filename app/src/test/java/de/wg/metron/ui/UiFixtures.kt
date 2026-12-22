@@ -175,12 +175,23 @@ object UiFixtures {
             FindingUi(FindingKind.MODEM_ACTIVE, "system", "Mobile network", 0.74, since),
         ),
         apps = rows(deepApps), system = system, report = report(Level.DEEP, deepApps, system),
-        health = HealthUi(cycleCount = 582, temperatureDeciC = 301, capacityMah = 4720, healthPercent = 87, designMah = 5022),
+        health = HealthUi(
+            cycleCount = 582, temperatureDeciC = 301, capacityMah = 4360, healthPercent = 87, designMah = 5022,
+            capacitySource = CapacitySource.RUNS, runs = 5, phoneMah = 5022,
+        ),
     )
 
     val deepSelected = deep.copy(selection = (since + 480 * MIN) to (since + 630 * MIN))
 
     val deepSystem = deep.copy(tab = ListTab.SYSTEM)
+
+    /** A phone that does not name the capacity when new: the health row offers to enter it. */
+    val noCapacityWhenNew = deep.copy(
+        findings = emptyList(),
+        health = deep.health!!.copy(
+            healthPercent = null, designMah = null, phoneMah = null, capacitySource = CapacitySource.CHARGE, runs = 0,
+        ),
+    )
 
     val usageSystem = usage.copy(tab = ListTab.SYSTEM)
 

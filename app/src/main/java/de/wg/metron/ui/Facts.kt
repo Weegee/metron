@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,11 +29,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 /** One line of a [Facts] table. */
-data class Fact(val label: String, val value: String, val info: Explanation? = null, val color: Color? = null)
+data class Fact(
+    val label: String, val value: String, val info: Explanation? = null, val color: Color? = null,
+    /** Offered in place of the value, which is then unused. */
+    val action: Action? = null,
+)
+
+/** Something a row or a sheet offers to do. */
+data class Action(val label: String, val run: () -> Unit)
 
 /**
  * Label on the left, value on the right, a thin line between rows; under large fonts the value goes below the label,
- * where neither breaks inside a word. A row with an explanation ends in an (i); the values of the other rows keep
+ * where neither breaks inside a word, and so does an action. A row with an explanation ends in an (i); the values of the other rows keep
  * the same right edge.
  */
 @Composable
@@ -45,7 +54,14 @@ fun Facts(rows: List<Fact>, modifier: Modifier = Modifier) {
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 // The meaning colour of the lanes; the label beside it says the same.
                 if (coloured) Box(Modifier.padding(end = 8.dp).size(10.dp).background(fact.color ?: Color.Transparent, CircleShape))
-                if (stacked) {
+                if (fact.action != null) {
+                    Column(Modifier.weight(1f).padding(end = 8.dp, top = 10.dp)) {
+                        Label(fact.label)
+                        TextButton(onClick = fact.action.run, contentPadding = PaddingValues(vertical = 8.dp)) {
+                            Text(fact.action.label, style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                } else if (stacked) {
                     Column(Modifier.weight(1f).padding(end = 8.dp, top = 10.dp, bottom = 10.dp)) {
                         Label(fact.label)
                         Text(fact.value, style = MaterialTheme.typography.bodyLarge)

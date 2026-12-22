@@ -31,6 +31,7 @@ class StartScreenRenderTest(private val look: Look) {
     @Test fun deep() = start("deep", UiFixtures.deep)
     @Test fun deepSelected() = start("deep-selected", UiFixtures.deepSelected)
     @Test fun deepSystem() = start("deep-system", UiFixtures.deepSystem)
+    @Test fun noCapacityWhenNew() = start("enter-capacity", UiFixtures.noCapacityWhenNew)
     @Test fun charging() = start("charging", UiFixtures.charging)
     @Test fun dumpError() = start("dump-error", UiFixtures.dumpError)
 

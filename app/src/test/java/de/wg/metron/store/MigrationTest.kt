@@ -54,6 +54,8 @@ class MigrationTest {
             assertEquals(70L, usage.mobileBytes)
             dao.rememberApps(listOf(KnownAppEntity(10100, "org.example.app", "App", 1000)))
             assertEquals("App", dao.knownApps().single().label)
+            dao.keepRuns(listOf(CapacityRunEntity(1000, 60, 4000)))
+            assertEquals(4000, dao.capacityRuns().single().capacityMah)
         }
         db.close()
     }

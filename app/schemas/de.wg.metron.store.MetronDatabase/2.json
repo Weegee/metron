@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 2,
-    "identityHash": "233e25f7b7738d99116dd2a280c3ba38",
+    "identityHash": "056bdb314173351647a4bb897fe50197",
     "entities": [
       {
         "tableName": "snapshot",
@@ -507,11 +507,41 @@
             "packageName"
           ]
         }
+      },
+      {
+        "tableName": "capacity_run",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`endMs` INTEGER NOT NULL, `points` INTEGER NOT NULL, `capacityMah` INTEGER NOT NULL, PRIMARY KEY(`endMs`))",
+        "fields": [
+          {
+            "fieldPath": "endMs",
+            "columnName": "endMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "points",
+            "columnName": "points",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "capacityMah",
+            "columnName": "capacityMah",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "endMs"
+          ]
+        }
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '233e25f7b7738d99116dd2a280c3ba38')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '056bdb314173351647a4bb897fe50197')"
     ]
   }
 }

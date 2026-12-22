@@ -287,8 +287,8 @@
     <string name="info_apps_system">Apps sind alles mit Symbol in deiner App-Übersicht oder von dir Installierte. System sind Bildschirm, Funk, Ruhezustand und die Teile von Android, die ohne Symbol laufen. Zusammen sind es 100\u00a0%.</string>
     <string name="info_health_title">Akkuzustand</string>
     <string name="info_health_reported">Wie viel der Akku im Vergleich zu seinem Neuzustand noch fasst. Diesen Wert meldet das Handy selbst.</string>
-    <string name="info_health_estimated">Wie viel der Akku im Vergleich zu seinem Neuzustand noch fasst: etwa %1$s von %2$s\u00a0mAh. Metron schätzt das; der Wert schwankt nach dem Laden etwas.</string>
-    <string name="info_health_unknown">Dieses Handy nennt nicht, was dafür nötig ist: die Kapazität ab Werk oder die heutige. Metron rät nicht.</string>
+    <string name="info_health_estimated">Wie viel der Akku im Vergleich zu seinem Neuzustand noch fasst: etwa %1$s von %2$s\u00a0mAh. Metron schätzt das.</string>
+    <string name="info_health_unknown">Dieses Handy nennt weder einen Akkuzustand noch seine jetzige Ladung. Darum kann Metron dazu nichts sagen.</string>
     <string name="info_health_normal">Ab 80\u00a0% ist er normal. Darunter hält der Akku spürbar kürzer.</string>
     <string name="info_health_term">State of Health</string>
     <string name="info_cycles_meaning">Ein Zyklus ist eine volle Ladung von leer bis voll. Zwei Ladungen um den halben Akku ergeben zusammen einen.</string>
@@ -297,9 +297,9 @@
     <string name="info_temperature_meaning">Die Temperatur, gemessen am Akku, nicht in deiner Hand.</string>
     <string name="info_temperature_normal">Im Alltag etwa 20 bis 40\u00a0°C. Laden, Spiele und Sonne wärmen ihn. Hitze lässt einen Akku schneller altern.</string>
     <string name="info_temperature_term">Battery Temperature</string>
-    <string name="info_capacity_meaning">Wie viel Ladung der volle Akku fasst, wie Android es beim Laden gelernt hat. Bis dahin wird es aus der jetzigen Ladung und dem Akkustand berechnet.</string>
+    <string name="info_capacity_meaning">Wie viel Ladung der volle Akku heute fasst. Android lernt das beim Laden. Sonst berechnet Metron es aus deinen größeren Ladungen und Entladungen oder grob aus der jetzigen Ladung.</string>
     <string name="info_capacity_normal">Ab Werk %1$s\u00a0mAh. Mit dem Alter wird es langsam weniger.</string>
-    <string name="info_capacity_term">Learned Full Charge Capacity</string>
+    <string name="info_capacity_term">Full Charge Capacity</string>
     <string name="info_counted_on_battery">Gezählt nur, solange das Handy am Akku lief.</string>
     <string name="info_counted_screen_off">Gezählt nur, solange das Handy am Akku lief und der Bildschirm aus war.</string>
     <string name="info_on_screen">Wie lange die App bei eingeschaltetem Bildschirm vor dir war.</string>
@@ -343,4 +343,26 @@
     <string name="info_name_sandbox">Android führt manche Teile einer App, etwa Werbebibliotheken, getrennt von der App aus und zählt sie für sich.</string>
     <string name="info_name_isolated">Apps und Browser starten solche Prozesse, um Webseiten oder Dateien sicher anzuzeigen. Android sagt nicht, zu welcher App dieser gehörte.</string>
     <string name="info_name_unknown">Vermutlich eine App oder ein Prozess, der schon weg war, bevor Metron ihn gesehen hat. Ab jetzt merkt sich Metron die Namen der Apps, die es sieht.</string>
+    <string name="health_enter_new">Kapazität ab Werk eintragen</string>
+    <string name="health_change_new">Kapazität ab Werk ändern</string>
+    <string name="capacity_dialog_title">Kapazität ab Werk</string>
+    <string name="capacity_dialog_help">Steht im Datenblatt des Handys, oft als typische Kapazität</string>
+    <string name="capacity_dialog_help_phone">Leer gelassen gilt der Wert des Handys, %1$s\u00a0mAh. Im Datenblatt heißt er oft typische Kapazität.</string>
+    <string name="capacity_dialog_error">Trag eine Zahl von 1000 bis 30000 ein</string>
+    <string name="capacity_field">Kapazität in mAh</string>
+    <string name="action_save">Speichern</string>
+    <string name="action_cancel">Abbrechen</string>
+    <string name="info_now_learned">Heute: von Android beim Laden gelernt.</string>
+    <string name="info_now_charge">Heute: grob aus der jetzigen Ladung. Genauer wird es, sobald Metron mitbekommen hat, wie 20\u00a0% oder mehr hinein- oder herausgehen.</string>
+    <string name="info_new_entered">Ab Werk: von dir eingetragen.</string>
+    <string name="info_new_phone">Ab Werk: vom Handy genannt.</string>
+    <string name="info_health_needs_new">Wie viel der Akku im Vergleich zu seinem Neuzustand noch fasst. Dieses Handy nennt nicht, wie viel es damals war. Du kannst es einmal eintragen.</string>
+    <string name="info_health_mismatch">Der Akku fasst heute etwa %1$s\u00a0mAh. Das passt nicht zu %2$s\u00a0mAh ab Werk, darum zeigt Metron keine Prozentzahl. Prüf bitte den Wert.</string>
+    <plurals name="info_now_runs">
+        <item quantity="one">Heute: aus der letzten größeren Ladung oder Entladung, bisher %d.</item>
+        <item quantity="other">Heute: aus den letzten %d größeren Ladungen und Entladungen.</item>
+    </plurals>
+    <string name="capacity_search">Im Browser suchen</string>
+    <string name="capacity_search_suffix">Akkukapazität mAh</string>
+    <string name="capacity_search_term">Sucht nach „%1$s“</string>
 </resources>

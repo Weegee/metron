@@ -12,6 +12,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import de.wg.metron.MetronApp
 import de.wg.metron.R
 import de.wg.metron.core.analysis.Analysis
+import de.wg.metron.core.analysis.Capacity
+import de.wg.metron.core.analysis.CapacityRun
 import de.wg.metron.core.analysis.Finding
 import de.wg.metron.core.analysis.FindingKind
 import de.wg.metron.core.analysis.Level
@@ -51,6 +53,7 @@ class MainViewModel(
     private val repository: SnapshotRepository,
     private val detector: AccessDetector,
     private val live: LiveReader = LiveReader.None,
+    private val whenNew: CapacityWhenNew = CapacityWhenNew(app),
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
     private val access = MutableStateFlow<AccessState?>(null)
@@ -69,7 +72,7 @@ class MainViewModel(
 
     private val built = combine(
         repository.dao.observeRange(clock() - SnapshotRepository.RETENTION_MS),
-        access,
+        access.combine(whenNew.entered) { a, _ -> a },
         saved.getStateFlow<LongArray?>(KEY_SELECTION, null),
         saved.getStateFlow(KEY_TAB, ListTab.APPS.name),
         saved.getStateFlow(KEY_ALL_FINDINGS, false),
@@ -86,6 +89,9 @@ class MainViewModel(
     fun select(range: Pair<Long, Long>?) {
         saved[KEY_SELECTION] = range?.let { longArrayOf(it.first, it.second) }
     }
+
+    /** Keeps the capacity when new the person entered; null goes back to the value the phone names. */
+    fun enterCapacityWhenNew(mah: Int?) = whenNew.set(mah)
 
     fun showAllFindings() {
         saved[KEY_ALL_FINDINGS] = true
@@ -185,28 +191,43 @@ class MainViewModel(
     }
 
     /**
-     * Health from the capacity Android learned against the capacity the maker built in, because that is measured.
-     * Else what the phone reports, unless it still claims 100 % after hundreds of cycles;
-     * else the charge counter at the current level.
+     * What the battery holds today: as Android learned it, else the median of the last larger charges and
+     * discharges, else the charge counter at the current level. Health compares it with the capacity when new (entered, else named by the phone).
+     * The first of these that can be told counts: learned against new; what the phone reports, unless it still claims
+     * 100 % after hundreds of cycles; runs against new; charge against new.
      */
-    private fun health(rows: List<SnapshotEntity>, latest: SnapshotEntity): HealthUi {
+    private suspend fun health(rows: List<SnapshotEntity>, latest: SnapshotEntity): HealthUi {
         val learned = latest.learnedCapacityMah ?: rows.lastOrNull { it.learnedCapacityMah != null }?.learnedCapacityMah
-        val capacity = learned
-            ?: latest.chargeCounterUah?.takeIf { it > 0 && latest.levelPercent in 5..100 }?.let { (it / latest.levelPercent / 10).toInt() }
-        val design = live.designCapacityMah()
-        val reported = if (learned != null && design != null) null else {
-            live.stateOfHealth()?.takeUnless { it >= 100 && (latest.cycleCount ?: 0) > WORN_CYCLES }
+        val runs = Capacity.newest(repository.dao.capacityRuns().map { CapacityRun(it.endMs, it.points, it.capacityMah) })
+        val (capacity, source) = learned?.let { it to CapacitySource.LEARNED }
+            ?: Capacity.median(runs)?.let { it to CapacitySource.RUNS }
+            ?: latest.chargeCounterUah?.takeIf { it > 0 && latest.levelPercent in 5..100 }
+                ?.let { (it / latest.levelPercent / 10).toInt() to CapacitySource.CHARGE }
+            ?: (null to null)
+        val entered = whenNew.entered.value
+        val phone = live.designCapacityMah()
+        val design = entered ?: phone
+        fun against(mah: Int?): Int? = if (mah == null || design == null) null else plausibleHealth((mah * 100.0 / design).roundToInt())
+        val fromLearned = if (source == CapacitySource.LEARNED) against(capacity) else null
+        val reported = if (fromLearned != null) null else {
+            live.stateOfHealth()?.takeUnless { it >= 100 && (latest.cycleCount ?: 0) > WORN_CYCLES }?.let(::plausibleHealth)
         }
-        val estimated = if (capacity != null && design != null) (capacity * 100.0 / design).roundToInt() else null
         return HealthUi(
             cycleCount = latest.cycleCount,
             temperatureDeciC = latest.temperatureDeciC,
             capacityMah = capacity,
-            healthPercent = (reported ?: estimated)?.coerceAtMost(100),
+            healthPercent = fromLearned ?: reported ?: against(capacity),
             designMah = design,
             reportedByBattery = reported != null,
+            capacitySource = source,
+            runs = if (source == CapacitySource.RUNS) runs.size else 0,
+            enteredMah = entered,
+            phoneMah = phone,
         )
     }
+
+    /** A battery under 30 % of its first capacity is a wrong value, not a battery; above 100 % counts as 100 %. */
+    private fun plausibleHealth(percent: Int): Int? = percent.takeIf { it >= MIN_HEALTH }?.coerceAtMost(100)
 
     /** Detail of one app since the charge: its row, its findings and its own timeline. */
     fun appDetail(key: String): Flow<AppDetailUi> = state.map { s ->
@@ -254,6 +275,7 @@ class MainViewModel(
     companion object {
         /** After this many charge cycles no battery holds all of its first capacity. */
         private const val WORN_CYCLES = 300
+        private const val MIN_HEALTH = 30
 
         /** Far past its limit. A running service never is: a VPN runs all day, and that alone costs little. */
         internal fun stronglyMarked(f: Finding): Boolean = f.kind != FindingKind.LONG_FOREGROUND_SERVICE && f.value >= 2 * f.threshold

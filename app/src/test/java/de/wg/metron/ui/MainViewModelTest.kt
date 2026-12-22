@@ -37,10 +37,11 @@ class MainViewModelTest {
     private var now = 1_766_400_000_000L
     private var access: AccessState = UiFixtures.accessBasic
     private var usage: List<AppUsage>? = null
+    private var battery = BatteryReading(now, 64, 3_000_000, -200_000, -180_000, 300, 3900, false, 3, 2, 582, false)
 
     private val repository = SnapshotRepository(
         db = db,
-        readBattery = { BatteryReading(now, 64, 3_000_000, -200_000, -180_000, 300, 3900, false, 3, 2, 582, false) },
+        readBattery = { battery.copy(timeMs = now) },
         readAccess = { access },
         readUsage = { _, _ -> usage },
         readTraffic = { _, _ -> null },
@@ -223,6 +224,54 @@ class MainViewModelTest {
         settle { shown.updatedMs == now }
         assertEquals(null, shown.health!!.healthPercent)
         assertEquals(4342, shown.health!!.capacityMah)
+        // What the person enters counts from then on, also against a value the phone names.
+        vm.enterCapacityWhenNew(5000)
+        settle { shown.health!!.healthPercent != null }
+        assertEquals(87, shown.health!!.healthPercent)
+        design = 6000
+        now += 60_000
+        vm.refresh(0L)
+        settle { shown.updatedMs == now }
+        assertEquals(87, shown.health!!.healthPercent)
+        assertEquals(6000, shown.health!!.phoneMah)
+        // A value that cannot be right shows no percentage; taking it back returns to the phone's.
+        vm.enterCapacityWhenNew(30_000)
+        settle { shown.health!!.healthPercent == null }
+        vm.enterCapacityWhenNew(null)
+        settle { shown.health!!.healthPercent != null }
+        assertEquals(72, shown.health!!.healthPercent)
+        job.cancel()
+    }
+
+    @Test
+    fun chargesAndDischargesAreKeptAndMeasureTheCapacity() {
+        access = UiFixtures.accessUsage
+        // An invented 4000 mAh battery: 20 % to 70 % on the charger, then down to 40 % on battery.
+        val steps = listOf(
+            Triple(20, true, 800_000L), Triple(70, true, 2_800_000L), Triple(68, false, 2_720_000L), Triple(40, false, 1_600_000L),
+            Triple(41, true, 1_640_000L),
+        )
+        for ((level, plugged, counter) in steps) {
+            battery = battery.copy(levelPercent = level, plugged = plugged, chargeCounterUah = counter)
+            runBlocking { repository.takeSnapshot(0L) }
+            now += 30 * 60_000L
+        }
+        val kept = runBlocking { db.snapshots().capacityRuns() }.map { it.points to it.capacityMah }
+        assertEquals(listOf(28 to 4000, 50 to 4000), kept)
+        // The estimates outlive the readings they came from.
+        runBlocking { repository.deleteOlderThan(now) }
+        battery = battery.copy(levelPercent = 50, chargeCounterUah = 2_300_000L)
+        runBlocking { repository.takeSnapshot(0L) }
+        val detector = object : AccessDetector(context) {
+            override fun current() = access
+        }
+        val vm = MainViewModel(context as android.app.Application, SavedStateHandle(), repository, detector) { now }
+        var shown = StartUiState()
+        val job = kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) { vm.state.collect { shown = it } }
+        settle { shown.health != null }
+        assertEquals(4000, shown.health!!.capacityMah)
+        assertEquals(CapacitySource.RUNS, shown.health!!.capacitySource)
+        assertEquals(2, shown.health!!.runs)
         job.cancel()
     }
 }
