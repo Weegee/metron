@@ -61,7 +61,10 @@ object UiFixtures {
         }
         return TimelineUi(
             startMs = since, endMs = now,
-            points = steps.distinct().map { LevelPoint(since + it * MIN, levelAt(it).toInt(), false, false) },
+            points = steps.distinct().map {
+                val charged = if (it >= 630) 12 else if (it == 600) 6 else 0
+                LevelPoint(since + it * MIN, (levelAt(it).toInt() + charged).coerceAtMost(100), it in 570..630, false)
+            },
             lanes = lanes, stepsMs = steps.distinct().map { since + it * MIN },
         )
     }
@@ -75,28 +78,29 @@ object UiFixtures {
 
     private val deepApps = listOf(
         app("org.example.pods", 24.0, 0, 1110 * MIN).copy(components = mapOf("cpu" to 410.0, "bluetooth" to 220.0, "wakelock" to 90.0)),
-        app("org.example.music", 11.0, 12 * MIN, 100 * MIN, fgs = 100 * MIN, mobileBg = 283_000_000)
+        app("org.example.music", 13.0, 12 * MIN, 100 * MIN, fgs = 100 * MIN, mobileBg = 283_000_000)
             .copy(components = mapOf("mobile_radio" to 210.0, "audio" to 80.0, "cpu" to 40.0)),
-        app("org.example.browser", 8.0, 48 * MIN, 5 * MIN),
-        app("org.example.chat", 4.0, 9 * MIN, 20 * MIN),
-        app("org.example.push", 3.0, 0, 40 * MIN),
-        app("org.example.maps", 3.0, 22 * MIN, 2 * MIN),
+        app("org.example.browser", 11.0, 48 * MIN, 5 * MIN),
+        app("org.example.chat", 6.0, 9 * MIN, 20 * MIN),
+        app("org.example.push", 4.0, 0, 40 * MIN),
+        app("org.example.maps", 4.0, 22 * MIN, 2 * MIN),
         app("org.example.store", 1.0, 0, 3 * MIN),
+        app("org.example.systemui", 7.0, 0, 30 * MIN).copy(components = mapOf("cpu" to 150.0, "wakelock" to 30.0)),
     )
 
     val names = mapOf(
         "org.example.pods" to "LibrePods", "org.example.music" to "Tidal", "org.example.browser" to "Vanadium",
         "org.example.chat" to "Signal", "org.example.push" to "ntfy", "org.example.maps" to "Organic Maps",
-        "org.example.store" to "Obtainium", "system" to "Mobile network",
+        "org.example.store" to "Obtainium (entfernt)", "org.example.systemui" to "System UI", "system" to "Mobile network",
     )
 
     private val system = listOf(
-        SystemReport(SystemPart.SCREEN, 21.0, 630.0, 125 * MIN),
-        SystemReport(SystemPart.CELL, 9.0, 270.0, 610 * MIN),
-        SystemReport(SystemPart.ANDROID_SYSTEM, 7.0, 210.0, null, mapOf("cpu" to 120.0, "wakelock" to 60.0, "wifi" to 30.0)),
-        SystemReport(SystemPart.UNATTRIBUTED, 6.0, 180.0, null),
-        SystemReport(SystemPart.IDLE, 5.0, 150.0, 985 * MIN),
-        SystemReport(SystemPart.WIFI, 2.0, 60.0, 120 * MIN),
+        SystemReport(SystemPart.SCREEN, 15.0, 450.0, 125 * MIN),
+        SystemReport(SystemPart.CELL, 6.0, 180.0, 610 * MIN),
+        SystemReport(SystemPart.ANDROID_SYSTEM, 4.0, 120.0, null, mapOf("cpu" to 120.0, "wakelock" to 60.0, "wifi" to 30.0)),
+        SystemReport(SystemPart.UNATTRIBUTED, 3.0, 90.0, null),
+        SystemReport(SystemPart.IDLE, 1.0, 30.0, 985 * MIN),
+        SystemReport(SystemPart.WIFI, 1.0, 30.0, 120 * MIN),
     )
 
     private fun report(level: Level, apps: List<AppReport>, sys: List<SystemReport>) = Report(
@@ -104,7 +108,7 @@ object UiFixtures {
         apps, sys, emptyList(), emptySet(), PowerSource.USAGE.takeIf { level == Level.DEEP },
     )
 
-    private fun rows(apps: List<AppReport>) = apps.map { AppRow(it, names[it.key] ?: it.key) }
+    private fun rows(apps: List<AppReport>) = apps.map { AppRow(it, names[it.key] ?: it.key, it.key == "org.example.systemui") }
 
     private val usageApps = listOf(
         app("org.example.browser", null, 48 * MIN, null),
@@ -119,7 +123,7 @@ object UiFixtures {
         fun lane(kind: LaneKind, pick: (Int) -> Float) = Lane(kind, steps.distinct().zipWithNext().mapNotNull { (a, b) ->
             pick(a).takeIf { it > 0f }?.let { LaneSegment(since + a * MIN, since + b * MIN, it) }
         })
-        return base.copy(points = share, yMax = 30, lanes = listOf(
+        return base.copy(points = share, share = true, yMax = 30, lanes = listOf(
             lane(LaneKind.CPU) { if (it >= 477) 0.45f else 0f },
             lane(LaneKind.WAKELOCK) { if (it in 477..576 || it in 700..789) 1f else 0f },
             lane(LaneKind.NETWORK) { 0f },
@@ -167,7 +171,7 @@ object UiFixtures {
     val deep = basic.copy(
         access = accessDeep, level = Level.DEEP, drainScreenOffPerHour = 2.9, timeline = timeline(true),
         findings = listOf(
-            FindingUi(FindingKind.BACKGROUND_CPU, "org.example.pods", "LibrePods", 142.0 * MIN, since + 477 * MIN),
+            FindingUi(FindingKind.BACKGROUND_CPU, "org.example.pods", "LibrePods", 142.0 * MIN, since + 477 * MIN, strong = true),
             FindingUi(FindingKind.MODEM_ACTIVE, "system", "Mobile network", 0.74, since),
         ),
         apps = rows(deepApps), system = system, report = report(Level.DEEP, deepApps, system),

@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -29,31 +30,47 @@ import androidx.compose.ui.unit.dp
 data class Fact(val label: String, val value: String, val info: Explanation? = null, val color: Color? = null)
 
 /**
- * Label on the left, value on the right, a thin line between rows; long values wrap under large fonts. A row with
- * an explanation ends in an (i); the values of the other rows keep the same right edge.
+ * Label on the left, value on the right, a thin line between rows; under large fonts the value goes below the label,
+ * where neither breaks inside a word. A row with an explanation ends in an (i); the values of the other rows keep
+ * the same right edge.
  */
 @Composable
 fun Facts(rows: List<Fact>, modifier: Modifier = Modifier) {
     val explained = rows.any { it.info != null }
     val coloured = rows.any { it.color != null }
+    val stacked = LocalDensity.current.fontScale >= STACK_FONT_SCALE
     Column(modifier.fillMaxWidth()) {
         rows.forEachIndexed { i, fact ->
             if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 // The meaning colour of the lanes; the label beside it says the same.
                 if (coloured) Box(Modifier.padding(end = 8.dp).size(10.dp).background(fact.color ?: Color.Transparent, CircleShape))
-                Text(fact.label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f).padding(end = 16.dp, top = 10.dp, bottom = 10.dp))
-                Text(fact.value, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.End,
-                    modifier = Modifier.weight(1f, fill = false).padding(vertical = 10.dp))
+                if (stacked) {
+                    Column(Modifier.weight(1f).padding(end = 8.dp, top = 10.dp, bottom = 10.dp)) {
+                        Label(fact.label)
+                        Text(fact.value, style = MaterialTheme.typography.bodyLarge)
+                    }
+                } else {
+                    Label(fact.label, Modifier.weight(1f).padding(end = 16.dp, top = 10.dp, bottom = 10.dp))
+                    Text(fact.value, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.End,
+                        modifier = Modifier.weight(1f).padding(vertical = 10.dp))
+                }
                 when {
                     fact.info != null -> InfoButton(fact.info)
-                    explained -> Spacer(Modifier.width(48.dp))
+                    explained && !stacked -> Spacer(Modifier.width(48.dp))
                 }
             }
         }
     }
 }
+
+@Composable
+private fun Label(text: String, modifier: Modifier = Modifier) {
+    Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
+}
+
+/** From this font scale on, label and value no longer fit side by side. */
+private const val STACK_FONT_SCALE = 1.5f
 
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier) {

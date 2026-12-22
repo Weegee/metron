@@ -3,6 +3,8 @@ package de.wg.metron.ui
 
 import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -198,12 +200,14 @@ private fun StartContent(
                     InfoButton(Explanations.period(state.level))
                 }
                 val sums = listSums(state)
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                // Both segments as high as the higher one, when a large font wraps one of them.
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                     ListTab.entries.forEachIndexed { i, tab ->
                         SegmentedButton(
                             selected = state.tab == tab,
                             onClick = { onTab(tab) },
                             shape = SegmentedButtonDefaults.itemShape(i, ListTab.entries.size),
+                            modifier = Modifier.fillMaxHeight(),
                         ) {
                             val name = stringResource(if (tab == ListTab.APPS) R.string.tab_apps else R.string.tab_system)
                             val sum = if (tab == ListTab.APPS) sums?.first else sums?.second
@@ -372,7 +376,7 @@ private fun FindingLead(finding: FindingUi) {
             if (finding.kind == FindingKind.MODEM_ACTIVE) PartSymbol(SystemPart.CELL, 32.dp) else AppIcon(finding.packageName, finding.name, 32.dp)
         }
         // Weight by symbol as well as by the colour of the card.
-        Icon(painterResource(if (finding.strong) R.drawable.ic_alert else R.drawable.ic_notice),
+        Icon(painterResource(if (finding.strong) R.drawable.ic_warning else R.drawable.ic_alert),
             contentDescription = stringResource(if (finding.strong) R.string.finding_strong else R.string.finding_notice),
             modifier = Modifier.size(18.dp))
     }
