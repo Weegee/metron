@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.ui
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -223,16 +226,19 @@ private fun StartContent(
                     }
                 }
                 val listed = state.apps.filter { (it.report.sharePercent ?: LISTED_SHARE) >= LISTED_SHARE }
+                val largest = listed.maxOfOrNull { it.report.sharePercent ?: 0.0 } ?: 0.0
                 items(listed.take(30), key = { "a:${it.report.key}" }) { row ->
-                    AppListRow(row, state.services[row.report.key], state.nowMs, format, padded) { onOpenApp(row.report.key) }
+                    val bar = shareBar(row.report.sharePercent, largest)
+                    AppListRow(row, state.services[row.report.key], state.nowMs, format, padded, bar) { onOpenApp(row.report.key) }
                 }
             }
             ListTab.SYSTEM -> {
                 if (state.level != Level.DEEP) {
                     item(key = "syslocked") { LockedRow(stringResource(R.string.locked_system), onOpenAccess, padded.padding(top = 8.dp)) }
                 }
+                val largest = state.system.maxOfOrNull { it.sharePercent ?: 0.0 } ?: 0.0
                 items(state.system, key = { "s:${it.part}" }) { part ->
-                    SystemListRow(part, format, padded) { onOpenSystem(part.part) }
+                    SystemListRow(part, format, padded, shareBar(part.sharePercent, largest)) { onOpenSystem(part.part) }
                 }
             }
         }
@@ -306,8 +312,8 @@ fun FindingBox(finding: FindingUi, format: Format, nowMs: Long, modifier: Modifi
     Surface(
         modifier = modifier.fillMaxWidth().let { if (onClick != null) it.clickable(onClick = onClick) else it },
         shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.tertiaryContainer,
-        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+        color = if (finding.strong) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.tertiaryContainer,
+        contentColor = if (finding.strong) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onTertiaryContainer,
     ) {
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             FindingLead(finding)
@@ -324,7 +330,10 @@ private fun FindingLead(finding: FindingUi) {
         Box(Modifier.padding(end = 6.dp, bottom = 6.dp)) {
             if (finding.kind == FindingKind.MODEM_ACTIVE) PartSymbol(SystemPart.CELL, 32.dp) else AppIcon(finding.packageName, finding.name, 32.dp)
         }
-        Icon(painterResource(R.drawable.ic_alert), contentDescription = null, modifier = Modifier.size(18.dp))
+        // Weight by symbol as well as by the colour of the card.
+        Icon(painterResource(if (finding.strong) R.drawable.ic_alert else R.drawable.ic_notice),
+            contentDescription = stringResource(if (finding.strong) R.string.finding_strong else R.string.finding_notice),
+            modifier = Modifier.size(18.dp))
     }
 }
 
@@ -360,7 +369,9 @@ private fun failureText(code: String): String = stringResource(
 )
 
 @Composable
-private fun AppListRow(row: AppRow, service: ServiceState?, nowMs: Long, format: Format, modifier: Modifier, onClick: () -> Unit) {
+private fun AppListRow(
+    row: AppRow, service: ServiceState?, nowMs: Long, format: Format, modifier: Modifier, bar: Float?, onClick: () -> Unit,
+) {
     val r = row.report
     val serviceText = when {
         service is ServiceState.Running -> stringResource(R.string.row_service_running)
@@ -386,7 +397,7 @@ private fun AppListRow(row: AppRow, service: ServiceState?, nowMs: Long, format:
     }
     val trailing = r.sharePercent?.let { format.percent(it) } ?: format.duration(r.onScreenMs)
     val pkg = r.packages.singleOrNull() ?: r.packages.firstOrNull()
-    ListRow({ AppIcon(pkg, row.name) }, row.name, secondary, trailing, modifier, onClick)
+    ListRow({ AppIcon(pkg, row.name) }, row.name, secondary, trailing, modifier, bar, onClick = onClick)
 }
 
 /** For Android versions that split no charge: processor time, being kept awake, location or data. */
@@ -403,13 +414,17 @@ private fun measuredCause(r: AppReport, format: Format): String? {
 }
 
 @Composable
-private fun SystemListRow(part: SystemReport, format: Format, modifier: Modifier, onClick: () -> Unit) {
+private fun SystemListRow(part: SystemReport, format: Format, modifier: Modifier, bar: Float?, onClick: () -> Unit) {
     val secondary = part.activeMs?.let { stringResource(R.string.row_active, format.duration(it)) }
         ?: format.mostly(part.components)
         ?: if (part.part == SystemPart.UNATTRIBUTED) stringResource(R.string.row_unattributed) else ""
     ListRow({ PartSymbol(part.part) }, stringResource(part.part.label), secondary, part.sharePercent?.let { format.percent(it) } ?: "",
-        modifier, onClick)
+        modifier, bar, LocalChartColors.current.of(part.part), onClick)
 }
+
+/** The length of a row's bar: its share against the largest one in the list. */
+private fun shareBar(share: Double?, largest: Double): Float? =
+    if (share == null || largest <= 0) null else (share / largest).toFloat().coerceIn(0f, 1f)
 
 val SystemPart.label: Int
     get() = when (this) {
@@ -426,7 +441,10 @@ val SystemPart.label: Int
 
 /** One line per app or part: its icon or symbol, name, one secondary line, value on the right. */
 @Composable
-fun ListRow(leading: @Composable () -> Unit, title: String, secondary: String, trailing: String, modifier: Modifier, onClick: () -> Unit) {
+fun ListRow(
+    leading: @Composable () -> Unit, title: String, secondary: String, trailing: String, modifier: Modifier,
+    bar: Float? = null, barColor: Color? = null, onClick: () -> Unit,
+) {
     Row(
         modifier.clickable(onClick = onClick).heightIn(min = 64.dp).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -437,6 +455,11 @@ fun ListRow(leading: @Composable () -> Unit, title: String, secondary: String, t
             Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (secondary.isNotEmpty()) {
                 Text(secondary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            // The share once more as a length; the number on the right says it in words.
+            if (bar != null) {
+                Box(Modifier.padding(top = 6.dp).fillMaxWidth(bar).height(4.dp)
+                    .background(barColor ?: MaterialTheme.colorScheme.primary, RoundedCornerShape(2.dp)))
             }
         }
         Text(trailing, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)

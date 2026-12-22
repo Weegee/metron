@@ -90,10 +90,11 @@ class Format(private val context: Context, private val zone: ZoneId = ZoneId.sys
     fun milliampHours(mah: Double): String = number(mah, if (mah < 10) 1 else 0)
 
     /** The largest components with their share of the sum and their charge; those below one percent are left out. */
-    fun components(components: Map<String, Double>): List<Fact> {
+    fun components(components: Map<String, Double>, colors: ChartColors): List<Fact> {
         val total = components.values.sum()
         return components.entries.sortedByDescending { it.value }.filter { total > 0 && it.value * 100 / total >= 1.0 }.take(5).map {
-            Fact(component(it.key), context.getString(R.string.component_value, percent(it.value * 100 / total), milliampHours(it.value)))
+            Fact(component(it.key), context.getString(R.string.component_value, percent(it.value * 100 / total), milliampHours(it.value)),
+                color = colors.ofComponent(it.key))
         }
     }
 

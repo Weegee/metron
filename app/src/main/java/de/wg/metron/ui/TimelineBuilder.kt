@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.ui
 
+import de.wg.metron.core.analysis.Analysis
 import de.wg.metron.core.analysis.Level
 import de.wg.metron.core.analysis.LevelPoint
 import de.wg.metron.core.analysis.SYSTEM_PACKAGE
@@ -83,8 +84,10 @@ object TimelineBuilder {
             return build(points, fromMs)?.copy(lanes = listOf(Lane(LaneKind.SCREEN, screen)))
         }
         val deepPoints = points.filter { it.level == Level.DEEP && it.device != null }
-        val shares = deepPoints.map { p ->
-            val total = p.uids.sumOf { it.powerMah }
+        // Only snapshots whose charge has the same source as the latest one: others are not comparable.
+        val source = deepPoints.last().device?.powerSource
+        val shares = deepPoints.filter { source != null && it.device?.powerSource == source }.map { p ->
+            val total = Analysis.baseMah(p.uids, p.device!!)
             val own = p.uids.filter(::mine).sumOf { it.powerMah }
             LevelPoint(p.timeMs, if (total > 0) (own * 100 / total).roundToInt() else 0, p.plugged, p.screenOn)
         }
@@ -110,6 +113,7 @@ object TimelineBuilder {
         return TimelineUi(
             startMs = minOf(fromMs, deepPoints.first().timeMs), endMs = deepPoints.last().timeMs, points = shares,
             lanes = lanes.map { (k, v) -> Lane(k, v) }, stepsMs = deepPoints.map { it.timeMs }, yMax = yMax.coerceAtMost(100),
+            share = true,
         )
     }
 

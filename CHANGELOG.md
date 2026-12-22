@@ -18,6 +18,8 @@ All notable changes to Metron are listed here. The format follows
 - The button in an app's details opens its battery settings, not the app info, and says what you can change there.
 - Apps show their own icon; the parts of the system have symbols.
 - Going back slides the screen away instead of shrinking it.
+- Colours say what is what: screen, data, processor, location and more look the same in chart, list and details.
+  Charging is marked in the battery curve, and each row has a bar for its share.
 - Apps and their details name the largest cause, such as mobile radio or graphics.
 
 ## 0.1.1 - 2026-12-22

@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -89,27 +90,31 @@ fun AppDetailScreen(
                 } else {
                     ComponentsSection(app, format)
                     val share = Explanations.share(detail.powerSource)
+                    val chart = LocalChartColors.current
                     Facts(buildList {
                         app.sharePercent?.let { add(Fact(stringResource(R.string.fact_share), format.percent(it), share)) }
                         // Rows that would only say "0 min" are left out; the share and the data always stay.
-                        fun time(label: String, ms: Long?) { if (ms != null && ms >= 60_000) add(Fact(label, format.duration(ms))) }
-                        time(stringResource(R.string.fact_on_screen), app.onScreenMs)
+                        fun time(label: String, ms: Long?, color: Color? = null) {
+                            if (ms != null && ms >= 60_000) add(Fact(label, format.duration(ms), color = color))
+                        }
+                        time(stringResource(R.string.fact_on_screen), app.onScreenMs, chart.screen)
                         time(stringResource(R.string.fact_background), app.backgroundMs)
                         serviceValue(detail.service, app.foregroundServiceMs, detail.nowMs, format)?.let {
                             add(Fact(stringResource(R.string.fact_foreground_service), it))
                         }
-                        time(stringResource(R.string.fact_cpu), app.cpuMs)
+                        time(stringResource(R.string.fact_cpu), app.cpuMs, chart.cpu)
                         app.partialWakelockMs?.takeIf { it >= 60_000 }?.let { total ->
                             val count = detail.wakelockCount
                             add(Fact(stringResource(R.string.fact_wakelocks),
-                                if (count != null) stringResource(R.string.fact_wakelocks_value, count, format.duration(total)) else format.duration(total)))
+                                if (count != null) stringResource(R.string.fact_wakelocks_value, count, format.duration(total)) else format.duration(total),
+                                color = chart.wakelock))
                         }
-                        time(stringResource(R.string.fact_longest_wakelock), app.longestWakelockMs)
-                        app.wakeupAlarms?.takeIf { it > 0 }?.let { add(Fact(stringResource(R.string.fact_alarms), format.number(it.toDouble(), 0))) }
+                        time(stringResource(R.string.fact_longest_wakelock), app.longestWakelockMs, chart.wakelock)
+                        app.wakeupAlarms?.takeIf { it > 0 }?.let { add(Fact(stringResource(R.string.fact_alarms), format.number(it.toDouble(), 0), color = chart.alarms)) }
                         app.jobCount?.takeIf { it > 0 }?.let { add(Fact(stringResource(R.string.fact_jobs), format.number(it.toDouble(), 0))) }
-                        time(stringResource(R.string.fact_gps), app.gpsMs)
-                        add(Fact(stringResource(R.string.fact_mobile_data), format.megabytes(app.mobileBytes)))
-                        add(Fact(stringResource(R.string.fact_wifi_data), format.megabytes(app.wifiBytes)))
+                        time(stringResource(R.string.fact_gps), app.gpsMs, chart.gps)
+                        add(Fact(stringResource(R.string.fact_mobile_data), format.megabytes(app.mobileBytes), color = chart.data))
+                        add(Fact(stringResource(R.string.fact_wifi_data), format.megabytes(app.wifiBytes), color = chart.data))
                         if (app.packages.size > 1) add(Fact(stringResource(R.string.fact_packages), app.packages.joinToString("\n")))
                     })
                 }
@@ -154,7 +159,7 @@ private fun SettingsButton(detail: AppDetailUi, target: SettingsTarget, onClick:
 /** What the app's own use was made of: the answer to "why does it use so much when I hardly used it". */
 @Composable
 private fun ComponentsSection(app: AppReport, format: Format) {
-    val rows = format.components(app.components)
+    val rows = format.components(app.components, LocalChartColors.current)
     if (rows.isEmpty() || (app.sharePercent ?: 0.0) < LISTED_SHARE) return
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SectionTitle(stringResource(R.string.detail_components))

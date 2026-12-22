@@ -70,6 +70,12 @@ fun Timeline(
             }
         }
     val colors = MaterialTheme.colorScheme
+    val chart = LocalChartColors.current
+    val curve = if (timeline.share) colors.primary else chart.battery
+    // Steps of the level curve on the charger: the level rose, or it was plugged in at both ends.
+    val charging = if (timeline.share) emptyList() else timeline.points.zipWithNext().filter { (a, b) ->
+        b.levelPercent > a.levelPercent || (a.plugged && b.plugged)
+    }
     val sel = selection?.let {
         ((it.first - timeline.startMs).toFloat() / span) to ((it.second - timeline.startMs).toFloat() / span)
     }
@@ -96,13 +102,21 @@ fun Timeline(
             val pts = timeline.points.map {
                 Offset((it.timeMs - timeline.startMs).toFloat() / span * size.width, (1f - it.levelPercent / timeline.yMax.toFloat()) * size.height)
             }
+            fun x(timeMs: Long) = (timeMs - timeline.startMs).toFloat() / span * size.width
+            fun y(percent: Int) = (1f - percent / timeline.yMax.toFloat()) * size.height
+            for ((a, b) in charging) {
+                drawRect(chart.charging.copy(alpha = 0.18f), Offset(x(a.timeMs), 0f), Size(x(b.timeMs) - x(a.timeMs), size.height))
+            }
             if (pts.size >= 2) {
                 val line = Path().apply { moveTo(pts[0].x, pts[0].y); pts.drop(1).forEach { lineTo(it.x, it.y) } }
                 val fill = Path().apply { addPath(line); lineTo(pts.last().x, size.height); lineTo(pts[0].x, size.height); close() }
-                drawPath(fill, colors.primary.copy(alpha = 0.12f))
-                drawPath(line, colors.primary, style = Stroke(2.dp.toPx(), join = StrokeJoin.Round))
+                drawPath(fill, curve.copy(alpha = 0.12f))
+                drawPath(line, curve, style = Stroke(2.dp.toPx(), join = StrokeJoin.Round))
             }
-            pts.lastOrNull()?.let { drawCircle(colors.primary, 4.dp.toPx(), it) }
+            for ((a, b) in charging) {
+                drawLine(chart.charging, Offset(x(a.timeMs), y(a.levelPercent)), Offset(x(b.timeMs), y(b.levelPercent)), 4.dp.toPx())
+            }
+            pts.lastOrNull()?.let { drawCircle(curve, 4.dp.toPx(), it) }
             selectionOverlay()
         }
     })
@@ -116,13 +130,20 @@ fun Timeline(
                 for (seg in lane.segments) {
                     val x0 = (seg.fromMs - timeline.startMs).toFloat() / span * size.width
                     val x1 = (seg.toMs - timeline.startMs).toFloat() / span * size.width
-                    drawRect(colors.primary.copy(alpha = 0.25f + 0.75f * seg.share), Offset(x0, 0f), Size(max(x1 - x0, 1.dp.toPx()), size.height))
+                    // Full colour for contrast; the height says how much of that time.
+                    val h = max(size.height * seg.share, 3.dp.toPx())
+                    drawRect(chart.of(lane.kind), Offset(x0, size.height - h), Size(max(x1 - x0, 1.dp.toPx()), h))
                 }
                 selectionOverlay()
             }
         })
     }
     rows += Pair({ Box(Modifier) }, { AxisLabels(timeline) })
+    if (charging.isNotEmpty()) {
+        rows += Pair({ Box(Modifier) }, {
+            Text(stringResource(R.string.timeline_charging), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+        })
+    }
     LabeledRows(rows, modifier)
 }
 

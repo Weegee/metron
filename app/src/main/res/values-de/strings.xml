@@ -271,4 +271,7 @@
     <string name="info_unattributed_meaning">Diese Ladung hat der Akku abgegeben, Android nennt dafür aber keine App und keinen Teil. Metron verteilt sie nicht auf die anderen.</string>
     <string name="info_unattributed_normal">Ein Teil davon ist üblich, weil Androids Schätzungen grob sind.</string>
     <string name="info_unattributed_term">„actual drain“ minus geschätzter Verbrauch</string>
+    <string name="timeline_charging">Hinterlegt: am Ladegerät</string>
+    <string name="finding_strong">Sehr auffällig</string>
+    <string name="finding_notice">Einen Blick wert</string>
 </resources>

@@ -36,6 +36,12 @@ The database is at schema 2 (`app/schemas/`). Migration 1 to 2 keeps all rows; t
 source and are not used, and its times on screen from the usage statistics are set to 0, because they were counted
 several times over.
 
+## Colours
+
+`ui/ChartColors.kt` holds the colours with a meaning, light and dark. `ChartColorsTest` requires 3:1 against the
+surfaces and a colour difference between neighbouring lanes under deuteranopia and protanopia; a label or symbol
+always says the same as the colour.
+
 ## Code adapted from BatStats
 
 These files come from BatStats (https://github.com/mlm-games/batstats, commit 75f9b62, GPL-3.0) and keep that

@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.ui
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,7 +26,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 /** One line of a [Facts] table. */
-data class Fact(val label: String, val value: String, val info: Explanation? = null)
+data class Fact(val label: String, val value: String, val info: Explanation? = null, val color: Color? = null)
 
 /**
  * Label on the left, value on the right, a thin line between rows; long values wrap under large fonts. A row with
@@ -30,10 +35,13 @@ data class Fact(val label: String, val value: String, val info: Explanation? = n
 @Composable
 fun Facts(rows: List<Fact>, modifier: Modifier = Modifier) {
     val explained = rows.any { it.info != null }
+    val coloured = rows.any { it.color != null }
     Column(modifier.fillMaxWidth()) {
         rows.forEachIndexed { i, fact ->
             if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                // The meaning colour of the lanes; the label beside it says the same.
+                if (coloured) Box(Modifier.padding(end = 8.dp).size(10.dp).background(fact.color ?: Color.Transparent, CircleShape))
                 Text(fact.label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f).padding(end = 16.dp, top = 10.dp, bottom = 10.dp))
                 Text(fact.value, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.End,

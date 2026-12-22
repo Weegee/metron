@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
@@ -85,12 +86,13 @@ val SystemPart.symbol: Int
 
 /** The symbol of a part of the system in a circle. */
 @Composable
-fun PartSymbol(part: SystemPart, size: Dp = 40.dp) = Symbol(part.symbol, size)
+fun PartSymbol(part: SystemPart, size: Dp = 40.dp) = Symbol(part.symbol, size, LocalChartColors.current.of(part))
 
 @Composable
-private fun Symbol(drawable: Int, size: Dp) {
-    Box(Modifier.size(size).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape), contentAlignment = Alignment.Center) {
-        Icon(painterResource(drawable), contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer,
+private fun Symbol(drawable: Int, size: Dp, color: Color? = null) {
+    val circle = if (color != null) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.secondaryContainer
+    Box(Modifier.size(size).background(circle, CircleShape), contentAlignment = Alignment.Center) {
+        Icon(painterResource(drawable), contentDescription = null, tint = color ?: MaterialTheme.colorScheme.onSecondaryContainer,
             modifier = Modifier.size(size * 0.6f))
     }
 }

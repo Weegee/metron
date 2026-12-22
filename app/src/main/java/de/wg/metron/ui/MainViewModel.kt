@@ -158,7 +158,7 @@ class MainViewModel(
             drainScreenOffPerHour = report.drainScreenOffPercentPerHour,
             checkinFailure = latest.checkinFailure,
             findings = report.findings.map {
-                FindingUi(it.kind, it.subject, names[it.subject] ?: it.subject, it.value, it.since)
+                FindingUi(it.kind, it.subject, names[it.subject] ?: it.subject, it.value, it.since, it.value >= 2 * it.threshold)
             },
             timeline = timeline,
             selection = selection,

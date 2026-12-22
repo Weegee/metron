@@ -6,10 +6,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 
 /** Material 3 scheme from the source colour #FF91AF, light and dark by the system; no dynamic colours. */
-private val Light = lightColorScheme(
+internal val Light = lightColorScheme(
     primary = Color(0xFF8E4962), onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFFFFD9E2), onPrimaryContainer = Color(0xFF3A071F),
     secondary = Color(0xFF74565F), onSecondary = Color(0xFFFFFFFF),
@@ -28,7 +29,7 @@ private val Light = lightColorScheme(
     inverseSurface = Color(0xFF362F30), inverseOnSurface = Color(0xFFFBEDEF), inversePrimary = Color(0xFFFFB1C8),
 )
 
-private val Dark = darkColorScheme(
+internal val Dark = darkColorScheme(
     primary = Color(0xFFFFB1C8), onPrimary = Color(0xFF5E1133),
     primaryContainer = Color(0xFF7B2949), onPrimaryContainer = Color(0xFFFFD9E2),
     secondary = Color(0xFFE2BDC6), onSecondary = Color(0xFF422931),
@@ -49,5 +50,7 @@ private val Dark = darkColorScheme(
 
 @Composable
 fun MetronTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (dark) Dark else Light, content = content)
+    CompositionLocalProvider(LocalChartColors provides if (dark) DarkChartColors else LightChartColors) {
+        MaterialTheme(colorScheme = if (dark) Dark else Light, content = content)
+    }
 }

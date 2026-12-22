@@ -32,9 +32,19 @@ data class TimelineUi(
     val stepsMs: List<Long>,
     /** Top of the value axis: 100 for the battery level, smaller for the share of one app. */
     val yMax: Int = 100,
+    /** The curve is the share of one app, not the battery level. */
+    val share: Boolean = false,
 )
 
-data class FindingUi(val kind: FindingKind, val key: String, val name: String, val value: Double, val sinceMs: Long) {
+data class FindingUi(
+    val kind: FindingKind,
+    val key: String,
+    val name: String,
+    val value: Double,
+    val sinceMs: Long,
+    /** At least twice the threshold. */
+    val strong: Boolean = false,
+) {
     /** The package behind the key, or null when the finding is not about one app. */
     val packageName: String? get() = key.takeUnless { it.startsWith("uid:") }
 }

@@ -271,4 +271,7 @@
     <string name="info_unattributed_meaning">The battery gave out this charge, but Android names no app or part for it. Metron does not spread it over the others.</string>
     <string name="info_unattributed_normal">Some of it is usual, because Android’s estimates are rough.</string>
     <string name="info_unattributed_term">actual drain minus estimated use</string>
+    <string name="timeline_charging">Shaded: on the charger</string>
+    <string name="finding_strong">Stands out strongly</string>
+    <string name="finding_notice">Worth a look</string>
 </resources>

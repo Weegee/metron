@@ -56,9 +56,9 @@ object Analysis {
         val systemUids = w.uids.filter { isSystemUid(it.uid) }
         val systemMah = systemUids.sumOf { it.powerMah }
         val parts = parts(device)
-        val named = w.uids.sumOf { it.powerMah } + parts.values.sumOf { it.values.sum() }
-        val unattributed = if (source == PowerSource.USAGE) ((device.drainMah ?: 0.0) - named).coerceAtLeast(0.0) else 0.0
-        val total = named + unattributed
+        val named = namedMah(w.uids, parts)
+        val total = baseMah(w.uids, device, parts)
+        val unattributed = total - named
         fun share(mah: Double): Double? = if (source != null && total > 0) mah * 100 / total else null
         val apps = appUids.filter { it.isActive() }.map { u ->
             AppReport(
@@ -95,6 +95,17 @@ object Analysis {
     }
 
     /** Part of the system to its components with their charge. */
+    /** What 100 % of the battery use is: every UID and part, or what the battery gave out if that is more. */
+    fun baseMah(uids: List<UidTotals>, device: DeviceTotals): Double = baseMah(uids, device, parts(device))
+
+    private fun namedMah(uids: List<UidTotals>, parts: Map<SystemPart, Map<String, Double>>) =
+        uids.sumOf { it.powerMah } + parts.values.sumOf { it.values.sum() }
+
+    private fun baseMah(uids: List<UidTotals>, device: DeviceTotals, parts: Map<SystemPart, Map<String, Double>>): Double {
+        val named = namedMah(uids, parts)
+        return if (device.powerSource == PowerSource.USAGE) maxOf(named, device.drainMah ?: 0.0) else named
+    }
+
     private fun parts(device: DeviceTotals): Map<SystemPart, Map<String, Double>> {
         val parts = LinkedHashMap<SystemPart, LinkedHashMap<String, Double>>()
         fun add(part: SystemPart, name: String, mah: Double) {
