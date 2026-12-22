@@ -26,9 +26,12 @@ import de.wg.metron.data.DumpsysRunner
 import de.wg.metron.data.NetworkReader
 import de.wg.metron.data.UidTraffic
 import de.wg.metron.data.UsageReader
-import de.wg.metron.export.ExportWriter
 import de.wg.metron.data.shell.ShizukuBridge
+import de.wg.metron.export.ExportFormat
+import de.wg.metron.export.ExportWriter
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -54,6 +57,8 @@ class SnapshotRepository(
     private val appIcon: (String) -> ByteArray? = { null },
     private val elapsedRealtime: () -> Long = SystemClock::elapsedRealtime,
     private val bootId: () -> String? = { null },
+    /** Where exports lie: a raw one goes with the text it was made from. */
+    private val exportDirectory: File? = null,
 ) {
     private val mutex = Mutex()
     val dao: SnapshotDao get() = db.snapshots()
@@ -66,7 +71,7 @@ class SnapshotRepository(
         val access = readAccess()
         val level = access.level
         // The raw export must not outlive the access it came through, nor the history.
-        if (level != AccessLevel.DEEP) lastCheckinFile.delete()
+        if (level != AccessLevel.DEEP) dropCheckinOlderThan(Long.MAX_VALUE)
         dropCheckinOlderThan(now - RETENTION_MS)
         val previous = dao.latest()
         if (previous != null && now - previous.timeMs in 0 until minGapMs) return SnapshotOutcome.Skipped
@@ -98,7 +103,7 @@ class SnapshotRepository(
                     if (block == null) {
                         failure = "PARSE"
                     } else {
-                        runCatching { lastCheckinFile.writeText(withoutAccountNames(dump.text)) }
+                        runCatching { keepCheckin(withoutAccountNames(dump.text)) }
                         learnedMah = block.battery?.maxLearnedCapacityUah?.takeIf { it > 0 }?.let { (it / 1000).toInt() }
                         // Without the charge of the second command there are no shares: it counts as a failed dump.
                         when (val usage = dumpsys.batterystatsUsage()) {
@@ -188,6 +193,20 @@ class SnapshotRepository(
 
     private fun dropCheckinOlderThan(ms: Long) {
         if (lastCheckinFile.lastModified() < ms) lastCheckinFile.delete()
+        // The exported copy carries the time of the text it was made from.
+        exportDirectory?.listFiles().orEmpty()
+            .filter { it.name.endsWith(ExportFormat.RAW.suffix) && it.lastModified() < ms }.forEach { it.delete() }
+    }
+
+    /** In one step: an export at the same moment reads the old text or the new one, never a part. */
+    private fun keepCheckin(text: String) {
+        val new = File(lastCheckinFile.path + ".new")
+        try {
+            new.writeText(text)
+            Files.move(new.toPath(), lastCheckinFile.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+        } finally {
+            new.delete()
+        }
     }
 
     private fun usageRows(fromMs: Long, toMs: Long): List<AppUsageEntity> {
@@ -275,6 +294,7 @@ class SnapshotRepository(
                 dumpsys = DefaultDumpsysRunner(app, access, shizuku),
                 packagesForUid = { uid -> app.packageManager.getPackagesForUid(uid)?.toList().orEmpty() },
                 lastCheckinFile = File(app.filesDir, LAST_CHECKIN_FILE),
+                exportDirectory = File(app.cacheDir, ExportWriter.DIRECTORY),
                 installedApps = installed::read,
                 appIcon = installed::icon,
                 bootId = { runCatching { File(BOOT_ID).readText().trim() }.getOrNull()?.ifEmpty { null } },

@@ -52,6 +52,24 @@ class SharesTextTest {
     }
 
     @Test
+    fun aPickedSectionSpeaksForItself() {
+        // The whole period has shares, the picked section too little time on battery for them.
+        show(UiFixtures.deep.copy(apps = UiFixtures.deepEarly.apps, sectionReport = UiFixtures.deepEarly.report))
+        compose.onNodeWithText(context.getString(R.string.shares_pending)).assertExists()
+        assert(count(R.string.list_caption_share) == 0)
+    }
+
+    @Test
+    fun sharesOfEstimatesAreNotCalledSharesOfTheCharge() {
+        var source by mutableStateOf(PowerSource.USAGE)
+        compose.setContent { androidx.compose.material3.Text(Explanations.share(source).meaning) }
+        compose.onNodeWithText(context.getString(R.string.info_share_meaning), substring = true).assertExists()
+        source = PowerSource.CHECKIN
+        compose.onNodeWithText(context.getString(R.string.info_share_meaning_estimates), substring = true).assertExists()
+        compose.onNodeWithText(context.getString(R.string.info_share_meaning), substring = true).assertDoesNotExist()
+    }
+
+    @Test
     fun aServiceTimeFromEventsSaysThatItIncludesTheCharger() {
         fun meaning(counted: Counted) = FactExplanations(context, Level.DEEP)
             .of(R.string.fact_foreground_service, R.string.info_service, counted = counted).meaning

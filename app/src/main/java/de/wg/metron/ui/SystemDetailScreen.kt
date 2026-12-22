@@ -65,7 +65,7 @@ fun SystemDetailScreen(detail: SystemDetailUi, onBack: () -> Unit, onOpenAccess:
                 }
                 val own = detail.parts.firstOrNull { it.part == detail.part }
                 val share = if (detail.part == SystemPart.UNATTRIBUTED) Explanations.unattributed(detail.noCpu)
-                else Explanations.share(noCpu = detail.noCpu, cpuUnattributed = detail.cpuUnattributed)
+                else Explanations.share(detail.powerSource, noCpu = detail.noCpu, cpuUnattributed = detail.cpuUnattributed)
                 if (detail.sharesPending) Text(stringResource(R.string.shares_pending), style = MaterialTheme.typography.bodyLarge)
                 val chart = LocalChartColors.current
                 val context = LocalContext.current

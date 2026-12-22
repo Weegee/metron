@@ -20,7 +20,7 @@ class ExplainRenderTest(private val look: Look) {
     private fun sheet(name: String, explanation: @Composable () -> Explanation) =
         compose.render("explain-$name", look) { Sheet { ExplanationBody(explanation()) } }
 
-    @Test fun share() = sheet("share") { Explanations.share() }
+    @Test fun share() = sheet("share") { Explanations.share(de.wg.metron.core.analysis.PowerSource.USAGE) }
 
     @Test fun health() = sheet("health") {
         healthExplanation(UiFixtures.deep.health!!, Format(LocalContext.current)) {}

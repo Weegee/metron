@@ -233,10 +233,10 @@ private fun StartContent(
                 }
                 // What the value on the right of each row means: share with deep values, else time on screen.
                 if (state.level != Level.BASIC && !(state.tab == ListTab.SYSTEM && state.level != Level.DEEP)) {
-                    val source = state.report?.powerSource
-                    val pending = state.report?.sharesPending == true
-                    val noCpu = state.report?.noCpu == true
-                    val cpuUnattributed = state.report?.cpuUnattributed == true
+                    val source = state.listReport?.powerSource
+                    val pending = state.listReport?.sharesPending == true
+                    val noCpu = state.listReport?.noCpu == true
+                    val cpuUnattributed = state.listReport?.cpuUnattributed == true
                     if (pending) Note(stringResource(R.string.shares_pending))
                     // Without shares the rows of the system name their time themselves.
                     if (!(pending && state.tab == ListTab.SYSTEM)) Row(verticalAlignment = Alignment.CenterVertically) {
@@ -246,7 +246,7 @@ private fun StartContent(
                             else -> R.string.list_caption_screen
                         }
                         Note(stringResource(caption), Modifier.weight(1f))
-                        if (source != null) InfoButton(Explanations.share(list = true, noCpu = noCpu, cpuUnattributed = cpuUnattributed))
+                        if (source != null) InfoButton(Explanations.share(source, list = true, noCpu = noCpu, cpuUnattributed = cpuUnattributed))
                     }
                     if (noCpu) Note(Explanations.noCpuText(cpuUnattributed))
                 }

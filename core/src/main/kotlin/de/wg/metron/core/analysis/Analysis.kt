@@ -171,10 +171,10 @@ object Analysis {
     fun keyOf(u: UidTotals): String =
         u.packages.singleOrNull()?.takeIf { it == SYSTEM_PACKAGE || u.uid < PER_USER_RANGE } ?: "uid:${u.uid}"
 
+    /** Null when the cable came or went between two readings: nobody knows when, so the time on battery is unknown. */
     private fun unpluggedClockMs(points: List<SnapshotData>): Long? {
-        var time = 0L
-        for (i in 1 until points.size) if (!points[i - 1].plugged && !points[i].plugged) time += points[i].timeMs - points[i - 1].timeMs
-        return if (points.size > 1) time else null
+        if (points.size < 2 || (1 until points.size).any { points[it - 1].plugged != points[it].plugged }) return null
+        return if (points.first().plugged) 0 else points.last().timeMs - points.first().timeMs
     }
 
     private fun round2(v: Double) = Math.round(v * 100) / 100.0

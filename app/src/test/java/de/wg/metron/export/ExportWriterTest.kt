@@ -5,7 +5,9 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
 import androidx.test.core.app.ApplicationProvider
+import de.wg.metron.R
 import de.wg.metron.core.analysis.Analysis
+import de.wg.metron.core.analysis.PowerSource
 import de.wg.metron.core.analysis.Range
 import de.wg.metron.store.SnapshotRepository
 import java.io.File
@@ -68,9 +70,21 @@ class ExportWriterTest {
         assertFalse(writer.rawAvailable())
         File(context.filesDir, SnapshotRepository.LAST_CHECKIN_FILE).writeText("9,0,i,vers,36\n")
         assertTrue(writer.rawAvailable())
+        File(context.filesDir, SnapshotRepository.LAST_CHECKIN_FILE).setLastModified(now - 60_000)
         writer.write(ExportFormat.RAW, report)
+        assertEquals(now - 60_000, File(exports, exports.list()!!.single()).lastModified())
         assertEquals("9,0,i,vers,36\n", File(exports, exports.list()!!.single()).readText())
         assertTrue(exports.list()!!.single().endsWith("-checkin.txt"))
+    }
+
+    @Test
+    fun theReportSaysWhatItsSharesAreOf() {
+        fun text(source: PowerSource): String {
+            writer.write(ExportFormat.MARKDOWN, report.copy(powerSource = source))
+            return File(exports, exports.list()!!.single()).readText()
+        }
+        assertTrue(context.getString(R.string.export_power_on_battery) in text(PowerSource.USAGE))
+        assertTrue(context.getString(R.string.export_power_estimates) in text(PowerSource.CHECKIN))
     }
 
     @Test

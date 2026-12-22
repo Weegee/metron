@@ -236,6 +236,7 @@
     <string name="start_updating">Wird aktualisiert</string>
     <string name="export_part_unattributed">Nicht zugeordnet</string>
     <string name="export_power_on_battery">Anteile beziehen sich auf das, was der Akku abgegeben hat. Zeit am Ladegerät zählt nicht.</string>
+    <string name="export_power_estimates">Anteile beziehen sich auf den gesamten Verbrauch, den Android geschätzt hat. Zeit am Ladegerät zählt nicht.</string>
     <string name="component_screen">Bildschirm</string>
     <string name="component_ambient_display">Always-on-Display</string>
     <string name="component_cpu">Prozessor</string>
@@ -271,6 +272,7 @@
     <string name="explain_term">Fachbegriff: %1$s</string>
     <string name="info_share_title">Anteil am Verbrauch</string>
     <string name="info_share_meaning">Von allem, was der Akku in diesem Zeitraum abgegeben hat, ging so viel hierhin. Zeit am Ladegerät zählt nicht. Android schätzt, wie sich der Verbrauch verteilt.</string>
+    <string name="info_share_meaning_estimates">Android schätzt, was jeder Teil verbraucht hat. Von allen diesen Schätzungen für den Zeitraum ging so viel hierhin. Zeit am Ladegerät zählt nicht.</string>
     <string name="info_main_cause">Unter jedem Namen steht zuerst, was dort am meisten Strom gebraucht hat, zum Beispiel der Mobilfunk.</string>
     <string name="info_share_normal">Es gibt keinen festen Wert. Einen Blick wert ist eine App, die du kaum genutzt hast und die trotzdem viel hat.</string>
     <string name="info_share_term">Battery Usage Stats, „on battery“</string>

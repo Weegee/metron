@@ -236,6 +236,7 @@
     <string name="start_updating">Updating</string>
     <string name="export_part_unattributed">Not attributed</string>
     <string name="export_power_on_battery">Shares are of what the battery gave out. Time on the charger does not count.</string>
+    <string name="export_power_estimates">Shares are of all the use Android estimated. Time on the charger does not count.</string>
     <string name="component_screen">Screen</string>
     <string name="component_ambient_display">Always-on display</string>
     <string name="component_cpu">Processor</string>
@@ -271,6 +272,7 @@
     <string name="explain_term">Technical term: %1$s</string>
     <string name="info_share_title">Share of the battery use</string>
     <string name="info_share_meaning">Of all the charge the battery gave out in this period, this much went here. Time on the charger does not count. Android estimates how the charge was split.</string>
+    <string name="info_share_meaning_estimates">Android estimates how much power each part used. Of all these estimates for the period, this much went here. Time on the charger does not count.</string>
     <string name="info_main_cause">Below each name, the first thing named is what used the most power there, such as the mobile radio.</string>
     <string name="info_share_normal">There is no fixed value. Worth a look: an app you hardly used that still has a large share.</string>
     <string name="info_share_term">battery usage stats, “on battery”</string>
