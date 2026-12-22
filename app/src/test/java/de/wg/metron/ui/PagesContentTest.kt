@@ -47,6 +47,17 @@ class PagesContentTest {
     private fun screenOff(value: Double) = context.getString(R.string.start_drain_screen_off, format.percent(value))
 
     @Test
+    fun anUnclearHealthSaysWhyAndAsksForNothing() {
+        show { Battery(UiFixtures.halfCounted) }
+        exists(context.getString(R.string.health_unclear), 1)
+        exists(context.getString(R.string.health_enter_new), 0)
+        exists(context.getString(R.string.health_change_new), 0)
+        compose.onNodeWithContentDescription(context.getString(R.string.action_explain, context.getString(R.string.info_health_title)))
+            .performClick()
+        compose.onNodeWithText(context.getString(R.string.info_health_half_counted), substring = true).assertExists()
+    }
+
+    @Test
     fun aPickedSectionNamesItsOwnDrain() {
         val section = UiFixtures.deep.report!!.copy(drainPercentPerHour = 9.5, drainScreenOffPercentPerHour = 7.5)
         show { History(UiFixtures.deepSelected.copy(sectionReport = section)) }

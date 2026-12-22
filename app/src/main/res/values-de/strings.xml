@@ -297,6 +297,8 @@
     <string name="health_normal">%1$s, normal</string>
     <string name="health_reduced">%1$s, eingeschränkt</string>
     <string name="health_unknown">Unbekannt</string>
+    <string name="health_unclear">Unklar</string>
+    <string name="info_health_half_counted">Dein Handy meldet nach wenigen Ladezyklen nur etwa die Hälfte der Kapazität, die dieses Modell neu hat. Handys mit einem Akku aus zwei Zellen zählen oft nur eine davon, deshalb zeigt Metron keine Prozentzahl.</string>
     <string name="info_period_title">Welcher Zeitraum ist das?</string>
     <string name="info_period_meaning_deep">Android zählt über mehrere Ladungen hinweg. Neu begonnen wird meist, wenn du nach einer großen Ladung absteckst: ab etwa 80 bis 90\u00a0%, je nach Android-Version, oder nach dem Laden von unter 20\u00a0% auf mindestens 80\u00a0%. Außerdem nach etwa zwei vollen Akkus Verbrauch oder nach etwa zwei Tagen am Ladegerät.</string>
     <string name="info_period_charger">Zeit am Ladegerät zählt nicht mit.</string>

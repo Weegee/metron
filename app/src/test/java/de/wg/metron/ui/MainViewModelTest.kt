@@ -399,6 +399,52 @@ class MainViewModelTest {
     }
 
     @Test
+    fun halfTheCapacityAfterFewCyclesShowsNoPercentage() {
+        access = UiFixtures.accessUsage
+        // 1920 mAh at 64 % are 3000 mAh full, half of the 6000 the model has when new.
+        battery = battery.copy(chargeCounterUah = 1_920_000L, cycleCount = 20)
+        runBlocking { repository.takeSnapshot(0L) }
+        var reported: Int? = null
+        val reader = object : LiveReader {
+            override fun services(fromMs: Long, toMs: Long) = emptyMap<String, ServiceState>()
+            override fun backgroundRestricted(packageName: String): Boolean? = null
+            override fun stateOfHealth() = reported
+            override fun listedCapacityMah() = 6000
+        }
+        val detector = object : AccessDetector(context) {
+            override fun current() = access
+        }
+        val vm = MainViewModel(context as android.app.Application, SavedStateHandle(), repository, detector, reader) { now }
+        var shown = StartUiState()
+        val job = kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) { vm.state.collect { shown = it } }
+        settle { shown.health != null }
+        assertEquals(null to true, shown.health!!.healthPercent to shown.health!!.halfCounted)
+        fun reread(cycles: Int?) {
+            battery = battery.copy(cycleCount = cycles)
+            now += 60_000
+            vm.refresh(0L)
+            settle { shown.updatedMs == now }
+        }
+        // Unknown cycles are few cycles; a worn battery may well hold half.
+        reread(null)
+        assertEquals(null to true, shown.health!!.healthPercent to shown.health!!.halfCounted)
+        reread(400)
+        assertEquals(50 to false, shown.health!!.healthPercent to shown.health!!.halfCounted)
+        // What the battery reports about itself is shown.
+        reported = 98
+        reread(20)
+        assertEquals(98 to false, shown.health!!.healthPercent to shown.health!!.halfCounted)
+        // And so is the comparison with a capacity the person entered.
+        reported = null
+        vm.enterCapacityWhenNew(6000)
+        reread(20)
+        settle { shown.health!!.healthPercent != null }
+        assertEquals(50 to false, shown.health!!.healthPercent to shown.health!!.halfCounted)
+        vm.enterCapacityWhenNew(null)
+        job.cancel()
+    }
+
+    @Test
     fun aCapacityNoBatteryHasIsNotShown() {
         access = UiFixtures.accessUsage
         battery = battery.copy(levelPercent = 100, chargeCounterUah = 10_000L)

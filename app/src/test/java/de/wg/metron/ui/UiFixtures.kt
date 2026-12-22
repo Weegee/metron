@@ -218,6 +218,15 @@ object UiFixtures {
         ),
     )
 
+    /** A phone that counts one of two cells: half the capacity after few cycles. */
+    val halfCounted = deep.copy(
+        findings = emptyList(),
+        health = deep.health!!.copy(
+            cycleCount = 20, capacityMah = 2510, healthPercent = null, halfCounted = true,
+            capacitySource = CapacitySource.CHARGE, runs = 0,
+        ),
+    )
+
     val usageSystem = usage.copy(tab = ListTab.SYSTEM)
 
     /** On the charger for the last hour: the curve rises to the level of now. */

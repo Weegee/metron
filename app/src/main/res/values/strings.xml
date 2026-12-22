@@ -297,6 +297,8 @@
     <string name="health_normal">%1$s, normal</string>
     <string name="health_reduced">%1$s, reduced</string>
     <string name="health_unknown">Unknown</string>
+    <string name="health_unclear">Unclear</string>
+    <string name="info_health_half_counted">Your phone reports about half the capacity this model has when new, after few charge cycles. Phones with a battery of two cells often count only one of them, so Metron shows no percentage.</string>
     <string name="info_period_title">Which period is this?</string>
     <string name="info_period_meaning_deep">Android counts over several charges. It usually starts again when you unplug after a large charge: at about 80 to 90\u00a0% or more, depending on the Android version, or from under 20\u00a0% to at least 80\u00a0%. It also starts again after about two full batteries of use, or after about two days on the charger.</string>
     <string name="info_period_charger">Time on the charger does not count.</string>

@@ -20,10 +20,12 @@ fun BatteryHealth(health: HealthUi, format: Format, onEnterCapacity: () -> Unit,
     val state = when {
         percent != null -> stringResource(if (percent >= HEALTH_NORMAL) R.string.health_normal else R.string.health_reduced,
             format.wholePercent(percent))
+        health.halfCounted -> stringResource(R.string.health_unclear)
         else -> stringResource(R.string.health_unknown)
     }
-    // Without a percentage, a capacity today is half of it: the other half can be entered.
-    val enter = explanation.action.takeIf { percent == null && health.capacityMah != null }
+    // Without a percentage, a capacity today is half of it: the other half can be entered. Not so where both are
+    // known and do not fit together; the (i) still leads to the dialog then.
+    val enter = explanation.action.takeIf { percent == null && !health.halfCounted && health.capacityMah != null }
     val rows = buildList {
         val label = stringResource(
             if (health.reportedByBattery || enter != null) R.string.info_health_title else R.string.health_state,
@@ -66,6 +68,7 @@ fun healthExplanation(health: HealthUi, format: Format, onChange: () -> Unit): E
         null -> null
     }
     val meaning = when {
+        health.halfCounted -> stringResource(R.string.info_health_half_counted)
         health.healthPercent != null && health.reportedByBattery -> stringResource(R.string.info_health_reported)
         health.healthPercent != null && capacity != null && design != null -> listOfNotNull(
             stringResource(R.string.info_health_estimated, format.mah(capacity), format.mah(design)),

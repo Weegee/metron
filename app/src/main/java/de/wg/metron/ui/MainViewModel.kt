@@ -275,11 +275,15 @@ class MainViewModel(
             live.stateOfHealth()?.takeUnless { it >= 100 && (latest.cycleCount ?: 0) > WORN_CYCLES }?.let(::plausibleHealth)
                 ?.takeUnless { fromRuns != null && it - fromRuns > MEASURED_MARGIN && fromRuns !in HALF_COUNTED }
         }
+        // Half the capacity after few cycles is no wear, but one of two cells: without the battery's word, say nothing.
+        val halfCounted = reported == null && entered == null && against(capacity) in HALF_COUNTED &&
+            (latest.cycleCount ?: 0) <= WORN_CYCLES
         return HealthUi(
             cycleCount = latest.cycleCount,
             temperatureDeciC = latest.temperatureDeciC,
             capacityMah = capacity,
-            healthPercent = fromLearned ?: reported ?: against(capacity),
+            healthPercent = if (halfCounted) null else fromLearned ?: reported ?: against(capacity),
+            halfCounted = halfCounted,
             designMah = design,
             reportedByBattery = reported != null,
             capacitySource = source,

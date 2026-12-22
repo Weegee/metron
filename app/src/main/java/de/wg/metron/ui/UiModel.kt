@@ -126,6 +126,8 @@ data class HealthUi(
     /** What counts without an entry: from the list Metron carries when [suppliedByList], else from the phone. */
     val suppliedMah: Int? = null,
     val suppliedByList: Boolean = false,
+    /** No percent is shown: it would be about half after few cycles, as from a counter that sees one of two cells. */
+    val halfCounted: Boolean = false,
 )
 
 data class AppDetailUi(
