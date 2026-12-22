@@ -123,7 +123,10 @@ object Analysis {
 
     private fun baseMah(uids: List<UidTotals>, device: DeviceTotals, parts: Map<SystemPart, Map<String, Double>>): Double {
         val named = namedMah(uids, parts)
-        return if (device.powerSource == PowerSource.USAGE) maxOf(named, device.drainMah ?: 0.0) else named
+        if (device.powerSource != PowerSource.USAGE) return named
+        // The counter runs on battery only. The drain of `--usage` falls again while the phone charges.
+        val gaveOut = device.dischargeMah?.takeIf { it > 0 }?.toDouble() ?: device.drainMah ?: 0.0
+        return maxOf(named, gaveOut)
     }
 
     private fun parts(device: DeviceTotals): Map<SystemPart, Map<String, Double>> {

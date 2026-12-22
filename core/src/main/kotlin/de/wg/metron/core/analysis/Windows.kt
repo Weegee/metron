@@ -97,8 +97,6 @@ private fun countersStartAnew(previous: SnapshotData, next: SnapshotData, a: Dev
 private fun aCounterFell(previous: SnapshotData, next: SnapshotData, a: DeviceTotals, b: DeviceTotals): Boolean {
     if (b.unpluggedMs < a.unpluggedMs || b.screenOffMs < a.screenOffMs || b.screenOnMs < a.screenOnMs) return true
     if (fell(a.dischargeMah?.toDouble(), b.dischargeMah?.toDouble())) return true
-    // Drain from different sources measures different things.
-    if (a.powerSource == b.powerSource && fell(a.drainMah, b.drainMah)) return true
     // Only UIDs in both: an app that was removed takes its counters with it.
     val before = previous.uids.associateBy { it.uid }
     val common = next.uids.filter { it.uid in before }
