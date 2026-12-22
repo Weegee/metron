@@ -4,11 +4,11 @@ Metron shows what drains your Android battery, app by app, including use in the 
 or newer and has no internet permission.
 
 <p>
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_start.jpg" alt="Start screen with deep values: list of apps with the share of the battery use of each" width="19%">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_app.jpg" alt="App detail for Camera: share of the battery use over time with CPU, wakelock, data and wake-up alarm bars" width="19%">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_timeline.jpg" alt="Battery history with Screen, Mobile, CPU and GPS bars and a picked section; the list shows that section" width="19%">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4_access.jpg" alt="Access sheet: basic values and usage access on, deep values missing, with the adb commands and Shizuku" width="19%">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5_basic.jpg" alt="Start screen without access: hint Access missing, and Time per app: allow usage access instead of the app list" width="19%">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_overview.jpg" alt="Overview page: ring with the battery use of apps, screen, mobile network and Android, and the list of apps" width="19%">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_history.jpg" alt="History page: battery level with bars for screen, mobile, CPU and GPS, and a picked section" width="19%">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_findings.jpg" alt="Findings page: two findings with the buttons Hide and This is fine" width="19%">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4_battery.jpg" alt="Battery page: health 87 %, charge cycles, temperature and capacity" width="19%">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5_app.jpg" alt="App detail: share of the battery use over time and what used the power" width="19%">
 </p>
 
 The bar at the bottom has four pages: **Overview** (where the power went), **History** (the course over time),
