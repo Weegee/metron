@@ -32,14 +32,14 @@ and enter the tag; it replaces the assets.
 
 ## Make a release
 
-1. On `main`, run `make check`. With a phone connected and unlocked, also run `make probe`.
+1. On `master`, run `make check`. With a phone connected and unlocked, also run `make probe`.
 2. Set `metron.versionName` in `gradle.properties` (Semantic Versioning) and give the top block of `CHANGELOG.md`
-   that version and the date. Commit and push to `main`.
+   that version and the date. Commit and push to `master`.
 3. Create the release; this creates the tag on the pushed commit and starts the workflow. Add `--prerelease` for a
    test release:
 
    ```sh
-   gh release create vX.Y.Z --target main --title X.Y.Z --notes-file notes.md
+   gh release create vX.Y.Z --target master --title X.Y.Z --notes-file notes.md
    gh run list -R Weegee/metron -w release.yml -L 1
    ```
 
