@@ -36,7 +36,7 @@ Both only change what the app shows: the [export](export.md) still names every f
 | Wi-Fi scans in the background | deep | more than 4 scans per hour | [Android vitals, background Wi-Fi scans](https://developer.android.com/topic/performance/vitals/bg-wifi) |
 | Frequent jobs | deep | 120 jobs and syncs per hour or more | [Battery Historian](https://developer.android.com/topic/performance/power/battery-historian) |
 | GPS in the background | deep | GPS on for 30 min or more, and more than twice the screen time | derived by Metron |
-| Mobile radio active with the screen off | deep | the radio was active for at least 50 % of the screen-off time, after at least 60 min with the screen off. Android counts the radio as a whole, so Metron takes off all the time with the screen on | derived from a documented case |
+| Mobile radio active with the screen off | deep | the radio was active for at least 50 % of the screen-off time, after at least 60 min with the screen off. Android counts the radio as a whole, so between two readings Metron takes off all the time with the screen on and adds up what is left: the radio was active at least that long | derived from a documented case |
 | Long foreground service | usage | a foreground service ran for 2 h per day or more, more than twice the screen time, and it is not known to have ended | derived by Metron |
 | Mobile data in the background | usage | 200 MB per day or more of mobile data in the background | derived from a documented case: 283 MB in the background |
 

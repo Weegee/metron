@@ -25,6 +25,34 @@ class FindingsTest {
         assertEquals(0.597, modem.value, 0.001)
     }
 
+    /** A reading after [unplugged] hours on battery, with the hours of the screen and of the radio. */
+    private fun radio(unplugged: Long, screenOn: Long, screenOff: Long, radio: Long): SnapshotData {
+        val start = 1_766_000_000_000L
+        val device = Fixtures.device(start, unplugged * HOUR, screenOff * HOUR, radio * HOUR).copy(screenOnMs = screenOn * HOUR)
+        return Fixtures.plain(start + unplugged * HOUR, 60, plugged = false, level = Level.DEEP).copy(device = device)
+    }
+
+    private fun modem(vararg readings: SnapshotData) =
+        Analysis.report(readings.toList(), Range.SINCE_CHARGE, readings.last().timeMs).findings
+            .filter { it.kind == FindingKind.MODEM_ACTIVE }.map { it.value }
+
+    @Test
+    fun theRadioTimeWithTheScreenOffIsCountedReadingByReading() {
+        val day = radio(unplugged = 4, screenOn = 4, screenOff = 0, radio = 0)
+        val night = radio(unplugged = 10, screenOn = 4, screenOff = 6, radio = 6)
+        // All 6 hours lay in a stretch without the screen.
+        assertEquals(listOf(1.0), modem(day, night))
+        // As one reading the 4 hours of screen time come off: a third, which is no finding.
+        assertEquals(emptyList<Double>(), modem(night))
+    }
+
+    @Test
+    fun theFirstReadingOfThePeriodCountsFromTheStartOfTheStatistics() {
+        val first = radio(unplugged = 6, screenOn = 0, screenOff = 6, radio = 6)
+        val later = radio(unplugged = 14, screenOn = 8, screenOff = 6, radio = 6)
+        assertEquals(listOf(1.0), modem(first, later))
+    }
+
     @Test
     fun ntfyWakesTheDeviceFourteenTimesAnHour() {
         val wakeups = findings("ntfy.txt").single { it.kind == FindingKind.FREQUENT_WAKEUPS }

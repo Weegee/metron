@@ -25,7 +25,7 @@ object Analysis {
         val curve = w.points.map { LevelPoint(it.timeMs, it.levelPercent, it.plugged, it.screenOn) }
         val lists = if (deep) deepLists(w, capacityMah) else usageLists(w)
         val (apps, values, system) = lists
-        val findings = Findings.evaluate(values, w.device, w.level, w.lengthMs, w.fromMs)
+        val findings = Findings.evaluate(values, w.device, w.level, w.lengthMs, w.fromMs, w.radioScreenOffMs)
         return Report(
             range = range, fromMs = w.fromMs, toMs = w.toMs, level = w.level, levelCurve = curve,
             drainPercentPerHour = Windows.drainPerHour(w.points)?.let(::round2),

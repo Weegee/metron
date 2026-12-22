@@ -16,6 +16,8 @@ internal data class Window(
     val uids: List<UidTotals>,
     val slices: List<AppSlice>,
     val points: List<SnapshotData>,
+    /** With DEEP, the least time the mobile radio was active with the screen off, taken reading by reading. */
+    val radioScreenOffMs: Long = 0,
 )
 
 /** The age of the statistics and the time since the phone started are read shortly after each other. */
@@ -138,8 +140,11 @@ internal object Windows {
                 index = i
             }
             val from = periodStart(first)!!
+            // The first of these readings counts from the start of the statistics, as one step of its own.
+            val readings = sorted.subList(index, sorted.size).filter { it.device != null }
+            val radio = radioWithoutScreen(first.device!!) + radioScreenOffMs(readings)
             return Window(from, latest.timeMs, device.unpluggedMs, Level.DEEP, device, latest.uids, emptyList(),
-                sorted.filterIndexed { i, s -> i >= index || s.timeMs >= from })
+                sorted.filterIndexed { i, s -> i >= index || s.timeMs >= from }, radio)
         }
         // Without the checkin the start is the last snapshot on the charger that came before one off it.
         val unplugIndex = sorted.indices.lastOrNull { i -> i > 0 && sorted[i - 1].plugged && !sorted[i].plugged }
@@ -157,7 +162,8 @@ internal object Windows {
             }
             val sum = sumOfDifferences(deep)
             if (sum != null) {
-                return Window(from, latest.timeMs, sum.first.unpluggedMs, Level.DEEP, sum.first, sum.second, emptyList(), inRange)
+                return Window(from, latest.timeMs, sum.first.unpluggedMs, Level.DEEP, sum.first, sum.second, emptyList(), inRange,
+                    radioScreenOffMs(deep))
             }
         }
         return usageWindow(sorted, latest, from)
@@ -183,12 +189,11 @@ internal object Windows {
         for (i in 1 until deep.size) {
             val a = deep[i - 1]
             val b = deep[i]
-            val da = a.device!!
             val db = b.device!!
             val change = change(a, b)
             val step: Pair<DeviceTotals, List<UidTotals>> = if (change == Change.NEW) db to b.uids else {
                 val restored = change == Change.RESTORED
-                val d = minus(db, da, restored) ?: continue
+                val d = deviceStep(a, b, change) ?: continue
                 val before = a.uids.associateBy { it.uid }
                 d to b.uids.mapNotNull { u ->
                     before[u.uid]?.let { minus(u, it, restored) } ?: u.takeIf { before[u.uid] == null }
@@ -199,6 +204,23 @@ internal object Windows {
         }
         return device?.let { it to uids.values.toList() }
     }
+
+    /**
+     * The least time the mobile radio was active with the screen off: Android counts it as a whole, so of each step
+     * between two readings all the time with the screen on is taken off. A step without the screen, as over night,
+     * keeps the radio time whole. Steps count as in [sumOfDifferences].
+     */
+    private fun radioScreenOffMs(deep: List<SnapshotData>): Long = (1 until deep.size).sumOf { i ->
+        deviceStep(deep[i - 1], deep[i], change(deep[i - 1], deep[i]))?.let(::radioWithoutScreen) ?: 0L
+    }
+
+    /** The least of [device]'s radio time that was with the screen off, seen as one step. */
+    fun radioWithoutScreen(device: DeviceTotals): Long =
+        (device.mobileRadioActiveMs - device.screenOnMs).coerceIn(0, device.screenOffMs)
+
+    /** What the statistics counted from [a] to [b]; null when a counter went down and they were not loaded again. */
+    private fun deviceStep(a: SnapshotData, b: SnapshotData, change: Change): DeviceTotals? =
+        if (change == Change.NEW) b.device else minus(b.device!!, a.device!!, change == Change.RESTORED)
 
     /** Null when a counter went down, unless [restored] counts that as nothing. */
     private fun minus(b: DeviceTotals, a: DeviceTotals, restored: Boolean): DeviceTotals? {

@@ -26,7 +26,10 @@ internal object Findings {
 
     fun locked(level: Level): Set<FindingKind> = if (level == Level.DEEP) emptySet() else deepKinds
 
-    fun evaluate(apps: List<AppValues>, device: DeviceTotals?, level: Level, windowMs: Long, since: Long): List<Finding> {
+    /** [radioScreenOffMs] is the radio time with the screen off as the readings between show it. */
+    fun evaluate(
+        apps: List<AppValues>, device: DeviceTotals?, level: Level, windowMs: Long, since: Long, radioScreenOffMs: Long = 0,
+    ): List<Finding> {
         if (level == Level.BASIC || windowMs < T.MIN_WINDOW_MS) return emptyList()
         val hours = windowMs.toDouble() / T.HOUR_MS
         val perDay = windowMs.toDouble() / T.DAY_MS
@@ -77,8 +80,9 @@ internal object Findings {
         }
         if (level == Level.DEEP && device != null && device.screenOffMs >= T.MODEM_MIN_SCREEN_OFF_MS) {
             // Android counts the radio's time as a whole. What does not fit into the time with the screen on was with
-            // the screen off, so this is the least it can have been.
-            val share = (device.mobileRadioActiveMs - device.screenOnMs).coerceIn(0, device.screenOffMs).toDouble() / device.screenOffMs
+            // the screen off, so this is the least it can have been: step by step, and never less than over the whole.
+            val least = maxOf(radioScreenOffMs, Windows.radioWithoutScreen(device)).coerceAtMost(device.screenOffMs)
+            val share = least.toDouble() / device.screenOffMs
             if (share >= T.MODEM_ACTIVE_SHARE) add(FindingKind.MODEM_ACTIVE, SYSTEM_SUBJECT, share, T.MODEM_ACTIVE_SHARE)
         }
         return out.sortedByDescending { it.value / it.threshold }
