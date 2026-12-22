@@ -32,17 +32,26 @@ object AppSettings {
     }
 
     fun open(context: Context, pkg: String) {
-        if (target(context, pkg) == SettingsTarget.BATTERY) {
-            try {
-                context.startActivity(battery(pkg))
-                return
-            } catch (_: ActivityNotFoundException) {
-                // Fall back to the app info below.
-            } catch (_: SecurityException) {
-                // A phone may keep the battery page to itself.
-            }
-        }
-        context.startActivity(appInfo(pkg))
+        if (target(context, pkg) == SettingsTarget.BATTERY && start(context, battery(pkg))) return
+        openOrSettings(context, appInfo(pkg))
+    }
+
+    /** The page where usage access is allowed. */
+    fun openUsageAccess(context: Context) = openOrSettings(context, Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+
+    /** A phone may leave a page out: then the settings open at their start, and without those nothing happens. */
+    private fun openOrSettings(context: Context, page: Intent) {
+        if (!start(context, page)) start(context, Intent(Settings.ACTION_SETTINGS))
+    }
+
+    /** False when the phone has no such page or keeps it to itself. */
+    private fun start(context: Context, page: Intent): Boolean = try {
+        context.startActivity(page)
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    } catch (_: SecurityException) {
+        false
     }
 }
 

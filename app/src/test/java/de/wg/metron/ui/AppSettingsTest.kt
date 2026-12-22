@@ -6,6 +6,7 @@ import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
+import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -33,10 +34,32 @@ class AppSettingsTest {
         )
     }
 
-    private fun opened(): String? {
+    private fun opened(open: (Activity) -> Unit = { AppSettings.open(it, pkg) }): String? {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
-        AppSettings.open(activity, pkg)
-        return shadowOf(activity).nextStartedActivity.action
+        open(activity)
+        return shadowOf(activity).nextStartedActivity?.action
+    }
+
+    private fun addSettings() {
+        val page = ComponentName("com.android.settings", "com.android.settings.Settings")
+        val pm = shadowOf(context.packageManager)
+        pm.addActivityIfNotPresent(page)
+        pm.addIntentFilterForActivity(page, IntentFilter(Settings.ACTION_SETTINGS).apply { addCategory(Intent.CATEGORY_DEFAULT) })
+    }
+
+    @Test
+    fun aMissingPageOpensTheSettings() {
+        shadowOf(context).checkActivities(true)
+        addSettings()
+        assertEquals(Settings.ACTION_SETTINGS, opened())
+        assertEquals(Settings.ACTION_SETTINGS, opened { AppSettings.openUsageAccess(it) })
+    }
+
+    @Test
+    fun withoutAnySettingsPageNothingHappens() {
+        shadowOf(context).checkActivities(true)
+        assertEquals(null, opened())
+        assertEquals(null, opened { AppSettings.openUsageAccess(it) })
     }
 
     @Test

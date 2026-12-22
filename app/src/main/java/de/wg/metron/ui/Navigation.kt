@@ -10,7 +10,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.provider.Settings
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.EnterTransition
@@ -226,7 +225,7 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
             AccessContent(
                 access = state.access,
                 onClose = { scope.launch { sheet.hide() }.invokeOnCompletion { accessOpen = false } },
-                onUsageSettings = { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) },
+                onUsageSettings = { AppSettings.openUsageAccess(context) },
                 onCopy = {
                     copyCommands(context)
                     scope.launch { snackbar.showSnackbar(copied) }
