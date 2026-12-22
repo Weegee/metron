@@ -2,6 +2,7 @@
 package de.wg.metron.core.analysis
 
 import de.wg.metron.core.checkin.CheckinBlock
+import de.wg.metron.core.checkin.DischargeLine
 import de.wg.metron.core.checkin.UidStats
 import de.wg.metron.core.usage.UsageDump
 
@@ -51,12 +52,12 @@ data class DeviceTotals(
     val componentMah: Map<String, Double>,
     val kernelWakelockMs: Map<String, Long>,
     val wakeupReasonCounts: Map<String, Long>,
-    val dischargeMah: Long?,
+    val dischargeMah: Long?,         // `dc` dischargeMah, on battery only
     /** null for snapshots of Metron 0.1.1, whose charge values counted parts twice: they are not used. */
     val powerSource: PowerSource? = null,
     /** With USAGE, the part of [componentMah] that is billed to UIDs. */
     val appsMah: Map<String, Double> = emptyMap(),
-    /** With USAGE, what the battery really gave out. */
+    /** With USAGE, what the battery gave out, less what it was charged since. */
     val drainMah: Double? = null,
     /** `bt` totalRealtime: how long the statistics have run, the time switched off not counted. */
     val statsAgeMs: Long? = null,
@@ -114,9 +115,18 @@ fun CheckinBlock.deviceTotals(): DeviceTotals? {
         componentMah = componentPowerMah,
         kernelWakelockMs = kernelWakelocks.groupingBy { it.name }.fold(0L) { acc, k -> acc + k.totalMs },
         wakeupReasonCounts = wakeupReasons.groupingBy { it.name }.fold(0L) { acc, w -> acc + w.count },
-        dischargeMah = discharge?.dischargeMah,
+        dischargeMah = discharge?.plausibleMah(bt.estimatedCapacityMah),
         statsAgeMs = bt.totalRealtimeMs,
     )
+}
+
+/** The counted charge, or null when it does not fit the percentages: some phones count in another unit. */
+private fun DischargeLine.plausibleMah(capacityMah: Long): Long? {
+    val counted = dischargeMah ?: return null
+    if (capacityMah <= 0) return counted
+    // A percent more, because the counter runs on between two steps of the level.
+    val expected = lowPercent * capacityMah / 100.0..(highPercent + 1) * capacityMah / 100.0
+    return counted.takeIf { it >= expected.start / 2 && it <= expected.endInclusive * 2 }
 }
 
 /** Components of `--usage` that hold the screen, and the one that only moves charge between consumers. */

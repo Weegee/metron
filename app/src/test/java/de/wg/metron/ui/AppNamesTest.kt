@@ -63,6 +63,9 @@ class AppNamesTest {
     fun theNumberOfAUidSaysWhatItIs() {
         assertEquals("Here (other profile)" to NameKind.OTHER_PROFILE, name("uid:1010101", "org.example.here"))
         assertEquals("App in another profile" to NameKind.OTHER_PROFILE, name("uid:1010190"))
+        // Not installed here says nothing about the other profile.
+        assertEquals("Signal (other profile)" to NameKind.OTHER_PROFILE, name("uid:1010191", "org.thoughtcrime.securesms"))
+        assertEquals("org.example.never (other profile)" to NameKind.OTHER_PROFILE, name("uid:1010192", "org.example.never"))
         assertEquals("Here (sandbox)" to NameKind.SANDBOX, name("uid:20101"))
         assertEquals("App sandbox" to NameKind.SANDBOX, name("uid:20999"))
         assertEquals("Isolated process" to NameKind.ISOLATED, name("uid:99007"))

@@ -51,6 +51,16 @@ class TotalsTest {
     }
 
     @Test
+    fun aDischargeCounterInAnotherUnitIsNotUsed() {
+        fun counted(mah: Long) = CheckinParser.parse(
+            "9,0,i,vers,36\n9,0,l,bt,0,3600000,0,3600000,0,1766300000000,0,0,4000,0,0,0\n9,0,l,dc,41,42,35,7,$mah,362,0,0\n",
+        ).current!!.deviceTotals()!!.dischargeMah
+        assertEquals(1_700L, counted(1_700))
+        assertNull(counted(1_700_000))
+        assertNull(counted(2))
+    }
+
+    @Test
     fun withoutBatteryLineThereAreNoDeviceTotals() =
         assertNull(CheckinParser.parse("9,0,i,vers,36\n9,10101,l,cpu,1,2,0\n").current!!.deviceTotals())
 }
