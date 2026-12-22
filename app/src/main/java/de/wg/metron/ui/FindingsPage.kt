@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -27,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
@@ -35,8 +37,8 @@ import de.wg.metron.R
 import de.wg.metron.core.analysis.Level
 
 /**
- * The open findings, each with the two ways to put it away, and below them what was called fine. The locked row is
- * no finding and is not counted.
+ * The open findings, each with the two ways to put it away, then how many are hidden, and below them what was called
+ * fine. The locked row is no finding and is not counted.
  */
 @Composable
 fun FindingsPage(
@@ -46,6 +48,7 @@ fun FindingsPage(
     onOpen: (FindingUi) -> Unit,
     onHide: (FindingUi) -> Unit,
     onFine: (FindingUi) -> Unit,
+    onShowHidden: () -> Unit,
     onReportAgain: (FineUi) -> Unit,
 ) {
     val context = LocalContext.current
@@ -87,9 +90,12 @@ fun FindingsPage(
                 }
             }
             // Without any access no rule is looked at, so nothing is not the same as nothing to report.
-            if (state.findings.isEmpty() && state.level != Level.BASIC) item(key = "none") {
+            if (state.findings.isEmpty() && state.hiddenFindings.isEmpty() && state.level != Level.BASIC) item(key = "none") {
                 Text(stringResource(R.string.findings_none), style = MaterialTheme.typography.bodyLarge,
                     modifier = PageWidth.padding(vertical = 12.dp))
+            }
+            if (state.hiddenFindings.isNotEmpty()) item(key = "hidden") {
+                HiddenLine(state.hiddenFindings.size, onShowHidden, PageWidth)
             }
             if (state.fine.isNotEmpty()) item(key = "fine") { FineCard(state.fine, onReportAgain, PageWidth) }
         }
@@ -97,6 +103,17 @@ fun FindingsPage(
 }
 
 private fun itemKey(finding: FindingUi) = "f:${finding.kind}:${finding.key}"
+
+/** One group for a screen reader, so that the button has a subject; the button as in [FineCard]. */
+@Composable
+private fun HiddenLine(count: Int, onShow: () -> Unit, modifier: Modifier) {
+    Column(modifier.semantics { isTraversalGroup = true }) {
+        Text(pluralStringResource(R.plurals.findings_hidden_count, count, count), style = MaterialTheme.typography.bodyLarge)
+        TextButton(onClick = onShow, modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.findings_show))
+        }
+    }
+}
 
 @Composable
 private fun FineCard(fine: List<FineUi>, onReportAgain: (FineUi) -> Unit, modifier: Modifier) {

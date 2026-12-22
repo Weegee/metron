@@ -37,6 +37,7 @@ class FindingMarksTest {
     private val db = Room.inMemoryDatabaseBuilder(context, MetronDatabase::class.java).allowMainThreadQueries().build()
     private var now = 1_766_400_000_000L
     private var plugged = false
+    private var serviceMs = 12 * HOUR
     private val music = "org.example.music"
 
     private val repository = SnapshotRepository(
@@ -44,7 +45,7 @@ class FindingMarksTest {
         readBattery = { BatteryReading(now, 64, 3_000_000, -200_000, -180_000, 300, 3900, plugged, 3, 2, 582, false) },
         readAccess = { UiFixtures.accessUsage },
         // A service that ran nearly all of the time.
-        readUsage = { _, _ -> listOf(AppUsage(music, 0, 12 * HOUR)) },
+        readUsage = { _, _ -> listOf(AppUsage(music, 0, serviceMs)) },
         readTraffic = { _, _ -> null },
         dumpsys = object : DumpsysRunner {
             override suspend fun batterystatsCheckin() = DumpResult.Failure(DumpFailure.NO_ACCESS, "test")
@@ -119,6 +120,7 @@ class FindingMarksTest {
         settle { shown.findings.isNotEmpty() }
         val finding = shown.findings.single()
         vm.hide(finding)
+        serviceMs = 0
         later(HOUR)
         assertEquals(emptyList<FindingKind>(), kinds())
         open()
@@ -126,6 +128,44 @@ class FindingMarksTest {
         vm.unhide(finding)
         settle { shown.findings.isNotEmpty() }
         assertEquals(listOf(FindingKind.LONG_FOREGROUND_SERVICE), kinds())
+    }
+
+    @Test
+    fun aHiddenFindingComesBackOnceItIsTwiceAsBad() {
+        settle { shown.findings.isNotEmpty() }
+        val before = shown.findings.single().ratio
+        vm.hide(shown.findings.single())
+        settle { shown.findings.isEmpty() }
+        // Worse, but not twice as bad.
+        later(HOUR)
+        assertEquals(emptyList<FindingKind>(), kinds())
+        assertTrue(shown.hiddenFindings.single().ratio in before..<2 * before)
+        serviceMs = 60 * HOUR
+        later(HOUR)
+        settle { shown.findings.isNotEmpty() }
+        assertEquals(listOf(FindingKind.LONG_FOREGROUND_SERVICE), kinds())
+        assertTrue(shown.hiddenFindings.isEmpty())
+    }
+
+    @Test
+    fun hiddenFindingsAreCountedAndAllComeBack() {
+        settle { shown.findings.isNotEmpty() }
+        vm.hide(shown.findings.single())
+        settle { shown.hiddenFindings.isNotEmpty() }
+        assertEquals(listOf(music), shown.hiddenFindings.map { it.key })
+        shown.hiddenFindings.forEach(vm::unhide)
+        settle { shown.findings.isNotEmpty() }
+        assertTrue(shown.hiddenFindings.isEmpty())
+        assertTrue(context.getSharedPreferences("findings", Context.MODE_PRIVATE).all.isEmpty())
+    }
+
+    @Test
+    fun aMarkWithoutARatioStaysUntilTheCharge() {
+        val old = FindingMarks.Marks(hidden = mapOf("BACKGROUND_CPU:a" to 10L))
+        assertTrue(old.covers(FindingKind.BACKGROUND_CPU, "a", 10, 100.0))
+        val marked = old.copy(ratios = mapOf("BACKGROUND_CPU:a" to 1.5f))
+        assertTrue(marked.covers(FindingKind.BACKGROUND_CPU, "a", 10, 2.9))
+        assertFalse(marked.covers(FindingKind.BACKGROUND_CPU, "a", 10, 3.0))
     }
 
     @Test

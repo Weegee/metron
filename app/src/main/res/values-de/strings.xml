@@ -437,6 +437,11 @@
     <string name="findings_fine_app_done">Zu %1$s kommt kein Hinweis mehr</string>
     <string name="findings_fine_rule_done">Dieser Hinweis kommt nicht mehr</string>
     <string name="findings_none">Gerade fällt nichts auf.</string>
+    <plurals name="findings_hidden_count">
+        <item quantity="one">%d Hinweis bis zum nächsten Laden ausgeblendet</item>
+        <item quantity="other">%d Hinweise bis zum nächsten Laden ausgeblendet</item>
+    </plurals>
+    <string name="findings_show">Zeigen</string>
     <string name="findings_fine_title">In Ordnung</string>
     <string name="findings_fine_text">Dazu kommt kein Hinweis.</string>
     <string name="findings_report_again">Wieder melden</string>

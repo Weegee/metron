@@ -12,7 +12,8 @@ fun History(state: StartUiState, onSelect: (Pair<Long, Long>?) -> Unit = {}) =
     HistoryPage(state, PageActions(), onSelect, {}, {}, {}, {}, {})
 
 @Composable
-fun Findings(state: StartUiState) = FindingsPage(state, PageActions(), {}, {}, {}, {}, {})
+fun Findings(state: StartUiState, onShowHidden: () -> Unit = {}) =
+    FindingsPage(state, PageActions(), {}, {}, {}, {}, onShowHidden, {})
 
 @Composable
 fun Battery(state: StartUiState) = BatteryPage(state, PageActions()) {}

@@ -51,26 +51,53 @@ object AppSettings {
  *
  * A hidden finding (rule plus app) stays away until the phone comes off the charger again, also after a short charge
  * that lets Android's statistics go on: it keeps the id of the newest snapshot at that time. Ids follow the order in
- * which the snapshots were taken, so a clock that is set right cannot bring it back. Fine holds for good, for the
- * app, or for the rule where a finding names no app.
+ * which the snapshots were taken, so a clock that is set right cannot bring it back. It comes back earlier once it
+ * is twice as bad as when it was hidden. Fine holds for good, for the app, or for the rule where a finding names no
+ * app.
  */
 class FindingMarks(context: Context) {
-    /** [hidden]: the id of the newest snapshot when the finding was hidden. [fine]: the ids of [fineId]. */
-    data class Marks(val hidden: Map<String, Long> = emptyMap(), val fine: Set<String> = emptySet()) {
-        /** True when the finding is not to be shown; [periodRowId] is the first snapshot since the last charge. */
-        fun covers(kind: FindingKind, subject: String, periodRowId: Long): Boolean =
-            fineId(kind, subject) in fine || hidden[hiddenId(kind, subject)]?.let { it >= periodRowId } == true
+    /**
+     * [hidden]: the id of the newest snapshot when the finding was hidden; [ratios]: its value by its threshold
+     * then. [fine]: the ids of [fineId].
+     */
+    data class Marks(
+        val hidden: Map<String, Long> = emptyMap(),
+        val fine: Set<String> = emptySet(),
+        val ratios: Map<String, Float> = emptyMap(),
+    ) {
+        /** True when the finding is not to be shown. */
+        fun covers(kind: FindingKind, subject: String, periodRowId: Long, ratio: Double = 0.0): Boolean =
+            isFine(kind, subject) || hides(kind, subject, periodRowId, ratio)
+
+        fun isFine(kind: FindingKind, subject: String): Boolean = fineId(kind, subject) in fine
+
+        /**
+         * True while the finding stays hidden: [periodRowId] is the first snapshot since the last charge, [ratio]
+         * how bad the finding is now. A finding hidden without a ratio stays until the charge.
+         */
+        fun hides(kind: FindingKind, subject: String, periodRowId: Long, ratio: Double): Boolean {
+            val id = hiddenId(kind, subject)
+            val at = hidden[id] ?: return false
+            val then = ratios[id]
+            return at >= periodRowId && (then == null || ratio.toFloat() < 2 * then)
+        }
     }
 
     private val preferences = context.getSharedPreferences("findings", Context.MODE_PRIVATE)
     private val state = MutableStateFlow(read())
     val marks: StateFlow<Marks> get() = state
 
-    fun hide(kind: FindingKind, subject: String, newestRowId: Long) = change {
-        putLong(HIDDEN + hiddenId(kind, subject), newestRowId)
+    fun hide(kind: FindingKind, subject: String, newestRowId: Long, ratio: Double) = change {
+        val id = hiddenId(kind, subject)
+        putLong(HIDDEN + id, newestRowId)
+        if (ratio > 0) putFloat(RATIO + id, ratio.toFloat()) else remove(RATIO + id)
     }
 
-    fun unhide(kind: FindingKind, subject: String) = change { remove(HIDDEN + hiddenId(kind, subject)) }
+    fun unhide(kind: FindingKind, subject: String) = change {
+        val id = hiddenId(kind, subject)
+        remove(HIDDEN + id)
+        remove(RATIO + id)
+    }
 
     fun markFine(kind: FindingKind, subject: String) = change { putStringSet(FINE, state.value.fine + fineId(kind, subject)) }
 
@@ -85,11 +112,14 @@ class FindingMarks(context: Context) {
         val all = preferences.all
         val hidden = all.entries.filter { it.key.startsWith(HIDDEN) }
             .mapNotNull { (key, value) -> (value as? Long)?.let { key.removePrefix(HIDDEN) to it } }
-        return Marks(hidden.toMap(), preferences.getStringSet(FINE, null).orEmpty().toSet())
+        val ratios = all.entries.filter { it.key.startsWith(RATIO) }
+            .mapNotNull { (key, value) -> (value as? Float)?.let { key.removePrefix(RATIO) to it } }
+        return Marks(hidden.toMap(), preferences.getStringSet(FINE, null).orEmpty().toSet(), ratios.toMap())
     }
 
     companion object {
         private const val HIDDEN = "hidden:"
+        private const val RATIO = "ratio:"
         private const val FINE = "fine"
         private const val FINE_APP = "app:"
         private const val FINE_RULE = "rule:"

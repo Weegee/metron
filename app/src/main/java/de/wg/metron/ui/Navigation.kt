@@ -186,6 +186,7 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
                     val message = if (FindingMarks.appOf(id) != null) String.format(fineApp, finding.name) else fineRule
                     offerUndo(message) { viewModel.unmarkFine(id) }
                 },
+                onShowHidden = { state.hiddenFindings.forEach(viewModel::unhide) },
                 onReportAgain = { viewModel.unmarkFine(it.id) },
             )
         }

@@ -437,6 +437,11 @@
     <string name="findings_fine_app_done">No more findings about %1$s</string>
     <string name="findings_fine_rule_done">This finding will not come again</string>
     <string name="findings_none">Nothing stands out right now.</string>
+    <plurals name="findings_hidden_count">
+        <item quantity="one">%d finding hidden until the next charge</item>
+        <item quantity="other">%d findings hidden until the next charge</item>
+    </plurals>
+    <string name="findings_show">Show</string>
     <string name="findings_fine_title">Fine</string>
     <string name="findings_fine_text">No findings come about these.</string>
     <string name="findings_report_again">Report again</string>

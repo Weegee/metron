@@ -96,8 +96,9 @@ class MainViewModel(
 
     val state: StateFlow<StartUiState> = combine(built, reading, services) { s, running, now ->
         // A service that has ended is a fact in the detail, not something to act on at the top.
-        val findings = s.findings.filterNot { it.kind == FindingKind.LONG_FOREGROUND_SERVICE && now[it.key] is ServiceState.Ended }
-        s.copy(updating = running > 0, services = now, findings = findings)
+        fun List<FindingUi>.toActOn() =
+            filterNot { it.kind == FindingKind.LONG_FOREGROUND_SERVICE && now[it.key] is ServiceState.Ended }
+        s.copy(updating = running > 0, services = now, findings = s.findings.toActOn(), hiddenFindings = s.hiddenFindings.toActOn())
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StartUiState())
 
     fun select(range: Pair<Long, Long>?) {
@@ -109,7 +110,7 @@ class MainViewModel(
 
     /** Hides this finding until the next charge. */
     fun hide(finding: FindingUi) {
-        latest?.let { marks.hide(finding.kind, finding.key, it.id) }
+        latest?.let { marks.hide(finding.kind, finding.key, it.id, finding.ratio) }
     }
 
     fun unhide(finding: FindingUi) = marks.unhide(finding.kind, finding.key)
@@ -188,7 +189,8 @@ class MainViewModel(
         }
         val current = marks.marks.value
         val sinceCharge = maxOf(period.firstRowId, unplugged(rows)?.let { rows[it].id } ?: 0L)
-        val open = report.findings.filterNot { current.covers(it.kind, it.subject, sinceCharge) }
+        val (hidden, open) = report.findings.filterNot { current.isFine(it.kind, it.subject) }
+            .partition { current.hides(it.kind, it.subject, sinceCharge, it.value / it.threshold) }
         val resolver = AppNames(app, repository.dao.knownApps(), packages)
         appNames = resolver
         val keys = section?.apps.orEmpty().map { it.key to it.packages } + report.apps.map { it.key to it.packages } +
@@ -207,6 +209,9 @@ class MainViewModel(
             val key = FindingMarks.appOf(id)
             FineUi(id, FindingMarks.ruleOf(id), key?.let { names[it] ?: it }.orEmpty(), key?.let { resolved[it]?.packageName })
         }.sortedBy { it.name.lowercase() }
+        fun shown(f: Finding) = FindingUi(
+            f.kind, f.subject, names[f.subject] ?: f.subject, f.value, f.since, stronglyMarked(f), f.value / f.threshold,
+        )
         return StartUiState(
             loading = false,
             nowMs = clock(),
@@ -219,9 +224,8 @@ class MainViewModel(
             drainPerHour = report.drainPercentPerHour,
             drainScreenOffPerHour = report.drainScreenOffPercentPerHour,
             checkinFailure = latest.checkinFailure,
-            findings = open.map {
-                FindingUi(it.kind, it.subject, names[it.subject] ?: it.subject, it.value, it.since, stronglyMarked(it))
-            },
+            findings = open.map(::shown),
+            hiddenFindings = hidden.map(::shown),
             fine = fine,
             timeline = timeline,
             selection = picked,

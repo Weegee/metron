@@ -45,6 +45,8 @@ data class FindingUi(
     val sinceMs: Long,
     /** At least twice the threshold. */
     val strong: Boolean = false,
+    /** Value by threshold: how bad it is. */
+    val ratio: Double = 0.0,
 ) {
     /** The package behind the key, or null when the finding is not about one app. */
     val packageName: String? get() = key.takeUnless { it.startsWith("uid:") }
@@ -79,6 +81,8 @@ data class StartUiState(
     val checkinFailure: String? = null,
     /** The open findings: neither hidden nor called fine. */
     val findings: List<FindingUi> = emptyList(),
+    /** Findings that would be shown if they had not been hidden. */
+    val hiddenFindings: List<FindingUi> = emptyList(),
     val fine: List<FineUi> = emptyList(),
     val timeline: TimelineUi? = null,
     val selection: Pair<Long, Long>? = null,

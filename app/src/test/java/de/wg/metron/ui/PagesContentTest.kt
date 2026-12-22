@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -17,9 +18,11 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import de.wg.metron.R
 import de.wg.metron.core.analysis.FindingKind
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -55,6 +58,24 @@ class PagesContentTest {
         compose.onNodeWithContentDescription(context.getString(R.string.action_explain, context.getString(R.string.info_health_title)))
             .performClick()
         compose.onNodeWithText(context.getString(R.string.info_health_half_counted), substring = true).assertExists()
+    }
+
+    @Test
+    fun hiddenFindingsAreNamedAndCanBeShown() {
+        var shows = 0
+        val one = UiFixtures.deep.findings.take(1)
+        show { Findings(UiFixtures.noFindings.copy(hiddenFindings = one)) { shows++ } }
+        exists(context.resources.getQuantityString(R.plurals.findings_hidden_count, 1, 1), 1)
+        exists(context.getString(R.string.findings_none), 0)
+        val button = compose.onNodeWithText(context.getString(R.string.findings_show))
+        button.assertHeightIsAtLeast(48.dp).performClick()
+        compose.runOnIdle { assertEquals(1, shows) }
+    }
+
+    @Test
+    fun severalHiddenFindingsStandBelowTheOpenOnes() {
+        show { Findings(UiFixtures.deep.copy(hiddenFindings = UiFixtures.deep.findings)) }
+        exists(context.resources.getQuantityString(R.plurals.findings_hidden_count, 2, 2), 1)
     }
 
     @Test
@@ -103,7 +124,7 @@ class PagesContentTest {
             FindingUi(FindingKind.BACKGROUND_CPU, "org.example.app$it", "App no. $it", 60_000.0 * it, UiFixtures.since)
         }
         var state by mutableStateOf(UiFixtures.deep.copy(findings = all))
-        show { FindingsPage(state, PageActions(), {}, {}, { state = state.copy(findings = all.drop(1)) }, {}, {}) }
+        show { FindingsPage(state, PageActions(), {}, {}, { state = state.copy(findings = all.drop(1)) }, {}, {}, {}) }
         compose.onAllNodesWithText(context.getString(R.string.findings_hide)).onFirst().performClick()
         compose.waitForIdle()
         state = state.copy(findings = all)
