@@ -7,13 +7,16 @@ All notable changes to Metron are listed here. The format follows
 ## Unreleased
 
 - Four pages with a bar at the bottom: Overview with a ring of where the power went, History, Findings and Battery.
-- Findings can be hidden until the next charge or called fine, and brought back.
+- Findings can be hidden until the next charge or called fine, and brought back. A hidden one returns when it gets
+  twice as bad, and the page says how many are hidden.
 - History: tap a lane or the battery curve for a large chart. What kept the phone awake is grouped and explained.
-- Battery health knows the capacity when new of about 900 phone models. Your own value still comes first.
+- Battery health knows the capacity when new of about 900 phone models. Your own value still comes first. A phone
+  that seems to count only one of two battery cells no longer looks half worn.
 - Fixed: shares were too high when the phone was charged for a while in between, and right after a charge.
 - Fixed: Shizuku access never worked in the released versions.
-- Fixed: the use per hour was too low when a charge went unseen, and the mobile radio finding counted screen time.
-- Fixed: the update to 0.1.2 set earlier screen times to 0.
+- Fixed: the use per hour was too low when a charge went unseen. The mobile radio finding counted screen time; it
+  now looks at each stretch between two readings.
+- Fixed: Metron closed when the storage was full or the phone lacked a page of the system settings.
 - Fixed: periods and the order of readings hold after a clock change or a restart.
 - Fixed: an app that is installed only in another profile was called removed.
 - Raw data no longer carries account names and is deleted when deep values are gone.
