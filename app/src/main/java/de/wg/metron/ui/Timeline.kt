@@ -33,10 +33,10 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
@@ -105,7 +105,7 @@ fun Timeline(
     val spoken = selection?.let {
         stringResource(R.string.timeline_selected, format.time(it.first, timeline.endMs), format.time(it.second, timeline.endMs),
             format.duration(it.second - it.first))
-    }
+    } ?: stringResource(R.string.timeline_period, format.time(timeline.startMs, timeline.endMs), format.time(timeline.endMs, timeline.endMs))
     // Without a finger: one section back or forth, and back to the whole period.
     val actions = listOf(
         stringResource(R.string.timeline_next) to TimelineBuilder.neighbour(timeline, selection, forward = true),
@@ -194,9 +194,10 @@ fun Timeline(
             Text(stringResource(R.string.timeline_charging), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
         })
     }
-    LabeledRows(rows, modifier.then(gestures).semantics {
+    // One stop for a screen reader: the axis and the names of the lanes say nothing without the picture.
+    LabeledRows(rows, modifier.then(gestures).clearAndSetSemantics {
         contentDescription = description
-        spoken?.let { stateDescription = it }
+        stateDescription = spoken
         customActions = actions
     }, onBody = { bodyLeft[0] = it })
 }

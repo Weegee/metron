@@ -8,19 +8,23 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import de.wg.metron.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /** A screen reader picks the sections of the timeline through actions and hears which one is picked. */
 @RunWith(RobolectricTestRunner::class)
@@ -46,7 +50,10 @@ class TimelineAccessibilityTest {
     @Test
     fun theSectionsAreSteppedThroughAndSpoken() {
         compose.setContent { MetronTheme { Timeline(timeline, selection, { selection = it }, description = "curve") } }
-        assertNull(node().getOrNull(SemanticsProperties.StateDescription))
+        val whole = Format(context).let {
+            context.getString(R.string.timeline_period, it.time(timeline.startMs, timeline.endMs), it.time(timeline.endMs, timeline.endMs))
+        }
+        assertEquals(whole, node()[SemanticsProperties.StateDescription])
         act(R.string.timeline_next)
         assertEquals(steps[0] to steps[1], selection)
         val format = Format(context)
@@ -69,5 +76,21 @@ class TimelineAccessibilityTest {
     fun chartAndLanesAreOneTargetOfAFingersSize() {
         compose.setContent { MetronTheme { Timeline(timeline, null, {}, description = "curve") } }
         compose.onNodeWithContentDescription("curve").assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
+    fun nothingButTheTimelineItselfIsReadOut() {
+        compose.setContent { MetronTheme { Timeline(timeline, null, {}, description = "curve") } }
+        assertEquals(0, compose.onAllNodesWithText(context.getString(R.string.lane_screen)).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h2000dp")
+    fun aRowIsReadAsOneAndAppsComeBeforeSystem() {
+        compose.setContent { MetronTheme { StartScreen(UiFixtures.deep, {}, {}, {}, {}, {}, {}) } }
+        compose.onNode(hasText(context.getString(R.string.health_cycles)) and hasText(UiFixtures.deep.health!!.cycleCount.toString())).assertExists()
+        fun index(id: Int) = compose.onNode(hasText(context.getString(id), substring = true) and isSelectable())
+            .fetchSemanticsNode().config[SemanticsProperties.TraversalIndex]
+        assertTrue(index(R.string.tab_apps) < index(R.string.tab_system))
     }
 }

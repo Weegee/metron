@@ -62,14 +62,17 @@ fun Facts(rows: List<Fact>, modifier: Modifier = Modifier) {
                         }
                     }
                 } else if (stacked) {
-                    Column(Modifier.weight(1f).padding(end = 8.dp, top = 10.dp, bottom = 10.dp)) {
+                    Column(Modifier.weight(1f).padding(end = 8.dp, top = 10.dp, bottom = 10.dp).semantics(mergeDescendants = true) {}) {
                         Label(fact.label)
                         Text(fact.value, style = MaterialTheme.typography.bodyLarge)
                     }
                 } else {
-                    Label(fact.label, Modifier.weight(1f).padding(end = 16.dp, top = 10.dp, bottom = 10.dp))
-                    Text(fact.value, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.End,
-                        modifier = Modifier.weight(1f).padding(vertical = 10.dp))
+                    // Read out as one: the name and its value.
+                    Row(Modifier.weight(1f).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
+                        Label(fact.label, Modifier.weight(1f).padding(end = 16.dp, top = 10.dp, bottom = 10.dp))
+                        Text(fact.value, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.End,
+                            modifier = Modifier.weight(1f).padding(vertical = 10.dp))
+                    }
                 }
                 when {
                     fact.info != null -> InfoButton(fact.info)

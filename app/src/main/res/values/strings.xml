@@ -103,6 +103,7 @@
     <string name="lane_cell">Mobile</string>
     <string name="lane_cpu">CPU</string>
     <string name="lane_gps">GPS</string>
+    <string name="timeline_period">%1$s to %2$s</string>
     <string name="timeline_selected">Selected: %1$s to %2$s, %3$s</string>
     <string name="timeline_hint">Tap or drag in the timeline to pick a section.</string>
     <string name="timeline_show_all">Whole period</string>

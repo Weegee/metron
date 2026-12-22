@@ -59,6 +59,8 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.ButtonDefaults
@@ -227,13 +229,16 @@ private fun StartContent(
                 }
                 val sums = listSums(state)
                 // Both segments as high as the higher one, when a large font wraps one of them.
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                SingleChoiceSegmentedButtonRow(
+                    Modifier.fillMaxWidth().height(IntrinsicSize.Min).semantics { isTraversalGroup = true },
+                ) {
                     ListTab.entries.forEachIndexed { i, tab ->
                         SegmentedButton(
                             selected = state.tab == tab,
                             onClick = { onTab(tab) },
                             shape = SegmentedButtonDefaults.itemShape(i, ListTab.entries.size),
-                            modifier = Modifier.fillMaxHeight(),
+                            // The picked one is drawn last and would else be read out last.
+                            modifier = Modifier.fillMaxHeight().semantics { traversalIndex = i.toFloat() },
                         ) {
                             val name = stringResource(if (tab == ListTab.APPS) R.string.tab_apps else R.string.tab_system)
                             val sum = if (tab == ListTab.APPS) sums?.first else sums?.second
