@@ -35,6 +35,7 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.math.abs
 
 sealed interface SnapshotOutcome {
     data class Saved(val snapshotId: Long, val level: AccessLevel, val checkinFailure: String?) : SnapshotOutcome
@@ -96,8 +97,9 @@ class SnapshotRepository(
         var drainMah: Double? = null
         var learnedMah: Int? = null
         if (level == AccessLevel.DEEP) {
-            val (dump, block) = currentCheckin(previous, readAt)
-            when (dump) {
+            val read = currentCheckin(previous, battery, takenAt, readAt)
+            val block = read.block
+            when (val dump = read.dump) {
                 is DumpResult.Failure -> failure = dump.reason.name
                 is DumpResult.Success -> {
                     source = dump.source.name
@@ -162,17 +164,46 @@ class SnapshotRepository(
 
     /**
      * The checkin of the statistics that run now. When Android begins new ones after a charge it keeps the old ones, and
-     * the next `--checkin` prints and deletes those instead. Only a text whose age has grown by the time since [previous]
-     * is known to be current; any other is read once more.
+     * the next `--checkin` prints and deletes those instead. A text is known to be current when its age has grown by the
+     * time since [previous] and the phone was not unplugged in between, or by the time since the text read just before.
+     * Android keeps only one old text, so when two do not follow each other the third is current.
      */
-    private suspend fun currentCheckin(previous: SnapshotEntity?, readAt: Long): Pair<DumpResult, CheckinBlock?> {
-        suspend fun read() = dumpsys.batterystatsCheckin().let { it to (it as? DumpResult.Success)?.let { d -> CheckinParser.parse(d.text).current } }
-        val first = read()
-        val age = first.second?.battery?.totalRealtimeMs ?: return first
-        val before = previous?.takeIf { it.bootId != null && it.bootId == bootId() }
-        val passed = before?.elapsedRealtimeMs?.let { readAt - it }
-        val grown = before?.statsAgeMs?.let { age - it }
-        return if (passed != null && grown != null && grown >= passed - AGE_TOLERANCE_MS) first else read()
+    private suspend fun currentCheckin(
+        previous: SnapshotEntity?, battery: BatteryReading, takenAt: Long, readAt: Long,
+    ): CheckinRead {
+        val first = readCheckin()
+        val age = first.ageMs ?: return first
+        if (previous != null && sameBoot(previous, takenAt, readAt)) {
+            val mayBeUnplugged = !battery.plugged && (previous.plugged || battery.levelPercent > previous.levelPercent)
+            val ageBefore = previous.statsAgeMs
+            val upBefore = previous.elapsedRealtimeMs
+            // From the start of one reading to that of the other: what comes before the dump takes about as long in both.
+            if (!mayBeUnplugged && ageBefore != null && upBefore != null &&
+                age - ageBefore >= readAt - upBefore - AGE_TOLERANCE_MS
+            ) return first
+        }
+        val second = readCheckin()
+        val ageAfter = second.ageMs ?: return second
+        val follows = abs((ageAfter - age) - (second.startedAt - first.startedAt)) <= AGE_TOLERANCE_MS
+        return if (follows) second else readCheckin()
+    }
+
+    private suspend fun readCheckin(): CheckinRead {
+        val startedAt = elapsedRealtime()
+        val dump = dumpsys.batterystatsCheckin()
+        return CheckinRead(startedAt, dump, (dump as? DumpResult.Success)?.let { CheckinParser.parse(it.text).current })
+    }
+
+    /** A phone that does not tell its boot id is in the same start when its clock and the time since the start agree. */
+    private fun sameBoot(previous: SnapshotEntity, takenAt: Long, readAt: Long): Boolean {
+        val boot = bootId()
+        if (boot != null && previous.bootId != null) return boot == previous.bootId
+        val upBefore = previous.elapsedRealtimeMs ?: return false
+        return readAt >= upBefore && abs((takenAt - previous.timeMs) - (readAt - upBefore)) <= AGE_TOLERANCE_MS
+    }
+
+    private class CheckinRead(val startedAt: Long, val dump: DumpResult, val block: CheckinBlock?) {
+        val ageMs: Long? get() = block?.battery?.totalRealtimeMs
     }
 
     /** Keeps what the charges and discharges up to [next] say about the capacity; a failure never costs the snapshot. */
@@ -280,7 +311,7 @@ class SnapshotRepository(
         const val TOP_ROWS = 30
         const val KEPT_RUNS = 20
         const val KNOWN_APPS_MS = 60L * 24 * 60 * 60_000
-        /** How much sooner after the start of a reading its dump may come than that of the one before. */
+        /** How far the age of the statistics and the time that passed may lie apart. */
         private const val AGE_TOLERANCE_MS = 2_000L
         const val LAST_CHECKIN_FILE = "checkin.txt"
         private const val BOOT_ID = "/proc/sys/kernel/random/boot_id"

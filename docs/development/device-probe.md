@@ -56,7 +56,8 @@ Differences found and fixed:
 Seen but not explained: the first dump of the day from the shell had 3858 lines and more types (`cam`, `gble`), the
 next ones about 2300. AOSP prints a saved checkin file once and deletes it afterwards. An emulator with Android 16
 showed the same: after a new start of the statistics on unplugging, the first `--checkin` had the old ones. Metron therefore reads
-again when the age of the statistics has not grown by the time since its last reading.
+again when the age of the statistics has not grown by the time since its last reading, or when the phone may have been
+unplugged since. If the two texts do not follow each other either, the third is the current one.
 
 ## Run it
 
