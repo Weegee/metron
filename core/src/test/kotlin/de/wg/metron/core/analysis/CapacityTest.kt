@@ -45,7 +45,8 @@ class CapacityTest {
         val found = runs(off(0, 80), off(200, 55), on(230, 60), off(260, 90), off(500, 66), on(530, 70))
         assertEquals(listOf(run(200, 25), run(500, 24)), found)
         assertEquals(emptyList<CapacityRun>(), runs(on(0, 80)))
-        assertEquals(emptyList<CapacityRun>(), runs(off(0, 20), on(30, 90), off(60, 89)))
+        // With a recent reading before the charger, one reading on it is enough.
+        assertEquals(listOf(run(30, 70)), runs(off(0, 20), on(30, 90), off(60, 89)))
     }
 
     @Test
@@ -101,5 +102,21 @@ class CapacityTest {
         // The oldest, far off, no longer counts; neither does one wild value move the median.
         val six = listOf(of(1, 9000), of(2, 3900), of(3, 3950), of(4, 4000), of(5, 4050), of(6, 8000))
         assertEquals(4000, Capacity.median(six))
+    }
+
+    @Test
+    fun aSmallStepOfTheCounterTheOtherWayKeepsTheRun() {
+        // Off the charger the counter rises by 1 mAh at the same level, and by 3 mAh while the level falls.
+        assertEquals(listOf(run(120, 30)), runs(off(0, 80), off(30, 70), off(60, 70, 2_801_000), off(90, 65, 2_804_000), off(120, 50), on(150, 55)))
+        // More than 0.5 % of the counter is not jitter.
+        assertEquals(listOf(run(30, 30)), runs(off(0, 80), off(30, 50), off(60, 50, 2_100_000), off(90, 45), on(120, 45)))
+    }
+
+    @Test
+    fun aChargeStartsWithARecentReadingBeforeTheCharger() {
+        assertEquals(listOf(run(60, 30)), runs(off(0, 40), on(30, 55), on(60, 70), off(90, 69)))
+        // Too old, or the level fell in between: the charge starts on the charger.
+        assertEquals(emptyList<CapacityRun>(), runs(off(0, 40), on(46, 55), on(60, 70), off(90, 69)))
+        assertEquals(emptyList<CapacityRun>(), runs(off(0, 60), on(30, 55), on(60, 74), off(90, 73)))
     }
 }

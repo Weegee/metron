@@ -4,6 +4,7 @@ package de.wg.metron.core.usage
 /**
  * Charge in mAh per power component, as `dumpsys batterystats --usage` names them, counted on battery only:
  * the two "on battery" sections (screen on, screen off) added up. See docs/development/usage-format.md.
+ * A component that Global names only for time on the charger stands in [deviceMah] with 0.
  */
 data class UsageDump(
     /** What the battery really gave out, the lower end when Android names a range. */
@@ -99,7 +100,11 @@ object UsageDumpParser {
                         }
                     }
                 }
-                section == Section.GLOBAL && onBattery -> {
+                section == Section.GLOBAL && !onBattery -> {
+                    // Not counted, but named: Android leaves out only what it estimates as 0 mAh in every state.
+                    GLOBAL_LINE.matchEntire(line)?.let { add(device, it.groupValues[1], 0.0) }
+                }
+                section == Section.GLOBAL -> {
                     val m = GLOBAL_LINE.matchEntire(line)
                     val total = m?.let { number(it.groupValues[2]) }
                     val billed = m?.let { number(it.groupValues[3]) }

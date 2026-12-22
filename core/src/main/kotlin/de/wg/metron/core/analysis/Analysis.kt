@@ -8,6 +8,7 @@ object Analysis {
         COMPONENT_SCREEN to SystemPart.SCREEN, "ambient_display" to SystemPart.SCREEN, "mobile_radio" to SystemPart.CELL,
         "wifi" to SystemPart.WIFI, "bluetooth" to SystemPart.BLUETOOTH, "gnss" to SystemPart.GNSS, "idle" to SystemPart.IDLE,
     )
+    private const val COMPONENT_CPU = "cpu"
 
     /** The screen is a part of its own with all of it; the other parts only hold what no UID was billed for. */
     private val WHOLE_PARTS = setOf(COMPONENT_SCREEN, "ambient_display")
@@ -15,13 +16,15 @@ object Analysis {
     /** Checkin labels whose charge is not also inside the UID values. Mobile, Wi-Fi and GPS are, mostly. */
     private val CHECKIN_PARTS = mapOf("scrn" to SystemPart.SCREEN, "idle" to SystemPart.IDLE)
 
-    fun report(snapshots: List<SnapshotData>, range: Range, nowMs: Long): Report {
+    /** [capacityMah] is what the battery holds when full, learned or estimated; null when that cannot be told. */
+    fun report(snapshots: List<SnapshotData>, range: Range, nowMs: Long, capacityMah: Int? = null): Report {
         val w = Windows.window(snapshots, range, nowMs)
             ?: return Report(range, nowMs, nowMs, Level.BASIC, emptyList(), null, null, null, null, null,
                 emptyList(), emptyList(), emptyList(), Findings.locked(Level.BASIC))
         val deep = w.level == Level.DEEP && w.device != null
         val curve = w.points.map { LevelPoint(it.timeMs, it.levelPercent, it.plugged, it.screenOn) }
-        val (apps, values, system) = if (deep) deepLists(w) else usageLists(w)
+        val lists = if (deep) deepLists(w, capacityMah) else usageLists(w)
+        val (apps, values, system) = lists
         val findings = Findings.evaluate(values, w.device, w.level, w.lengthMs, w.fromMs)
         return Report(
             range = range, fromMs = w.fromMs, toMs = w.toMs, level = w.level, levelCurve = curve,
@@ -38,18 +41,29 @@ object Analysis {
             system = system,
             findings = findings,
             lockedFindingKinds = Findings.locked(w.level),
-            powerSource = if (deep) w.device!!.powerSource else null,
+            powerSource = if (deep && !lists.pending) w.device!!.powerSource else null,
+            sharesPending = lists.pending,
+            noCpu = lists.noCpu,
+            cpuUnattributed = lists.cpuUnattributed,
         )
     }
 
-    private data class Lists(val apps: List<AppReport>, val values: List<AppValues>, val system: List<SystemReport>)
+    private data class Lists(
+        val apps: List<AppReport>, val values: List<AppValues>, val system: List<SystemReport>,
+        val pending: Boolean = false, val noCpu: Boolean = false, val cpuUnattributed: Boolean = false,
+    )
+
+    /** Below this, shares would only say which app happened to do something in a few minutes. */
+    fun enoughForShares(device: DeviceTotals, baseMah: Double, capacityMah: Int?): Boolean =
+        device.unpluggedMs >= Thresholds.SHARES_MIN_ON_BATTERY_MS &&
+            (capacityMah == null || baseMah >= capacityMah * Thresholds.SHARES_MIN_CAPACITY_SHARE)
 
     /**
      * Shares of what the battery gave out. Nothing is counted twice: a UID has what it used itself, a part of the
      * system what no UID was billed for (the screen: all of it). What the battery gave out beyond that is named
      * "not attributed"; if the estimates add up to more, they are the whole. Nothing is ever scaled up.
      */
-    private fun deepLists(w: Window): Lists {
+    private fun deepLists(w: Window, capacityMah: Int?): Lists {
         val device = w.device!!
         val source = device.powerSource
         val appUids = w.uids.filter { !isSystemUid(it.uid) }
@@ -59,7 +73,9 @@ object Analysis {
         val named = namedMah(w.uids, parts)
         val total = baseMah(w.uids, device, parts)
         val unattributed = total - named
-        fun share(mah: Double): Double? = if (source != null && total > 0) mah * 100 / total else null
+        val enough = enoughForShares(device, total, capacityMah)
+        val pending = source != null && !enough
+        fun share(mah: Double): Double? = if (source != null && enough && total > 0) mah * 100 / total else null
         val apps = appUids.filter { it.isActive() }.map { u ->
             AppReport(
                 key = keyOf(u), packages = u.packages, sharePercent = share(u.powerMah),
@@ -90,8 +106,12 @@ object Analysis {
             for (u in systemUids) for ((name, mah) in u.components) own[name] = (own[name] ?: 0.0) + mah
             system += SystemReport(SystemPart.ANDROID_SYSTEM, share(systemMah), systemMah, null, own)
         }
-        if (unattributed > 0) system += SystemReport(SystemPart.UNATTRIBUTED, share(unattributed), unattributed, null)
-        return Lists(apps, values, system.sortedByDescending { it.sharePercent ?: 0.0 })
+        // What is left over has no time of its own: without shares there is nothing to say about it.
+        if (unattributed > 0 && !pending) system += SystemReport(SystemPart.UNATTRIBUTED, share(unattributed), unattributed, null)
+        // Android leaves a component out of the dump only when it estimates nothing for it, on the charger included.
+        val noCpu = source == PowerSource.USAGE && device.componentMah.isNotEmpty() && COMPONENT_CPU !in device.componentMah
+        val order = compareByDescending<SystemReport> { it.sharePercent ?: 0.0 }.thenByDescending { it.activeMs ?: 0L }
+        return Lists(apps, values, system.sortedWith(order), pending, noCpu, noCpu && !pending && unattributed > 0)
     }
 
     /** Part of the system to its components with their charge. */

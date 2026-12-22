@@ -126,6 +126,9 @@ data class AppDetailUi(
     val powerSource: PowerSource? = null,
     val nameKind: NameKind = NameKind.INSTALLED,
     val iconPackage: String? = app?.packages?.firstOrNull() ?: key.takeUnless { it.startsWith("uid:") },
+    val sharesPending: Boolean = false,
+    val noCpu: Boolean = false,
+    val cpuUnattributed: Boolean = false,
 )
 
 data class SystemDetailUi(
@@ -137,4 +140,7 @@ data class SystemDetailUi(
     val kernelWakelocks: List<Pair<String, Long>>,
     val wakeupReasons: List<Pair<String, Long>>,
     val powerSource: PowerSource? = null,
+    val sharesPending: Boolean = false,
+    val noCpu: Boolean = false,
+    val cpuUnattributed: Boolean = false,
 )

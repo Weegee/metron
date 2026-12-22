@@ -34,6 +34,9 @@ class StartScreenRenderTest(private val look: Look) {
     @Test fun noCapacityWhenNew() = start("enter-capacity", UiFixtures.noCapacityWhenNew)
     @Test fun charging() = start("charging", UiFixtures.charging)
     @Test fun dumpError() = start("dump-error", UiFixtures.dumpError)
+    @Test fun sharesPending() = start("deep-early", UiFixtures.deepEarly)
+    @Test fun sharesPendingSystem() = start("deep-early-system", UiFixtures.deepEarlySystem)
+    @Test fun noCpu() = start("deep-no-cpu", UiFixtures.deepNoCpu)
 
     companion object {
         @JvmStatic

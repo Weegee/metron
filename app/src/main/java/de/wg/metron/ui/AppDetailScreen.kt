@@ -75,12 +75,13 @@ fun AppDetailScreen(
             ) {
                 NameNote(detail.nameKind)
                 detail.findings.forEach { FindingBox(it, format, detail.nowMs) }
+                if (detail.sharesPending) Text(stringResource(R.string.shares_pending), style = MaterialTheme.typography.bodyLarge)
                 if (detail.restricted) {
                     Text(stringResource(R.string.detail_restricted), style = MaterialTheme.typography.bodyLarge)
                 }
                 detail.timeline?.let {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SectionTitle(stringResource(if (detail.level == Level.DEEP) R.string.detail_activity_share else R.string.detail_activity))
+                        SectionTitle(stringResource(if (it.share) R.string.detail_activity_share else R.string.detail_activity))
                         Timeline(it, selection, { selection = it }, description = stringResource(R.string.detail_activity_label, detail.name),
                             plotHeight = 72.dp)
                     }
@@ -90,7 +91,7 @@ fun AppDetailScreen(
                     Text(stringResource(R.string.detail_no_values), style = MaterialTheme.typography.bodyLarge)
                 } else {
                     ComponentsSection(app, format)
-                    val share = Explanations.share(detail.powerSource)
+                    val share = Explanations.share(detail.powerSource, noCpu = detail.noCpu, cpuUnattributed = detail.cpuUnattributed)
                     val chart = LocalChartColors.current
                     val context = LocalContext.current
                     val explain = FactExplanations(context, detail.level)
@@ -143,12 +144,16 @@ fun AppDetailScreen(
     }
 }
 
-/** "Running now since 06:43, 2 h 10 min in total", "Ran until 08:53, 10 min in total", or only the total. */
+/**
+ * "Running now since 06:43, 2 h 10 min in total", "Ran until 08:53, 10 min in total", or only the total. Start, end
+ * and total of one sentence come from the same source: [totalMs], of the battery statistics, only without events.
+ */
 @Composable
 private fun serviceValue(service: ServiceState?, totalMs: Long, nowMs: Long, format: Format): String? = when (service) {
-    is ServiceState.Running -> stringResource(R.string.fact_service_running, format.time(service.sinceMs, nowMs), format.duration(totalMs))
-    is ServiceState.Ended -> if (totalMs <= 0) null else {
-        stringResource(R.string.fact_service_ended, format.time(service.atMs, nowMs), format.duration(totalMs))
+    is ServiceState.Running ->
+        stringResource(R.string.fact_service_running, format.time(service.sinceMs, nowMs), format.duration(service.totalMs))
+    is ServiceState.Ended -> if (service.totalMs <= 0) null else {
+        stringResource(R.string.fact_service_ended, format.time(service.atMs, nowMs), format.duration(service.totalMs))
     }
     null -> if (totalMs < 60_000) null else format.duration(totalMs)
 }

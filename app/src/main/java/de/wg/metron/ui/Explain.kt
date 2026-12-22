@@ -79,25 +79,39 @@ fun ExplanationBody(explanation: Explanation) {
 /** The (i) texts that more than one screen shows. */
 object Explanations {
     @Composable
-    fun period(level: Level) = Explanation(
+    fun period(level: Level, source: PowerSource?) = Explanation(
         stringResource(R.string.info_period_title),
-        stringResource(if (level == Level.DEEP) R.string.info_period_meaning_deep else R.string.info_period_meaning),
+        if (level != Level.DEEP) stringResource(R.string.info_period_meaning)
+        else stringResource(R.string.info_period_meaning_deep) +
+            (if (chargerLeftOut(level, source)) " " + stringResource(R.string.info_period_charger) else ""),
     )
+
+    /** [inUnattributed]: there is a "Not attributed" which the computing power is therefore part of. */
+    @Composable
+    fun noCpuText(inUnattributed: Boolean): String = stringResource(R.string.no_cpu) +
+        if (inUnattributed) " " + stringResource(R.string.no_cpu_unattributed) else ""
+
+    /**
+     * Only Android's own statistics leave out the time on the charger: screen times from usage events count it, and
+     * so do the charge values of the checkin dump.
+     */
+    fun chargerLeftOut(level: Level, source: PowerSource?) = level == Level.DEEP && source != PowerSource.CHECKIN
 
     /** [list]: beside a list, whose rows also name their main cause. */
     @Composable
-    fun share(source: PowerSource?, list: Boolean = false) = Explanation(
+    fun share(source: PowerSource?, list: Boolean = false, noCpu: Boolean = false, cpuUnattributed: Boolean = false) = Explanation(
         stringResource(R.string.info_share_title),
         stringResource(if (source == PowerSource.CHECKIN) R.string.info_share_meaning_charging else R.string.info_share_meaning) +
+            (if (noCpu) "\n\n" + noCpuText(cpuUnattributed) else "") +
             (if (list) "\n\n" + stringResource(R.string.info_main_cause) else "") + "\n\n" + stringResource(R.string.info_apps_system),
         stringResource(R.string.info_share_normal),
         stringResource(R.string.info_share_term),
     )
 
     @Composable
-    fun unattributed() = Explanation(
+    fun unattributed(noCpu: Boolean = false) = Explanation(
         stringResource(R.string.export_part_unattributed),
-        stringResource(R.string.info_unattributed_meaning),
+        stringResource(R.string.info_unattributed_meaning) + (if (noCpu) "\n\n" + noCpuText(inUnattributed = true) else ""),
         stringResource(R.string.info_unattributed_normal),
         stringResource(R.string.info_unattributed_term),
     )

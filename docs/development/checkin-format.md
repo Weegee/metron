@@ -11,8 +11,8 @@ never commit one.
 
 ## Lines
 
-Every line is `9,UID,CAT,TYPE,ARG1,ARG2,...`. UID is 0 for global lines. CAT is `i` (info) or `l` (since the last
-full charge). Names in double quotes may contain commas (jobs, syncs, processes, kernel wakelocks), so the parser
+Every line is `9,UID,CAT,TYPE,ARG1,ARG2,...`. UID is 0 for global lines. CAT is `i` (info) or `l` (since Android
+last started its statistics again, which needs no full charge). Names in double quotes may contain commas (jobs, syncs, processes, kernel wakelocks), so the parser
 splits lines with a quote-aware splitter. Wakelock names (`wl`) and alarm names (`wua`) are not quoted; their commas
 are already replaced by `_`. Unknown types and extra fields at the end are ignored, because the format only grows.
 Times are in milliseconds. One output can hold several blocks, each starting with a `vers` line; the last block is

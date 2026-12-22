@@ -1,0 +1,64 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package de.wg.metron.ui
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.test.core.app.ApplicationProvider
+import de.wg.metron.R
+import de.wg.metron.core.analysis.PowerSource
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** What the start view says when shares cannot be told, or cannot tell everything. */
+@RunWith(RobolectricTestRunner::class)
+// Tall, so that the lazy list composes its head.
+@Config(qualifiers = "w411dp-h2000dp")
+class SharesTextTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+
+    private fun show(state: StartUiState) = compose.setContent { MetronTheme { StartScreen(state, {}, {}, {}, {}, {}, {}) } }
+
+    private fun count(id: Int) = compose.onAllNodesWithText(context.getString(id)).fetchSemanticsNodes().size
+
+    @Test
+    fun withTooLittleTimeOnBatteryOneLineSaysSo() {
+        show(UiFixtures.deepEarly)
+        compose.onNodeWithText(context.getString(R.string.shares_pending)).assertExists()
+        // Both places: under the level and above the list.
+        val part = Format(context).duration(9 * 60_000L) + " of it on battery"
+        compose.onAllNodesWithText(part, substring = true).assertCountEquals(2)
+        assert(count(R.string.list_caption_share) == 0 && count(R.string.list_caption_screen) == 0)
+    }
+
+    @Test
+    fun withoutProcessorChargeTheListSaysWhereItIs() {
+        show(UiFixtures.deepNoCpu)
+        val text = context.getString(R.string.no_cpu) + " " + context.getString(R.string.no_cpu_unattributed)
+        compose.onNodeWithText(text).assertExists()
+        assert(count(R.string.shares_pending) == 0)
+    }
+
+    @Test
+    fun onTheChargerTheTimeIsOnlyLeftOutWhereAndroidLeavesItOut() {
+        val both = context.getString(R.string.start_charging) + " " + context.getString(R.string.start_charging_not_counted)
+        var state by mutableStateOf(UiFixtures.charging)
+        compose.setContent { MetronTheme { StartScreen(state, {}, {}, {}, {}, {}, {}) } }
+        compose.onNodeWithText(both).assertExists()
+        state = UiFixtures.charging.copy(report = UiFixtures.charging.report!!.copy(powerSource = PowerSource.CHECKIN))
+        compose.onNodeWithText(context.getString(R.string.start_charging)).assertExists()
+        state = UiFixtures.usage.copy(plugged = true)
+        compose.onNodeWithText(context.getString(R.string.start_charging)).assertExists()
+    }
+}

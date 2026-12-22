@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.core.analysis
 
+import kotlin.math.abs
 import de.wg.metron.core.checkin.CheckinBlock
 import de.wg.metron.core.checkin.UidStats
 import de.wg.metron.core.usage.UsageDump
@@ -59,6 +60,10 @@ data class DeviceTotals(
     /** With USAGE, what the battery really gave out. */
     val drainMah: Double? = null,
 )
+
+/** True when both count since the same start; the two start times may differ by a few seconds. */
+fun DeviceTotals.sameWindowAs(other: DeviceTotals): Boolean =
+    abs(windowStartClockMs - other.windowStartClockMs) <= Thresholds.WINDOW_START_TOLERANCE_MS
 
 /** Package name used for every UID below 10000: those belong to the system, never to one app (BatStats issue #36). */
 const val SYSTEM_PACKAGE = "android"

@@ -5,15 +5,21 @@ import org.xmlpull.v1.XmlPullParser
 import android.os.BatteryManager
 import android.content.res.Resources
 import android.content.pm.ApplicationInfo
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.AppOpsManager
 import android.content.Context
 import android.content.pm.PackageManager
 
-/** Whether an app's foreground service runs right now, or when the last one ended. */
+/**
+ * Whether an app's foreground service runs right now, or when the last one ended. Start, end and [totalMs], the
+ * time it ran in the asked range, come from the same usage events.
+ */
 sealed interface ServiceState {
-    data class Running(val sinceMs: Long) : ServiceState
-    data class Ended(val atMs: Long) : ServiceState
+    val totalMs: Long
+
+    data class Running(val sinceMs: Long, override val totalMs: Long) : ServiceState
+    data class Ended(val atMs: Long, override val totalMs: Long) : ServiceState
 }
 
 /** Facts that are read again with every refresh and never stored: what is true now, not what happened. */
@@ -26,6 +32,9 @@ interface LiveReader {
 
     /** An app with a system image and no launcher icon: part of Android, not something a person opens. */
     fun isAndroidService(packageName: String): Boolean = false
+
+    /** True for an app that offers a VPN: its service runs for as long as the VPN is connected. */
+    fun isVpnApp(packageName: String): Boolean = false
 
     /** The state of health the battery itself reports, in percent; null when the phone gives none. */
     fun stateOfHealth(): Int? = null
@@ -45,7 +54,8 @@ class AndroidLiveReader(context: Context) : LiveReader {
 
     override fun services(fromMs: Long, toMs: Long): Map<String, ServiceState>? =
         usage.walk(fromMs, toMs)?.services?.mapNotNull { (pkg, spans) ->
-            val state = spans.openSinceMs?.let { ServiceState.Running(it) } ?: spans.lastEndMs?.let { ServiceState.Ended(it) }
+            val state = spans.openSinceMs?.let { ServiceState.Running(it, spans.totalMs) }
+                ?: spans.lastEndMs?.let { ServiceState.Ended(it, spans.totalMs) }
             state?.let { pkg to it }
         }?.toMap()
 
@@ -66,6 +76,14 @@ class AndroidLiveReader(context: Context) : LiveReader {
         val info = app.packageManager.getApplicationInfo(packageName, PackageManager.ApplicationInfoFlags.of(0))
         val system = info.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
         system && app.packageManager.getLaunchIntentForPackage(packageName) == null
+    } catch (_: PackageManager.NameNotFoundException) {
+        false
+    }
+
+    override fun isVpnApp(packageName: String): Boolean = try {
+        val flags = PackageManager.PackageInfoFlags.of(PackageManager.GET_SERVICES.toLong())
+        app.packageManager.getPackageInfo(packageName, flags).services.orEmpty()
+            .any { it.permission == Manifest.permission.BIND_VPN_SERVICE }
     } catch (_: PackageManager.NameNotFoundException) {
         false
     }

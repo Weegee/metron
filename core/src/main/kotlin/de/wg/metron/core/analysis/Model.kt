@@ -54,4 +54,10 @@ data class Report(
     val lockedFindingKinds: Set<FindingKind>,
     /** Where the shares come from; null without shares. */
     val powerSource: PowerSource? = null,
+    /** There is charge data, but too little time on battery for shares that mean something. */
+    val sharesPending: Boolean = false,
+    /** Android names no processor charge at all, in no app and no part. */
+    val noCpu: Boolean = false,
+    /** [noCpu], and there is a "Not attributed" which that charge is therefore part of. */
+    val cpuUnattributed: Boolean = false,
 )

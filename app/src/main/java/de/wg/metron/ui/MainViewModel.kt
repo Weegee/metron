@@ -146,10 +146,16 @@ class MainViewModel(
         val data = rows.filter { it.timeMs >= from }.map { load(it) }
         this.data = data
         this.latest = latest
-        val report = Analysis.report(data, Range.SINCE_CHARGE, latest.timeMs)
+        val health = health(rows, latest)
+        val whole = Analysis.report(data, Range.SINCE_CHARGE, latest.timeMs, health.capacityMah)
+        // A VPN has to keep running: that it does is no finding.
+        val packagesOf = whole.apps.associate { it.key to it.packages }
+        val report = whole.copy(findings = whole.findings.filterNot { f ->
+            f.kind == FindingKind.LONG_FOREGROUND_SERVICE && (packagesOf[f.subject] ?: listOf(f.subject)).any(live::isVpnApp)
+        })
         val timeline = TimelineBuilder.build(data, report.fromMs)
         val section = selection?.let { (a, b) ->
-            Analysis.report(data.filter { it.timeMs in a..b }, Range.LAST_10_DAYS, b)
+            Analysis.report(data.filter { it.timeMs in a..b }, Range.LAST_10_DAYS, b, health.capacityMah)
         }
         val shown = section ?: report
         val resolver = AppNames(app, repository.dao.knownApps())
@@ -186,7 +192,7 @@ class MainViewModel(
             system = shown.system,
             report = report,
             names = names,
-            health = health(rows, latest),
+            health = health,
         )
     }
 
@@ -195,7 +201,8 @@ class MainViewModel(
      * discharges, else the charge counter at the current level. Health compares it with the capacity when new
      * (entered, else named by the phone).
      * The first of these that can be told counts: learned against new; what the phone reports, unless it still claims
-     * 100 % after hundreds of cycles or the capacity when new was entered; runs against new; charge against new.
+     * 100 % after hundreds of cycles, lies clearly above what the runs measured, or the capacity when new was
+     * entered; runs against new; charge against new.
      */
     private suspend fun health(rows: List<SnapshotEntity>, latest: SnapshotEntity): HealthUi {
         val learned = latest.learnedCapacityMah ?: rows.lastOrNull { it.learnedCapacityMah != null }?.learnedCapacityMah
@@ -211,8 +218,10 @@ class MainViewModel(
         fun against(mah: Int?): Int? = if (mah == null || design == null) null else plausibleHealth((mah * 100.0 / design).roundToInt())
         val fromLearned = if (source == CapacitySource.LEARNED) against(capacity) else null
         // Who enters a value wants it used: then the phone's own percent, often a placeholder, steps back.
+        val fromRuns = if (source == CapacitySource.RUNS) against(capacity) else null
         val reported = if (fromLearned != null || entered != null && capacity != null) null else {
             live.stateOfHealth()?.takeUnless { it >= 100 && (latest.cycleCount ?: 0) > WORN_CYCLES }?.let(::plausibleHealth)
+                ?.takeUnless { fromRuns != null && it - fromRuns > MEASURED_MARGIN }
         }
         return HealthUi(
             cycleCount = latest.cycleCount,
@@ -242,8 +251,11 @@ class MainViewModel(
             service = s.services[key],
             restricted = live.backgroundRestricted(key) == true,
             powerSource = s.report?.powerSource,
-            timeline = s.sinceMs?.let { TimelineBuilder.forApp(data, it, key) },
+            timeline = s.sinceMs?.let { TimelineBuilder.forApp(data, it, key, s.health?.capacityMah) },
             wakelockCount = if (s.level == Level.DEEP && own.isNotEmpty()) own.sumOf { it.wakelockCount } else null,
+            sharesPending = s.report?.sharesPending == true,
+            noCpu = s.report?.noCpu == true,
+            cpuUnattributed = s.report?.cpuUnattributed == true,
         )
     }.flowOn(Dispatchers.Default)
 
@@ -256,6 +268,9 @@ class MainViewModel(
             kernelWakelocks = device?.kernelWakelockMs.orEmpty().entries.sortedByDescending { it.value }.take(10).map { it.key to it.value },
             wakeupReasons = device?.wakeupReasonCounts.orEmpty().entries.sortedByDescending { it.value }.take(10).map { it.key to it.value },
             powerSource = s.report?.powerSource,
+            sharesPending = s.report?.sharesPending == true,
+            noCpu = s.report?.noCpu == true,
+            cpuUnattributed = s.report?.cpuUnattributed == true,
         )
     }.flowOn(Dispatchers.Default)
 
@@ -278,6 +293,8 @@ class MainViewModel(
         /** After this many charge cycles no battery holds all of its first capacity. */
         private const val WORN_CYCLES = 300
         private const val MIN_HEALTH = 30
+        /** A measurement this many points below what the phone reports is believed over it. */
+        private const val MEASURED_MARGIN = 5
 
         /** Far past its limit. A running service never is: a VPN runs all day, and that alone costs little. */
         internal fun stronglyMarked(f: Finding): Boolean = f.kind != FindingKind.LONG_FOREGROUND_SERVICE && f.value >= 2 * f.threshold

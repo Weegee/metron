@@ -76,4 +76,33 @@ class UsageDumpParserTest {
         }
         assertEquals(UsageDumpParser.MAX_UIDS, UsageDumpParser.parse(many)!!.uidMah.size)
     }
+
+    /**
+     * "actual drain" counts discharge on battery only, so nothing compared with it may hold time on the charger:
+     * whatever Android writes outside the "on battery" sections changes no value.
+     */
+    @Test
+    fun onlyTheOnBatterySectionsCountAgainstTheActualDrain() {
+        fun dump(charger: Int) = """
+            Estimated power use (mAh):
+              Capacity: 4000, Computed drain: 40, actual drain: 40
+              Global
+                screen: $charger apps: $charger
+                cpu: $charger apps: $charger
+                (on battery, screen on)
+                  screen: 30 apps: 30
+                (not on battery, screen on)
+                  screen: $charger apps: $charger
+                  wifi: $charger apps: $charger
+              UID u0a100: $charger fg: $charger
+                screen=$charger cpu=$charger
+                (on battery, screen on) screen=30
+                (not on battery, screen on) screen=$charger cpu=$charger
+        """.trimIndent()
+        val parsed = UsageDumpParser.parse(dump(10))!!
+        assertEquals(parsed, UsageDumpParser.parse(dump(9_000)))
+        assertEquals(40.0, parsed.actualDrainMah!!, 0.0)
+        assertEquals(mapOf("screen" to 30.0, "cpu" to 0.0, "wifi" to 0.0), parsed.deviceMah)
+        assertEquals(mapOf(10_100 to mapOf("screen" to 30.0)), parsed.uidMah)
+    }
 }

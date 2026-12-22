@@ -104,7 +104,7 @@ object UiFixtures {
     )
 
     private fun report(level: Level, apps: List<AppReport>, sys: List<SystemReport>) = Report(
-        Range.SINCE_CHARGE, since, now, level, emptyList(), 3.8, 2.9, 1110 * MIN, 125 * MIN, 985 * MIN,
+        Range.SINCE_CHARGE, since, now, level, emptyList(), 3.8, 2.9, 1050 * MIN, 125 * MIN, 985 * MIN,
         apps, sys, emptyList(), emptySet(), PowerSource.USAGE.takeIf { level == Level.DEEP },
     )
 
@@ -142,7 +142,7 @@ object UiFixtures {
     val appUsage = AppDetailUi(
         key = "org.example.music", name = "Tidal", nowMs = now, level = Level.USAGE, app = usageApps[1],
         findings = listOf(FindingUi(FindingKind.BACKGROUND_DATA, "org.example.music", "Tidal", 283_000_000.0, since)),
-        timeline = timeline(false), wakelockCount = null, service = ServiceState.Ended(since + 613 * MIN), restricted = true,
+        timeline = timeline(false), wakelockCount = null, service = ServiceState.Ended(since + 613 * MIN, 100 * MIN), restricted = true,
     )
 
     val systemDeep = SystemDetailUi(
@@ -198,4 +198,27 @@ object UiFixtures {
     val charging = deep.copy(plugged = true, levelPercent = 64, findings = emptyList())
 
     val dumpError = deep.copy(checkinFailure = "TIMEOUT", findings = emptyList())
+
+    /** Just off the charger: deep values, but too little time on battery for shares. */
+    val deepEarly: StartUiState = run {
+        val apps = listOf(
+            app("org.example.browser", null, 3 * MIN, MIN), app("org.example.chat", null, MIN, 2 * MIN),
+            app("org.example.push", null, 0, MIN),
+        )
+        val parts = listOf(SystemReport(SystemPart.SCREEN, null, 12.0, 4 * MIN), SystemReport(SystemPart.CELL, null, 3.0, 2 * MIN))
+        deep.copy(
+            findings = emptyList(), timeline = null, apps = rows(apps), system = parts,
+            report = report(Level.DEEP, apps, parts).copy(unpluggedMs = 9 * MIN, powerSource = null, sharesPending = true),
+        )
+    }
+
+    val deepEarlySystem = deepEarly.copy(tab = ListTab.SYSTEM)
+
+    /** A phone whose battery statistics name no processor charge anywhere. */
+    val deepNoCpu = deep.copy(findings = emptyList(), report = deep.report!!.copy(noCpu = true, cpuUnattributed = true))
+
+    val appEarly = appDeep.copy(
+        findings = emptyList(), sharesPending = true, app = appDeep.app!!.copy(sharePercent = null),
+        timeline = appDeep.timeline!!.copy(points = timeline(true).points, share = false, yMax = 100),
+    )
 }

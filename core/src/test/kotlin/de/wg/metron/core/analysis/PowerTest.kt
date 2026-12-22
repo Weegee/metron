@@ -90,7 +90,7 @@ class PowerTest {
         val earlier = snapshot(usage, now.timeMs - 2 * Fixtures.HOUR)
         val older = earlier.copy(device = earlier.device!!.copy(powerSource = null), timeMs = earlier.timeMs - Fixtures.HOUR)
         val grown = now.copy(
-            device = now.device!!.copy(drainMah = 300.0),
+            device = now.device!!.copy(drainMah = 300.0, unpluggedMs = now.device!!.unpluggedMs + 2 * Fixtures.HOUR),
             uids = now.uids.map { if (it.uid == 10100) it.copy(powerMah = it.powerMah + 50, components = it.components + ("cpu" to 60.0)) else it },
         )
         val r = report(older, earlier, grown, range = Range.LAST_24H)

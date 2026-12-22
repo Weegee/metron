@@ -43,6 +43,10 @@ interface ExportText {
     fun column(column: Column): String
     /** "n/a (needs adb or Shizuku)". */
     fun notAvailable(): String
+    /** One sentence: too little time on battery for shares. */
+    fun sharesPending(): String
+    /** "n/a yet", in the share column of such a report. */
+    fun notYet(): String
     fun systemHeading(): String
     fun systemPart(part: SystemPart): String
     fun batteryHeading(): String

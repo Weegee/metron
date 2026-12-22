@@ -22,6 +22,7 @@ class AppDetailRenderTest(private val look: Look) {
 
     @Test fun appDeep() = compose.render("app-deep", look) { AppDetailScreen(UiFixtures.appDeep, {}, {}, {}) }
     @Test fun appUsage() = compose.render("app-usage", look) { AppDetailScreen(UiFixtures.appUsage, {}, {}, {}) }
+    @Test fun appEarly() = compose.render("app-deep-early", look) { AppDetailScreen(UiFixtures.appEarly, {}, {}, {}) }
 
     companion object {
         @JvmStatic

@@ -39,6 +39,7 @@
     <string name="export_column_part">Teil</string>
     <string name="export_column_active">Aktiv</string>
     <string name="export_not_available">k. A. (braucht adb oder Shizuku)</string>
+    <string name="export_not_yet">noch n/a</string>
     <string name="export_system_heading">System</string>
     <string name="export_part_screen">Bildschirm</string>
     <string name="export_part_cell">Mobilfunk</string>
@@ -82,10 +83,11 @@
     <string name="format_yesterday">gestern %1$s</string>
     <string name="action_export">Exportieren</string>
     <string name="action_back">Zurück</string>
-    <string name="start_since">seit %1$s</string>
+    <string name="period_on_battery">Seit %1$s, davon %2$s am Akku</string>
     <string name="start_drain">%1$s pro Stunde</string>
     <string name="start_drain_screen_off">Bildschirm aus %1$s pro Stunde</string>
-    <string name="start_charging">Lädt gerade. Der Verbrauch zählt ab dem Abstecken.</string>
+    <string name="start_charging">Am Ladegerät.</string>
+    <string name="start_charging_not_counted">Diese Zeit zählt nicht mit.</string>
     <string name="start_empty_title">Metron sammelt die ersten Werte.</string>
     <string name="start_empty_text">Der Verlauf füllt sich in den nächsten Stunden.</string>
     <string name="start_dump_failed">Tiefe Werte gerade nicht lesbar (%1$s). Tippe, um den Zugang zu prüfen.</string>
@@ -215,6 +217,10 @@
     <string name="row_estimate_only">nur Schätzung von Android, keine Aktivität gemessen</string>
     <string name="list_caption_share">Wert rechts: Anteil am Verbrauch</string>
     <string name="list_caption_screen">Wert rechts: Zeit auf dem Bildschirm. Der Anteil braucht tiefe Werte.</string>
+    <string name="list_caption_time">Wert rechts: Zeit auf dem Bildschirm</string>
+    <string name="shares_pending">Für Anteile noch zu wenig Akkubetrieb</string>
+    <string name="no_cpu">Android nennt auf diesem Gerät keine Rechenleistung.</string>
+    <string name="no_cpu_unattributed">Sie steckt in „Nicht zugeordnet“.</string>
     <string name="access_adb_needs">Dafür brauchst du: USB-Debugging in den Entwickleroptionen, das Handy per USB am Computer, adb auf dem Computer.</string>
     <string name="export_sheet_period">Zeitraum: seit %1$s</string>
     <plurals name="findings_more">
@@ -282,7 +288,8 @@
     <string name="health_reduced">%1$s, eingeschränkt</string>
     <string name="health_unknown">Unbekannt</string>
     <string name="info_period_title">Welcher Zeitraum ist das?</string>
-    <string name="info_period_meaning_deep">Android zählt von einer großen Ladung zur nächsten. Neu begonnen wird erst, wenn du auf etwa 90\u00a0% oder mehr geladen hast, nicht bei jedem Abstecken. Zeit am Ladegerät dazwischen zählt nicht.</string>
+    <string name="info_period_meaning_deep">Android zählt über mehrere Ladungen hinweg. Neu begonnen wird meist, wenn du nach einer großen Ladung absteckst: ab etwa 80 bis 90\u00a0%, je nach Android-Version, oder nach dem Laden von unter 20\u00a0% auf mindestens 80\u00a0%. Außerdem nach etwa zwei vollen Akkus Verbrauch oder nach etwa zwei Tagen am Ladegerät.</string>
+    <string name="info_period_charger">Zeit am Ladegerät zählt nicht mit.</string>
     <string name="info_period_meaning">Seit du das Handy zuletzt für Metron sichtbar vom Ladegerät genommen hast. Ohne Zugriff auf Androids eigene Akkustatistik zählt Metron von dort.</string>
     <string name="info_apps_system">Apps sind alles mit Symbol in deiner App-Übersicht oder von dir Installierte. System sind Bildschirm, Funk, Ruhezustand und die Teile von Android, die ohne Symbol laufen. Zusammen sind es 100\u00a0%.</string>
     <string name="info_health_title">Akkuzustand</string>

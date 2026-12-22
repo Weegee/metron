@@ -8,6 +8,7 @@ import de.wg.metron.core.analysis.SYSTEM_PACKAGE
 import de.wg.metron.core.analysis.SnapshotData
 import de.wg.metron.core.analysis.UidTotals
 import de.wg.metron.core.analysis.isSystemUid
+import de.wg.metron.core.analysis.sameWindowAs
 import kotlin.math.roundToInt
 
 /**
@@ -36,9 +37,7 @@ object TimelineBuilder {
             }
             val da = a.device
             val db = b.device
-            if (a.level == Level.DEEP && b.level == Level.DEEP && da != null && db != null &&
-                da.windowStartClockMs == db.windowStartClockMs
-            ) {
+            if (a.level == Level.DEEP && b.level == Level.DEEP && da != null && db != null && da.sameWindowAs(db)) {
                 deep = true
                 add(screen, db.screenOnMs - da.screenOnMs)
                 add(cell, db.mobileRadioActiveMs - da.mobileRadioActiveMs)
@@ -68,7 +67,7 @@ object TimelineBuilder {
      * Timeline of one app: with deep values its share of the drain over time and lanes for CPU, wakelocks,
      * network and alarms; below that the battery level with the time the app was on screen.
      */
-    fun forApp(snapshots: List<SnapshotData>, fromMs: Long, key: String): TimelineUi? {
+    fun forApp(snapshots: List<SnapshotData>, fromMs: Long, key: String, capacityMah: Int? = null): TimelineUi? {
         val points = snapshots.filter { it.timeMs >= fromMs }.sortedBy { it.timeMs }
         if (points.isEmpty()) return null
         fun mine(u: UidTotals) = if (key == SYSTEM_PACKAGE) isSystemUid(u.uid) else Analysis.keyOf(u) == key || "uid:${u.uid}" == key
@@ -85,9 +84,12 @@ object TimelineBuilder {
         val deepPoints = points.filter { it.level == Level.DEEP && it.device != null }
         // Only snapshots whose charge has the same source as the latest one: others are not comparable.
         val source = deepPoints.last().device?.powerSource
-        val shares = deepPoints.filter { source != null && it.device?.powerSource == source }.map { p ->
-            val total = Analysis.baseMah(p.uids, p.device!!)
+        // Points with too little behind them have no share: the curve starts where one means something.
+        val shares = deepPoints.filter { source != null && it.device?.powerSource == source }.mapNotNull { p ->
+            val device = p.device!!
+            val total = Analysis.baseMah(p.uids, device)
             val own = p.uids.filter(::mine).sumOf { it.powerMah }
+            if (!Analysis.enoughForShares(device, total, capacityMah)) return@mapNotNull null
             LevelPoint(p.timeMs, if (total > 0) (own * 100 / total).roundToInt() else 0, p.plugged, p.screenOn)
         }
         val lanes = mapOf(LaneKind.CPU to ArrayList<LaneSegment>(), LaneKind.WAKELOCK to ArrayList(),
@@ -96,7 +98,7 @@ object TimelineBuilder {
             val a = deepPoints[i - 1]
             val b = deepPoints[i]
             val step = (b.timeMs - a.timeMs).toFloat()
-            if (step <= 0f || a.device?.windowStartClockMs != b.device?.windowStartClockMs) continue
+            if (step <= 0f || !a.device!!.sameWindowAs(b.device!!)) continue
             fun delta(f: (UidTotals) -> Long) = (b.uids.filter(::mine).sumOf(f) - a.uids.filter(::mine).sumOf(f)).coerceAtLeast(0)
             fun add(kind: LaneKind, share: Float) {
                 if (share > 0f) lanes.getValue(kind) += LaneSegment(a.timeMs, b.timeMs, share.coerceIn(0f, 1f))
@@ -108,11 +110,14 @@ object TimelineBuilder {
             val alarms = delta { it.wakeupAlarms }
             add(LaneKind.ALARMS, if (alarms > 0) (0.25f + alarms / 8f) else 0f)
         }
-        val yMax = ((shares.maxOfOrNull { it.levelPercent } ?: 0) / 10 + 1) * 10
+        val appLanes = lanes.map { (k, v) -> Lane(k, v) }
+        val steps = deepPoints.map { it.timeMs }
+        // A curve needs two points: before that the battery level stands above the lanes.
+        if (shares.size < 2) return build(deepPoints, fromMs)?.copy(lanes = appLanes, stepsMs = steps)
+        val yMax = (shares.maxOf { it.levelPercent } / 10 + 1) * 10
         return TimelineUi(
             startMs = minOf(fromMs, deepPoints.first().timeMs), endMs = deepPoints.last().timeMs, points = shares,
-            lanes = lanes.map { (k, v) -> Lane(k, v) }, stepsMs = deepPoints.map { it.timeMs }, yMax = yMax.coerceAtMost(100),
-            share = true,
+            lanes = appLanes, stepsMs = steps, yMax = yMax.coerceAtMost(100), share = true,
         )
     }
 

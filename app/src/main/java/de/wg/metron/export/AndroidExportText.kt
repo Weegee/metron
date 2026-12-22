@@ -62,6 +62,8 @@ class AndroidExportText(private val context: Context) : ExportText {
         Column.ACTIVE -> R.string.export_column_active
     })
     override fun notAvailable() = s(R.string.export_not_available)
+    override fun sharesPending() = s(R.string.shares_pending)
+    override fun notYet() = s(R.string.export_not_yet)
     override fun systemHeading() = s(R.string.export_system_heading)
     override fun systemPart(part: SystemPart) = s(when (part) {
         SystemPart.SCREEN -> R.string.export_part_screen

@@ -64,7 +64,9 @@ fun SystemDetailScreen(detail: SystemDetailUi, onBack: () -> Unit, onOpenAccess:
                     return@Column
                 }
                 val own = detail.parts.firstOrNull { it.part == detail.part }
-                val share = if (detail.part == SystemPart.UNATTRIBUTED) Explanations.unattributed() else Explanations.share(detail.powerSource)
+                val share = if (detail.part == SystemPart.UNATTRIBUTED) Explanations.unattributed(detail.noCpu)
+                else Explanations.share(detail.powerSource, noCpu = detail.noCpu, cpuUnattributed = detail.cpuUnattributed)
+                if (detail.sharesPending) Text(stringResource(R.string.shares_pending), style = MaterialTheme.typography.bodyLarge)
                 val chart = LocalChartColors.current
                 val context = LocalContext.current
                 val explain = FactExplanations(context, detail.level)
@@ -81,7 +83,8 @@ fun SystemDetailScreen(detail: SystemDetailUi, onBack: () -> Unit, onOpenAccess:
                         }
                     }
                 })
-                val components = format.components(own?.components.orEmpty(), LocalChartColors.current)
+                // The parts of a part are shares too.
+                val components = format.components(own?.takeIf { it.sharePercent != null }?.components.orEmpty(), LocalChartColors.current)
                 if (components.isNotEmpty()) {
                     SectionTitle(stringResource(R.string.system_components))
                     Facts(components)

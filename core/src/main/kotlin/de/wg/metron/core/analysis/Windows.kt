@@ -80,7 +80,7 @@ internal object Windows {
             val da = a.device!!
             val db = b.device!!
             val step: Pair<DeviceTotals, List<UidTotals>> = when {
-                da.windowStartClockMs != db.windowStartClockMs ->
+                !da.sameWindowAs(db) ->
                     if (db.windowStartClockMs >= a.timeMs) db to b.uids else continue
                 else -> {
                     val d = minus(db, da) ?: continue
@@ -197,7 +197,7 @@ internal object Windows {
             val b = points[i]
             val da = a.device ?: continue
             val db = b.device ?: continue
-            if (a.plugged || b.plugged || da.windowStartClockMs != db.windowStartClockMs) continue
+            if (a.plugged || b.plugged || !da.sameWindowAs(db)) continue
             val step = b.timeMs - a.timeMs
             val off = db.screenOffMs - da.screenOffMs
             if (step <= 0 || off < step * SCREEN_OFF_STEP_SHARE) continue

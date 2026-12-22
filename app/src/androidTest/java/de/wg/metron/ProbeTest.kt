@@ -18,6 +18,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import de.wg.metron.core.checkin.CheckinParser
 import de.wg.metron.core.usage.UsageDumpParser
 import de.wg.metron.data.AndroidLiveReader
+import de.wg.metron.data.UsageReader
 import java.util.concurrent.TimeUnit
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -130,6 +131,24 @@ class ProbeTest {
         val manager = context.getSystemService(UsageStatsManager::class.java)
         val stats = manager.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, now - DAY_MS, now).orEmpty()
         report(if (stats.isNotEmpty()) "PASS" else "FAIL", "usage", "apps=${stats.size}")
+    }
+
+    /**
+     * The walk over the usage events with a week of foreground services, as every refresh does it: the first
+     * read of a process, then the next one, which keeps what it read before.
+     */
+    @Test
+    fun lookback() {
+        val reader = UsageReader(context)
+        val now = System.currentTimeMillis()
+        fun timed(): Pair<Int?, Long> {
+            val start = System.nanoTime()
+            val running = reader.walk(now - DAY_MS, now)?.services?.values?.count { it.openSinceMs != null }
+            return running to (System.nanoTime() - start) / 1_000_000
+        }
+        val (running, first) = timed()
+        val (_, again) = timed()
+        report(if (running != null) "PASS" else "SKIP", "lookback", "running_services=$running first_ms=$first again_ms=$again")
     }
 
     @Test

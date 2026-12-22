@@ -149,7 +149,7 @@ class MainViewModelTest {
         usage = listOf(AppUsage("org.example.music", 0, 3 * 60 * 60_000L))
         runBlocking { repository.takeSnapshot() }
         now += 2 * 60 * 60_000L
-        var state: ServiceState = ServiceState.Running(now - 60_000)
+        var state: ServiceState = ServiceState.Running(now - 60_000, 60_000)
         val reader = object : LiveReader {
             override fun services(fromMs: Long, toMs: Long) = mapOf("org.example.music" to state)
             override fun backgroundRestricted(packageName: String): Boolean? = null
@@ -163,7 +163,7 @@ class MainViewModelTest {
         vm.refresh(0L)
         settle { shown.services.isNotEmpty() && shown.findings.isNotEmpty() }
         assertEquals(listOf(FindingKind.LONG_FOREGROUND_SERVICE), shown.findings.map { it.kind })
-        state = ServiceState.Ended(now)
+        state = ServiceState.Ended(now, 60_000)
         vm.refresh(0L)
         settle { shown.services.values.any { it is ServiceState.Ended } }
         assertEquals(emptyList<FindingKind>(), shown.findings.map { it.kind })
@@ -281,6 +281,49 @@ class MainViewModelTest {
         assertEquals(4000, shown.health!!.capacityMah)
         assertEquals(CapacitySource.RUNS, shown.health!!.capacitySource)
         assertEquals(2, shown.health!!.runs)
+        job.cancel()
+
+        // The runs say 80 % of 5022 mAh. A phone that reports clearly more is not believed, one that is close is.
+        var reported = 90
+        val reader = object : LiveReader {
+            override fun services(fromMs: Long, toMs: Long) = emptyMap<String, ServiceState>()
+            override fun backgroundRestricted(packageName: String): Boolean? = null
+            override fun stateOfHealth() = reported
+            override fun designCapacityMah() = 5022
+        }
+        for ((percent, expected) in listOf(90 to 80, 84 to 84)) {
+            reported = percent
+            val measured = MainViewModel(context as android.app.Application, SavedStateHandle(), repository, detector, reader) { now }
+            var state = StartUiState()
+            val collect = kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) { measured.state.collect { state = it } }
+            settle { state.health != null }
+            assertEquals(expected, state.health!!.healthPercent)
+            assertEquals(expected == percent, state.health!!.reportedByBattery)
+            collect.cancel()
+        }
+    }
+
+    @Test
+    fun aVpnThatRunsAllDayIsNoFinding() {
+        access = UiFixtures.accessUsage
+        usage = listOf(AppUsage("org.example.vpn", 0, 3 * 60 * 60_000L), AppUsage("org.example.music", 0, 3 * 60 * 60_000L))
+        runBlocking { repository.takeSnapshot() }
+        now += 2 * 60 * 60_000L
+        val reader = object : LiveReader {
+            override fun services(fromMs: Long, toMs: Long) = emptyMap<String, ServiceState>()
+            override fun backgroundRestricted(packageName: String): Boolean? = null
+            override fun isVpnApp(packageName: String) = packageName == "org.example.vpn"
+        }
+        val detector = object : AccessDetector(context) {
+            override fun current() = access
+        }
+        val vm = MainViewModel(context as android.app.Application, SavedStateHandle(), repository, detector, reader) { now }
+        var shown = StartUiState()
+        val job = kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) { vm.state.collect { shown = it } }
+        vm.refresh(0L)
+        settle { shown.findings.isNotEmpty() }
+        assertEquals(listOf("org.example.music"), shown.findings.map { it.key })
+        assertEquals(listOf("org.example.music"), shown.report!!.findings.map { it.subject })
         job.cancel()
     }
 }

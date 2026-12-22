@@ -39,6 +39,7 @@
     <string name="export_column_part">Part</string>
     <string name="export_column_active">Active</string>
     <string name="export_not_available">n/a (needs adb or Shizuku)</string>
+    <string name="export_not_yet">n/a yet</string>
     <string name="export_system_heading">System</string>
     <string name="export_part_screen">Screen</string>
     <string name="export_part_cell">Mobile network</string>
@@ -82,10 +83,11 @@
     <string name="format_yesterday">yesterday %1$s</string>
     <string name="action_export">Export</string>
     <string name="action_back">Back</string>
-    <string name="start_since">since %1$s</string>
+    <string name="period_on_battery">Since %1$s, %2$s of it on battery</string>
     <string name="start_drain">%1$s per hour</string>
     <string name="start_drain_screen_off">Screen off %1$s per hour</string>
-    <string name="start_charging">Charging. Usage counts from when you unplug.</string>
+    <string name="start_charging">On the charger.</string>
+    <string name="start_charging_not_counted">This time does not count.</string>
     <string name="start_empty_title">Metron is collecting the first values.</string>
     <string name="start_empty_text">The history fills up over the next few hours.</string>
     <string name="start_dump_failed">Deep values could not be read just now (%1$s). Tap to check the access.</string>
@@ -215,6 +217,10 @@
     <string name="row_estimate_only">only Android\'s estimate, no activity measured</string>
     <string name="list_caption_share">Value on the right: share of the battery use</string>
     <string name="list_caption_screen">Value on the right: time on screen. The share needs deep values.</string>
+    <string name="list_caption_time">Value on the right: time on screen</string>
+    <string name="shares_pending">Not enough time on battery for shares yet</string>
+    <string name="no_cpu">Android names no computing power on this phone.</string>
+    <string name="no_cpu_unattributed">It is part of “Not attributed”.</string>
     <string name="access_adb_needs">You need: USB debugging on in the developer options, the phone connected by USB, adb on the computer.</string>
     <string name="export_sheet_period">Period: since %1$s</string>
     <plurals name="findings_more">
@@ -282,7 +288,8 @@
     <string name="health_reduced">%1$s, reduced</string>
     <string name="health_unknown">Unknown</string>
     <string name="info_period_title">Which period is this?</string>
-    <string name="info_period_meaning_deep">Android counts from one large charge to the next. It starts again only after charging to about 90\u00a0% or more, not every time you unplug. Time on the charger in between does not count.</string>
+    <string name="info_period_meaning_deep">Android counts over several charges. It usually starts again when you unplug after a large charge: at about 80 to 90\u00a0% or more, depending on the Android version, or from under 20\u00a0% to at least 80\u00a0%. It also starts again after about two full batteries of use, or after about two days on the charger.</string>
+    <string name="info_period_charger">Time on the charger does not count.</string>
     <string name="info_period_meaning">From the last time Metron saw you unplug the phone. Without access to Android’s own battery statistics, Metron counts from there.</string>
     <string name="info_apps_system">Apps are what has an icon in your app list or what you installed. System is the screen, the radios, standby and the parts of Android that run without an icon. Together they are 100\u00a0%.</string>
     <string name="info_health_title">Battery health</string>

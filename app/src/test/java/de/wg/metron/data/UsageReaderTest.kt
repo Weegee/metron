@@ -1,18 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.data
 
+import android.Manifest
 import android.app.AppOpsManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
+import android.content.pm.PackageInfo
+import android.content.pm.ServiceInfo
 import android.os.Process
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowUsageStatsManager
 
 @RunWith(RobolectricTestRunner::class)
@@ -137,8 +143,8 @@ class UsageReaderTest {
         manager.addEvent(service(UsageEvents.Event.FOREGROUND_SERVICE_START, "org.example.running", 2_000))
         manager.addEvent(service(UsageEvents.Event.FOREGROUND_SERVICE_STOP, "org.example.ended", 3_000))
         val states = AndroidLiveReader(context).services(0, 10_000)!!
-        assertEquals(ServiceState.Ended(3_000), states["org.example.ended"])
-        assertEquals(ServiceState.Running(2_000), states["org.example.running"])
+        assertEquals(ServiceState.Ended(3_000, 2_000), states["org.example.ended"])
+        assertEquals(ServiceState.Running(2_000, 8_000), states["org.example.running"])
         assertNull(states["org.example.other"])
     }
 
@@ -148,6 +154,81 @@ class UsageReaderTest {
         val manager = shadowOf(context.getSystemService(UsageStatsManager::class.java))
         manager.addEvent(service(UsageEvents.Event.FOREGROUND_SERVICE_START, "org.example.music", 1_000))
         manager.addEvent(event(UsageEvents.Event.DEVICE_SHUTDOWN, "android", "", 5_000))
-        assertEquals(ServiceState.Ended(5_000), AndroidLiveReader(context).services(0, 10_000)!!["org.example.music"])
+        assertEquals(ServiceState.Ended(5_000, 4_000), AndroidLiveReader(context).services(0, 10_000)!!["org.example.music"])
+    }
+
+    private val day = 24L * 60 * 60 * 1000
+
+    /** A VPN that has run for days must not vanish: services are looked for a week back, the screen for a day. */
+    @Test
+    fun aServiceStartedDaysBeforeTheRangeStillRuns() {
+        allowUsageAccess()
+        val manager = shadowOf(context.getSystemService(UsageStatsManager::class.java))
+        manager.addEvent(service(UsageEvents.Event.FOREGROUND_SERVICE_START, "org.example.vpn", 10 * day))
+        manager.addEvent(resumed("org.example.video", 10 * day))
+        val from = 13 * day
+        val reader = UsageReader(context)
+        val walk = reader.walk(from, from + 60_000)!!
+        assertEquals(Spans(60_000, 10 * day, null), walk.services["org.example.vpn"])
+        assertNull(walk.onScreen["org.example.video"])
+        // The second read remembers the start, and still sees what came since.
+        manager.addEvent(service(UsageEvents.Event.FOREGROUND_SERVICE_STOP, "org.example.vpn", from + 90_000))
+        assertEquals(Spans(90_000, null, from + 90_000), reader.walk(from, from + 120_000)!!.services["org.example.vpn"])
+        // More than a week before the range nothing is looked for.
+        assertNull(UsageReader(context).walk(18 * day, 18 * day + 60_000)!!.services["org.example.other"])
+    }
+
+    @Test
+    fun aRestartBeforeTheDayOfTheRangeEndsAnOldService() {
+        allowUsageAccess()
+        val manager = shadowOf(context.getSystemService(UsageStatsManager::class.java))
+        manager.addEvent(service(UsageEvents.Event.FOREGROUND_SERVICE_START, "org.example.vpn", 10 * day))
+        manager.addEvent(event(UsageEvents.Event.DEVICE_SHUTDOWN, "android", "", 11 * day))
+        assertEquals(0L, UsageReader(context).walk(13 * day, 13 * day + 60_000)!!.services.getValue("org.example.vpn").totalMs)
+        assertNull(UsageReader(context).walk(13 * day, 13 * day + 60_000)!!.services.getValue("org.example.vpn").openSinceMs)
+    }
+
+    /** Android 14 has no event filter: the same events come out of the whole stream. */
+    @Test
+    @Config(sdk = [34])
+    fun anOldServiceIsAlsoFoundOnAndroid14() {
+        allowUsageAccess()
+        val manager = shadowOf(context.getSystemService(UsageStatsManager::class.java))
+        manager.addEvent(service(UsageEvents.Event.FOREGROUND_SERVICE_START, "org.example.vpn", 10 * day))
+        assertEquals(Spans(60_000, 10 * day, null), UsageReader(context).walk(13 * day, 13 * day + 60_000)!!.services["org.example.vpn"])
+    }
+
+    @Test
+    fun afterTheClockWasSetTheOldEventsAreReadAgain() {
+        allowUsageAccess()
+        val manager = shadowOf(context.getSystemService(UsageStatsManager::class.java))
+        var boot = 1_000_000L
+        val reader = UsageReader(context) { boot }
+        val from = 13 * day
+        assertNull(reader.walk(from, from + 60_000)!!.services["org.example.vpn"])
+        // As if Android had moved its history: an event now lies where nothing was before.
+        manager.addEvent(service(UsageEvents.Event.FOREGROUND_SERVICE_START, "org.example.vpn", 10 * day))
+        assertNull(reader.walk(from, from + 60_000)!!.services["org.example.vpn"])
+        boot += 3_600_000
+        assertEquals(10 * day, reader.walk(from, from + 60_000)!!.services.getValue("org.example.vpn").openSinceMs)
+    }
+
+    @Test
+    fun anAppWithAVpnServiceIsKnown() {
+        val packages = shadowOf(context.packageManager)
+        for ((name, permission) in listOf("org.example.vpn" to Manifest.permission.BIND_VPN_SERVICE, "org.example.music" to null)) {
+            packages.installPackage(PackageInfo().apply {
+                packageName = name
+                services = arrayOf(ServiceInfo().also {
+                    it.packageName = name
+                    it.name = "$name.Service"
+                    it.permission = permission
+                })
+            })
+        }
+        val reader = AndroidLiveReader(context)
+        assertTrue(reader.isVpnApp("org.example.vpn"))
+        assertFalse(reader.isVpnApp("org.example.music"))
+        assertFalse(reader.isVpnApp("org.example.gone"))
     }
 }

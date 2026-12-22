@@ -45,6 +45,8 @@ object EnglishExportText : ExportText {
         Column.ACTIVE -> "Active"
     }
     override fun notAvailable() = "n/a (needs adb or Shizuku)"
+    override fun sharesPending() = "Not enough time on battery for shares yet"
+    override fun notYet() = "n/a yet"
     override fun systemHeading() = "System"
     override fun systemPart(part: SystemPart) = part.name.lowercase()
     override fun batteryHeading() = "Battery"

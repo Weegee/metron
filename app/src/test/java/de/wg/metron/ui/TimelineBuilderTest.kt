@@ -23,11 +23,27 @@ class TimelineBuilderTest {
 
     @Test
     fun theShareOfAnAppIsOfEverythingTheBatteryGaveOut() {
+        val hour = 3_600_000L
         val timeline = TimelineBuilder.forApp(
-            listOf(snapshot(1_000, null, 500.0), snapshot(2_000, PowerSource.USAGE, 20.0), snapshot(3_000, PowerSource.USAGE, 50.0)),
+            listOf(
+                snapshot(hour, null, 500.0), snapshot(2 * hour, PowerSource.USAGE, 20.0),
+                snapshot(3 * hour, PowerSource.USAGE, 50.0),
+            ),
             0, "org.example.sync",
         )!!
         // The snapshot without a source (stored by 0.1.1) has no share; screen and unnamed use count into the base.
         assertEquals(listOf(10, 25), timeline.points.map { it.levelPercent })
+    }
+
+    @Test
+    fun withTooLittleBehindItAPointHasNoShare() {
+        val minute = 60_000L
+        val early = TimelineBuilder.forApp(
+            listOf(snapshot(5 * minute, PowerSource.USAGE, 20.0), snapshot(20 * minute, PowerSource.USAGE, 30.0)),
+            0, "org.example.sync",
+        )!!
+        // One point with a share is no curve: the battery level stands above the lanes then.
+        assertEquals(false, early.share)
+        assertEquals(listOf(80, 80), early.points.map { it.levelPercent })
     }
 }

@@ -28,6 +28,7 @@ object MarkdownReport {
         out.append("# ").append(text.title()).append("\n\n")
         out.append(summary(report, text, f, zone)).append("\n\n")
         report.powerSource?.let { out.append(text.powerNote(it)).append("\n\n") }
+        if (report.sharesPending) out.append(text.sharesPending()).append("\n\n")
 
         out.append("## ").append(text.findingsHeading()).append("\n\n")
         if (report.findings.isEmpty()) out.append(text.noFindings()).append('\n')
@@ -39,13 +40,13 @@ object MarkdownReport {
         } else {
             val columns = listOf(Column.APP, Column.SHARE, Column.ON_SCREEN, Column.BACKGROUND, Column.CPU,
                 Column.WAKELOCKS, Column.WAKEUPS, Column.MOBILE_DATA)
-            table(out, columns.map(text::column), report.apps.map { appRow(it, text, f) })
+            table(out, columns.map(text::column), report.apps.map { appRow(it, noShare(report, text), text, f) })
         }
 
         if (report.system.isNotEmpty()) {
             out.append("\n## ").append(text.systemHeading()).append("\n\n")
             table(out, listOf(Column.PART, Column.SHARE, Column.ACTIVE).map(text::column), report.system.map { s ->
-                listOf(text.systemPart(s.part), s.sharePercent?.let(f::share) ?: text.notAvailable(),
+                listOf(text.systemPart(s.part), s.sharePercent?.let(f::share) ?: noShare(report, text),
                     s.activeMs?.let(f::duration) ?: "")
             })
         }
@@ -93,11 +94,13 @@ object MarkdownReport {
         return text.findingLine(subject, text.findingKind(finding.kind), value, limit, SOURCES[finding.kind] ?: text.sourceDerived())
     }
 
-    private fun appRow(app: AppReport, text: ExportText, f: Formats): List<String> {
+    private fun noShare(report: Report, text: ExportText) = if (report.sharesPending) text.notYet() else text.notAvailable()
+
+    private fun appRow(app: AppReport, noShare: String, text: ExportText, f: Formats): List<String> {
         val na = text.notAvailable()
         return listOf(
             app.key,
-            app.sharePercent?.let(f::share) ?: na,
+            app.sharePercent?.let(f::share) ?: noShare,
             f.duration(app.onScreenMs),
             app.backgroundMs?.let(f::duration) ?: na,
             app.cpuMs?.let(f::duration) ?: na,

@@ -209,11 +209,11 @@ private fun StartContent(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         if (state.selection != null) stringResource(R.string.list_in_section)
-                        else stringResource(R.string.list_since, format.dateTime(state.sinceMs ?: state.nowMs)),
+                        else periodText(state.sinceMs ?: state.nowMs, state.report?.unpluggedMs, format),
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.weight(1f).semantics { heading() },
                     )
-                    InfoButton(Explanations.period(state.level))
+                    InfoButton(Explanations.period(state.level, state.report?.powerSource))
                 }
                 val sums = listSums(state)
                 // Both segments as high as the higher one, when a large font wraps one of them.
@@ -234,14 +234,21 @@ private fun StartContent(
                 // What the value on the right of each row means: share with deep values, else time on screen.
                 if (state.level != Level.BASIC && !(state.tab == ListTab.SYSTEM && state.level != Level.DEEP)) {
                     val source = state.report?.powerSource
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            stringResource(if (source != null) R.string.list_caption_share else R.string.list_caption_screen),
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (source != null) InfoButton(Explanations.share(source, list = true))
+                    val pending = state.report?.sharesPending == true
+                    val noCpu = state.report?.noCpu == true
+                    val cpuUnattributed = state.report?.cpuUnattributed == true
+                    if (pending) Note(stringResource(R.string.shares_pending))
+                    // Without shares the rows of the system name their time themselves.
+                    if (!(pending && state.tab == ListTab.SYSTEM)) Row(verticalAlignment = Alignment.CenterVertically) {
+                        val caption = when {
+                            pending -> R.string.list_caption_time
+                            source != null -> R.string.list_caption_share
+                            else -> R.string.list_caption_screen
+                        }
+                        Note(stringResource(caption), Modifier.weight(1f))
+                        if (source != null) InfoButton(Explanations.share(source, list = true, noCpu = noCpu, cpuUnattributed = cpuUnattributed))
                     }
+                    if (noCpu) Note(Explanations.noCpuText(cpuUnattributed))
                 }
             }
         }
@@ -296,6 +303,12 @@ private fun StartContent(
 
 private const val LISTED_ROWS = 30
 
+/** A quiet line that says what the values mean. */
+@Composable
+fun Note(text: String, modifier: Modifier = Modifier) {
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
+}
+
 /** Whole percent of the battery use for Apps and System, together 100; null without shares. */
 private fun listSums(state: StartUiState): Pair<Int, Int>? {
     val (services, apps) = state.apps.partition { it.androidService }
@@ -335,19 +348,30 @@ private fun Hero(state: StartUiState, format: Format, modifier: Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(format.wholePercent(state.levelPercent ?: 0), style = MaterialTheme.typography.displayMedium)
         if (state.plugged) {
-            Text(stringResource(R.string.start_charging), style = MaterialTheme.typography.bodyLarge)
+            val left = Explanations.chargerLeftOut(state.level, state.report?.powerSource)
+            Text(
+                stringResource(R.string.start_charging) +
+                    (if (left) " " + stringResource(R.string.start_charging_not_counted) else ""),
+                style = MaterialTheme.typography.bodyLarge,
+            )
             return@Column
         }
-        val since = state.sinceMs?.let { stringResource(R.string.start_since, format.dateTime(it)) }
-        val drain = state.drainPerHour?.let { stringResource(R.string.start_drain, format.percent(it)) }
-        val first = listOfNotNull(since, drain).joinToString(", ")
-        if (first.isNotEmpty()) Text(first, style = MaterialTheme.typography.bodyLarge)
+        state.sinceMs?.let { Text(periodText(it, state.report?.unpluggedMs, format), style = MaterialTheme.typography.bodyLarge) }
+        state.drainPerHour?.let {
+            Text(stringResource(R.string.start_drain, format.percent(it)), style = MaterialTheme.typography.bodyLarge)
+        }
         state.drainScreenOffPerHour?.let {
             Text(stringResource(R.string.start_drain_screen_off, format.percent(it)), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
+
+/** "Since Mon 21:55, 1 h 41 min of it on battery": only that time is counted. */
+@Composable
+private fun periodText(sinceMs: Long, onBatteryMs: Long?, format: Format): String =
+    if (onBatteryMs == null) stringResource(R.string.list_since, format.dateTime(sinceMs))
+    else stringResource(R.string.period_on_battery, format.dateTime(sinceMs), format.duration(onBatteryMs))
 
 @Composable
 private fun SelectionLine(state: StartUiState, format: Format, onSelect: (Pair<Long, Long>?) -> Unit) {
@@ -436,18 +460,21 @@ private fun AppListRow(
     val r = row.report
     val serviceText = when {
         service is ServiceState.Running -> stringResource(R.string.row_service_running)
+        // The usage events say when it ran and how long; the battery statistics only count without them.
+        service is ServiceState.Ended ->
+            if (service.totalMs < 60_000) null else stringResource(R.string.row_service_ended, format.time(service.atMs, nowMs))
         r.foregroundServiceMs < 60_000 -> null
-        service is ServiceState.Ended -> stringResource(R.string.row_service_ended, format.time(service.atMs, nowMs))
         else -> stringResource(R.string.row_foreground_service, format.duration(r.foregroundServiceMs))
     }
     val parts = buildList {
-        format.mainCause(r.components)?.let { add(it) }
+        // A cause is a part of the charge: without shares it says nothing yet.
+        if (r.sharePercent != null) format.mainCause(r.components)?.let { add(it) }
         if (r.sharePercent != null && r.onScreenMs >= 60_000) add(stringResource(R.string.row_on_screen, format.duration(r.onScreenMs)))
         if ((r.backgroundMs ?: 0) >= 60_000) add(stringResource(R.string.row_background, format.duration(r.backgroundMs ?: 0)))
         serviceText?.let { add(it) }
         if (r.mobileBackgroundBytes >= 1_000_000) add(stringResource(R.string.row_background_data, format.megabytes(r.mobileBackgroundBytes)))
         // Nothing of the above: the largest thing that was measured at all.
-        if (isEmpty() && r.sharePercent != null) measuredCause(r, format)?.let { add(it) }
+        if (isEmpty() && (r.sharePercent != null || r.cpuMs != null)) measuredCause(r, format)?.let { add(it) }
     }.take(2)
     // With a share the value is the share; without one it is the time on screen, and the line says so.
     val secondary = when {
@@ -476,7 +503,7 @@ private fun measuredCause(r: AppReport, format: Format): String? {
 @Composable
 private fun SystemListRow(part: SystemReport, format: Format, modifier: Modifier, bar: Float?, onClick: () -> Unit) {
     val secondary = part.activeMs?.let { stringResource(R.string.row_active, format.duration(it)) }
-        ?: format.mainCause(part.components)
+        ?: part.sharePercent?.let { format.mainCause(part.components) }
         ?: if (part.part == SystemPart.UNATTRIBUTED) stringResource(R.string.row_unattributed) else ""
     ListRow({ PartSymbol(part.part) }, stringResource(part.part.label), secondary, part.sharePercent?.let { format.percent(it) } ?: "",
         modifier, bar, LocalChartColors.current.of(part.part), onClick)
