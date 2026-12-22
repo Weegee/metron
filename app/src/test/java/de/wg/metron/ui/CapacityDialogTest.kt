@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.ui
 
-import android.app.SearchManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -31,11 +30,11 @@ class CapacityDialogTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
 
-    private fun install(activity: String, vararg filters: IntentFilter) {
+    private fun install(activity: String, filter: IntentFilter) {
         val packages = shadowOf(context.packageManager)
         val name = ComponentName("org.example.browser", "org.example.browser.$activity")
         packages.addActivityIfNotPresent(name)
-        filters.forEach { packages.addIntentFilterForActivity(name, it) }
+        packages.addIntentFilterForActivity(name, filter)
     }
 
     private fun pages() = IntentFilter(Intent.ACTION_VIEW).apply {
@@ -56,17 +55,7 @@ class CapacityDialogTest {
     }
 
     @Test
-    fun aBrowserThatTakesAWebSearchGetsTheTerm() {
-        install("Pages", pages())
-        install("Search", IntentFilter(Intent.ACTION_WEB_SEARCH).apply { addCategory(Intent.CATEGORY_DEFAULT) })
-        val intent = BrowserSearch.intent(context, "Example Phone mAh")!!
-        assertEquals(Intent.ACTION_WEB_SEARCH, intent.action)
-        assertEquals("org.example.browser", intent.`package`)
-        assertEquals("Example Phone mAh", intent.getStringExtra(SearchManager.QUERY))
-    }
-
-    @Test
-    fun elseTheTermGoesIntoAPage() {
+    fun theBrowserOpensTheResults() {
         install("Pages", pages())
         val intent = BrowserSearch.intent(context, "Example Phone & mAh")!!
         assertEquals(Intent.ACTION_VIEW, intent.action)

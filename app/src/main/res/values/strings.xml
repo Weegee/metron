@@ -364,5 +364,5 @@
     </plurals>
     <string name="capacity_search">Search in browser</string>
     <string name="capacity_search_suffix">battery capacity mAh</string>
-    <string name="capacity_search_term">Searches for “%1$s”</string>
+    <string name="capacity_search_term">Searches DuckDuckGo for “%1$s”</string>
 </resources>

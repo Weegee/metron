@@ -58,8 +58,8 @@ Health compares the capacity the battery has now with the capacity it had when n
   (`BatteryManager` property 10, hidden, needs `BATTERY_STATS`), unless it says 100 % after more than 300 cycles or the
   person entered the capacity when new; runs against new; charge against new. Above 100 % is shown as 100 %, under 30 % counts as a wrong value. From 80 % on it
   is called normal.
-- Without a value when new the row offers to enter it. The search button hands a web search to the default browser
-  (`ui/BrowserSearch.kt`); Metron has no network permission.
+- Without a value when new the row offers to enter it. The search button opens the results at DuckDuckGo in the default
+  browser (`ui/BrowserSearch.kt`); Metron has no network permission.
 
 The list splits apps with an app ID: a package with a system image and no launcher icon is part of Android and stands
 under System ("Android services"). Both tabs show their sum; together they are 100 %.
