@@ -26,7 +26,6 @@ import de.wg.metron.store.MetronDatabase
 import de.wg.metron.store.SnapshotRepository
 import java.io.File
 import kotlinx.coroutines.runBlocking
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -41,6 +40,7 @@ class BackGestureTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val context = ApplicationProvider.getApplicationContext<android.app.Application>()
+    // Never closed: the view model may still read when a test ends, and the exception would fail the next test.
     private val db = Room.inMemoryDatabaseBuilder(context, MetronDatabase::class.java).allowMainThreadQueries().build()
     private var now = 1_766_400_000_000L
 
@@ -58,9 +58,6 @@ class BackGestureTest {
         lastCheckinFile = File(context.cacheDir, "last-checkin-back.txt"),
         clock = { now },
     )
-
-    @After
-    fun close() = db.close()
 
     @Test
     fun theDetailSlidesAndKeepsItsSize() {

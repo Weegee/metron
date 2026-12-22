@@ -29,7 +29,6 @@ import de.wg.metron.store.MetronDatabase
 import de.wg.metron.store.SnapshotRepository
 import java.io.File
 import kotlinx.coroutines.runBlocking
-import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Rule
@@ -44,6 +43,7 @@ class PagesNavigationTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val context: Context = ApplicationProvider.getApplicationContext()
+    // Never closed: the view model may still read when a test ends, and the exception would fail the next test.
     private val db = Room.inMemoryDatabaseBuilder(context, MetronDatabase::class.java).allowMainThreadQueries().build()
     private var now = 1_766_400_000_000L
 
@@ -79,9 +79,6 @@ class PagesNavigationTest {
         compose.setContent { MetronTheme { MetronNavHost(vm) } }
         waitFor(text(R.string.ring_title))
     }
-
-    @After
-    fun close() = db.close()
 
     private fun text(id: Int) = context.getString(id)
 

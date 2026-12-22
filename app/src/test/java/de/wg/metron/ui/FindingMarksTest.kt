@@ -34,6 +34,7 @@ import org.robolectric.Shadows.shadowOf
 @RunWith(RobolectricTestRunner::class)
 class FindingMarksTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
+    // Never closed: the view model may still read when a test ends, and the exception would fail the next test.
     private val db = Room.inMemoryDatabaseBuilder(context, MetronDatabase::class.java).allowMainThreadQueries().build()
     private var now = 1_766_400_000_000L
     private var plugged = false
@@ -71,7 +72,6 @@ class FindingMarksTest {
     @After
     fun close() {
         job?.cancel()
-        db.close()
     }
 
     private fun open(read: Boolean = true) {

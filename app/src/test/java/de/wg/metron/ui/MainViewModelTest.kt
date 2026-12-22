@@ -22,7 +22,6 @@ import de.wg.metron.store.SnapshotRepository
 import java.io.File
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,6 +32,7 @@ import org.robolectric.Shadows.shadowOf
 @RunWith(RobolectricTestRunner::class)
 class MainViewModelTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
+    // Never closed: the view model may still read when a test ends, and the exception would fail the next test.
     private val db = Room.inMemoryDatabaseBuilder(context, MetronDatabase::class.java).allowMainThreadQueries().build()
     private var now = 1_766_400_000_000L
     private var access: AccessState = UiFixtures.accessBasic
@@ -58,9 +58,6 @@ class MainViewModelTest {
         lastCheckinFile = File(context.cacheDir, "last-checkin-vm.txt"),
         clock = { now },
     )
-
-    @After
-    fun close() = db.close()
 
     /** A new process: the view model has not read the access yet, and the newest snapshot is from [before]. */
     private fun restartWith(before: AccessState, live: AccessState): MainViewModel {
