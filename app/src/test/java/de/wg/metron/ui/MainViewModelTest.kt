@@ -356,7 +356,7 @@ class MainViewModelTest {
     @Test
     fun kernelWakelocksUnderAMinuteAreLeftOut() {
         val all = mapOf("modem" to 59_999L, "wlan" to 60_000L, "alarmtimer" to 3_600_000L)
-        assertEquals(listOf("alarmtimer" to 3_600_000L, "wlan" to 60_000L), largestKernelWakelocks(all))
+        assertEquals(listOf("alarmtimer" to 3_600_000L, "wlan" to 60_000L), largestKernelWakelocks(all).flatMap { it.names })
     }
 
     @Test

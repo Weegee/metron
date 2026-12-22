@@ -30,6 +30,8 @@ import androidx.compose.ui.unit.dp
 import de.wg.metron.R
 import de.wg.metron.core.analysis.Level
 import de.wg.metron.core.analysis.SystemPart
+import de.wg.metron.core.analysis.WakeCause
+import de.wg.metron.core.analysis.WakeGroup
 
 /**
  * The system since the charge: the tapped part first, then the other parts, and the largest kernel wakelocks and
@@ -73,7 +75,8 @@ fun SystemDetailScreen(detail: SystemDetailUi, onBack: () -> Unit, onOpenAccess:
                 Facts(buildList {
                     own?.sharePercent?.let { add(Fact(stringResource(R.string.fact_share), format.percent(it), share)) }
                     own?.activeMs?.let { add(Fact(stringResource(R.string.fact_active), format.duration(it),
-                        explain.of(R.string.fact_active, R.string.info_active, R.string.term_active), chart.of(detail.part))) }
+                        explain.of(R.string.fact_active, if (detail.part == SystemPart.CELL) R.string.info_cell_active else R.string.info_active,
+                            R.string.term_active), chart.of(detail.part))) }
                     if (detail.part == SystemPart.CELL) {
                         val active = detail.radioActiveMs
                         val unplugged = detail.unpluggedMs
@@ -94,24 +97,75 @@ fun SystemDetailScreen(detail: SystemDetailUi, onBack: () -> Unit, onOpenAccess:
                     SectionTitle(stringResource(R.string.system_other_parts))
                     Facts(others.map { Fact(stringResource(it.part.label), it.sharePercent?.let(format::percent) ?: "") })
                 }
-                RawList(stringResource(R.string.system_kernel_wakelocks), detail.kernelWakelocks.map { it.first to format.duration(it.second) })
-                RawList(stringResource(R.string.system_wakeup_reasons), detail.wakeupReasons.map { it.first to format.number(it.second.toDouble(), 0) })
+                WakeList(stringResource(R.string.system_kernel_wakelocks), detail.kernelWakelocks, stringResource(R.string.info_wake_overlap),
+                    format::duration)
+                WakeList(stringResource(R.string.system_wakeup_reasons), detail.wakeupReasons, null) { format.number(it.toDouble(), 0) }
             }
         }
     }
 }
 
+/** What held or woke the phone by cause; names without an explanation follow as Android reports them. */
 @Composable
-private fun RawList(title: String, rows: List<Pair<String, String>>) {
-    if (rows.isEmpty()) return
+private fun WakeList(title: String, groups: List<WakeGroup>, note: String?, value: (Long) -> String) {
+    if (groups.isEmpty()) return
+    val (known, unknown) = groups.partition { it.known }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SectionTitle(title)
-        Text(stringResource(R.string.system_raw_hint), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        rows.forEach { (name, value) ->
-            Row2(name, value)
+        Facts(known.map { group ->
+            val label = wakeLabel(group)
+            Fact(label, value(group.value), Explanation(
+                label,
+                listOfNotNull(
+                    if (group.aborted) stringResource(R.string.info_wake_aborted) else null,
+                    *group.causes.map { stringResource(it.meaning) }.toTypedArray(),
+                    note.takeIf { group.names.size > 1 },
+                ).joinToString("\n\n"),
+                term = group.names.take(8).joinToString("\n", prefix = "\n") { (name, own) -> "$name: ${value(own)}" },
+            ))
+        })
+        if (unknown.isNotEmpty()) {
+            Text(stringResource(R.string.system_raw_hint), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            unknown.forEach { Row2(it.names.single().first, value(it.value)) }
         }
     }
+}
+
+@Composable
+private fun wakeLabel(group: WakeGroup): String {
+    val causes = group.causes.map { stringResource(it.label) }.joinToString(", ")
+    return when {
+        !group.aborted -> causes
+        causes.isEmpty() -> stringResource(R.string.wake_aborted)
+        else -> stringResource(R.string.wake_aborted_by, causes)
+    }
+}
+
+private val WakeCause.label get() = when (this) {
+    WakeCause.APPS -> R.string.wake_apps
+    WakeCause.SCREEN -> R.string.wake_screen
+    WakeCause.ANDROID -> R.string.wake_android
+    WakeCause.SLEEP_DELAY -> R.string.wake_sleep_delay
+    WakeCause.TIMER -> R.string.wake_timer
+    WakeCause.MODEM -> R.string.wake_modem
+    WakeCause.WIFI -> R.string.wake_wifi
+    WakeCause.BLUETOOTH -> R.string.wake_bluetooth
+    WakeCause.POWER_BUTTON -> R.string.wake_power_button
+    WakeCause.BATTERY_GAUGE -> R.string.wake_battery_gauge
+}
+
+private val WakeCause.meaning get() = when (this) {
+    WakeCause.APPS -> R.string.info_wake_apps
+    WakeCause.SCREEN -> R.string.info_wake_screen
+    WakeCause.ANDROID -> R.string.info_wake_android
+    WakeCause.SLEEP_DELAY -> R.string.info_wake_sleep_delay
+    WakeCause.TIMER -> R.string.info_wake_timer
+    WakeCause.MODEM -> R.string.info_wake_modem
+    WakeCause.WIFI -> R.string.info_wake_wifi
+    WakeCause.BLUETOOTH -> R.string.info_wake_bluetooth
+    WakeCause.POWER_BUTTON -> R.string.info_wake_power_button
+    WakeCause.BATTERY_GAUGE -> R.string.info_wake_battery_gauge
 }
 
 @Composable

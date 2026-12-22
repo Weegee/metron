@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.ui
 
+import de.wg.metron.core.analysis.WakeGroup
 import de.wg.metron.core.analysis.AppReport
 import de.wg.metron.core.analysis.FindingKind
 import de.wg.metron.core.analysis.Level
@@ -137,8 +138,8 @@ data class SystemDetailUi(
     val parts: List<de.wg.metron.core.analysis.SystemReport>,
     val radioActiveMs: Long?,
     val unpluggedMs: Long?,
-    val kernelWakelocks: List<Pair<String, Long>>,
-    val wakeupReasons: List<Pair<String, Long>>,
+    val kernelWakelocks: List<WakeGroup>,
+    val wakeupReasons: List<WakeGroup>,
     val powerSource: PowerSource? = null,
     val sharesPending: Boolean = false,
     val noCpu: Boolean = false,

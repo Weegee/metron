@@ -100,17 +100,15 @@ object TimelineBuilder {
             val step = (b.timeMs - a.timeMs).toFloat()
             if (step <= 0f || startsNewStatistics(a, b)) continue
             fun delta(f: (UidTotals) -> Long) = (b.uids.filter(::mine).sumOf(f) - a.uids.filter(::mine).sumOf(f)).coerceAtLeast(0)
-            fun add(kind: LaneKind, share: Float) {
-                if (share > 0f) lanes.getValue(kind) += LaneSegment(a.timeMs, b.timeMs, share.coerceIn(0f, 1f))
+            fun add(kind: LaneKind, share: Float, limit: Float = 1f) {
+                if (share > 0f) lanes.getValue(kind) += LaneSegment(a.timeMs, b.timeMs, share.coerceAtMost(limit))
             }
             add(LaneKind.CPU, delta { it.cpuMs } / step)
             add(LaneKind.WAKELOCK, delta { it.partialWakelockMs } / step)
-            val bytes = delta { it.mobileBytes + it.wifiBytes }
-            add(LaneKind.NETWORK, if (bytes > 0) (0.25f + bytes / 50_000_000f) else 0f)
-            val alarms = delta { it.wakeupAlarms }
-            add(LaneKind.ALARMS, if (alarms > 0) (0.25f + alarms / 8f) else 0f)
+            add(LaneKind.NETWORK, delta { it.mobileBytes + it.wifiBytes } / step, limit = Float.MAX_VALUE)
+            add(LaneKind.ALARMS, delta { it.wakeupAlarms } / step, limit = Float.MAX_VALUE)
         }
-        val appLanes = lanes.map { (k, v) -> Lane(k, v) }
+        val appLanes = lanes.map { (k, v) -> Lane(k, if (k in RELATIVE) relative(v) else v) }
         val steps = deepPoints.map { it.timeMs }
         // A curve needs two points: before that the battery level stands above the lanes.
         if (shares.size < 2) return build(deepPoints, fromMs)?.copy(lanes = appLanes, stepsMs = steps)
@@ -119,6 +117,14 @@ object TimelineBuilder {
             startMs = minOf(fromMs, deepPoints.first().timeMs), endMs = deepPoints.last().timeMs, points = shares,
             lanes = appLanes, stepsMs = steps, yMax = yMax.coerceAtMost(100), share = true,
         )
+    }
+
+    /** Bytes and alarms have no full height of their own: they are measured against the busiest section. */
+    private val RELATIVE = setOf(LaneKind.NETWORK, LaneKind.ALARMS)
+
+    private fun relative(segments: List<LaneSegment>): List<LaneSegment> {
+        val most = segments.maxOfOrNull { it.share } ?: return segments
+        return segments.map { it.copy(share = it.share / most) }
     }
 
     /** The snapshot step that contains [timeMs], as (start, end); null with fewer than two snapshots. */

@@ -36,6 +36,16 @@ class TimelineBuilderTest {
     }
 
     @Test
+    fun alarmsAreMeasuredAgainstTheBusiestSection() {
+        val hour = 3_600_000L
+        fun at(h: Int, alarms: Long) = snapshot(h * hour, PowerSource.USAGE, 20.0)
+            .let { s -> s.copy(uids = s.uids.map { it.copy(wakeupAlarms = alarms) }) }
+        val timeline = TimelineBuilder.forApp(listOf(at(1, 0), at(2, 40), at(3, 50), at(4, 50)), 0, "org.example.sync")!!
+        val alarms = timeline.lanes.single { it.kind == LaneKind.ALARMS }.segments
+        assertEquals(listOf(1f, 0.25f), alarms.map { it.share })
+    }
+
+    @Test
     fun withTooLittleBehindItAPointHasNoShare() {
         val minute = 60_000L
         val early = TimelineBuilder.forApp(

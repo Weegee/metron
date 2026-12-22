@@ -45,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,6 +61,10 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import de.wg.metron.R
 import de.wg.metron.core.analysis.AppReport
 import de.wg.metron.core.analysis.FindingKind
@@ -72,8 +77,8 @@ import de.wg.metron.data.ServiceState
 val MaxContentWidth = 640.dp
 
 /**
- * Start view in structure C: what drains, as a timeline since the charge. Findings first, then the level with the
- * drain per hour, the timeline with lanes, and the apps or system parts of the picked section.
+ * Start view in structure C: what drains, as a timeline since the charge. The level with the drain per hour first,
+ * then the timeline with lanes, the findings, and the apps or system parts of the picked section.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -157,21 +162,6 @@ private fun StartContent(
     val padded = Modifier.fillMaxWidth().widthIn(max = MaxContentWidth).padding(horizontal = 16.dp)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         item(key = "updated") { UpdatedLine(state, format, onRefresh, padded) }
-        val shownFindings = if (state.allFindings) state.findings else state.findings.take(3)
-        items(shownFindings, key = { "f:${it.kind}:${it.key}" }) { finding ->
-            FindingBox(finding, format, state.nowMs, padded.padding(top = 8.dp)) {
-                if (finding.kind != FindingKind.MODEM_ACTIVE) onOpenApp(finding.key) else onOpenSystem(SystemPart.CELL)
-            }
-        }
-        if (!state.allFindings && state.findings.size > 3) {
-            item(key = "morefindings") {
-                Row(padded) {
-                    TextButton(onClick = onShowAllFindings) {
-                        Text(pluralStringResource(R.plurals.findings_more, state.findings.size - 3, state.findings.size - 3))
-                    }
-                }
-            }
-        }
         if (state.checkinFailure != null && state.access?.level == de.wg.metron.data.AccessLevel.DEEP) {
             item(key = "dump") {
                 LockedRow(stringResource(R.string.start_dump_failed, failureText(state.checkinFailure)), onOpenAccess, padded.padding(top = 8.dp))
@@ -192,11 +182,31 @@ private fun StartContent(
             item(key = "timeline") {
                 Column(padded.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (timeline.points.size >= 2) {
-                        Timeline(timeline, state.selection, onSelect)
-                        SelectionLine(state, format, onSelect)
+                        // The range under the finger; read by the line below only, so that nothing else follows it.
+                        val dragged = remember { mutableStateOf<Pair<Long, Long>?>(null) }
+                        LaunchedEffect(state.selection) { dragged.value = null }
+                        TimelineTitle(stringResource(R.string.timeline_title), Explanations.timeline(timeline))
+                        Timeline(timeline, state.selection, onSelect, onDrag = { dragged.value = it })
+                        SelectionLine(state, { dragged.value }, format, onSelect)
                     } else {
                         Text(stringResource(R.string.start_empty_text), style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+        // Below the timeline: they already point at what to do, the state of the battery comes first.
+        val shownFindings = if (state.allFindings) state.findings else state.findings.take(3)
+        items(shownFindings, key = { "f:${it.kind}:${it.key}" }) { finding ->
+            FindingBox(finding, format, state.nowMs, padded.padding(top = 8.dp)) {
+                if (finding.kind != FindingKind.MODEM_ACTIVE) onOpenApp(finding.key) else onOpenSystem(SystemPart.CELL)
+            }
+        }
+        if (!state.allFindings && state.findings.size > 3) {
+            item(key = "morefindings") {
+                Row(padded) {
+                    TextButton(onClick = onShowAllFindings) {
+                        Text(pluralStringResource(R.plurals.findings_more, state.findings.size - 3, state.findings.size - 3))
                     }
                 }
             }
@@ -374,8 +384,10 @@ private fun periodText(sinceMs: Long, onBatteryMs: Long?, format: Format): Strin
     else stringResource(R.string.period_on_battery, format.dateTime(sinceMs), format.duration(onBatteryMs))
 
 @Composable
-private fun SelectionLine(state: StartUiState, format: Format, onSelect: (Pair<Long, Long>?) -> Unit) {
-    val sel = state.selection
+private fun SelectionLine(
+    state: StartUiState, dragged: () -> Pair<Long, Long>?, format: Format, onSelect: (Pair<Long, Long>?) -> Unit,
+) {
+    val sel = dragged() ?: state.selection
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
             if (sel == null) {
@@ -388,7 +400,20 @@ private fun SelectionLine(state: StartUiState, format: Format, onSelect: (Pair<L
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
-        if (sel != null) TextButton(onClick = { onSelect(null) }) { Text(stringResource(R.string.timeline_show_all)) }
+        if (state.selection != null) FilledTonalButton(onClick = { onSelect(null) }, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
+            Icon(painterResource(R.drawable.ic_reset), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Text(stringResource(R.string.timeline_show_all))
+        }
+    }
+}
+
+/** The heading of a timeline with the (i) that says how to read it. */
+@Composable
+fun TimelineTitle(title: String, explanation: Explanation) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) { SectionTitle(title) }
+        InfoButton(explanation)
     }
 }
 

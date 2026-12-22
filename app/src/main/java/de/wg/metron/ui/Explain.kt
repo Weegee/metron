@@ -84,6 +84,25 @@ object Explanations {
         else stringResource(R.string.info_period_meaning_deep) + " " + stringResource(R.string.info_period_charger),
     )
 
+    /** How to read the curve and the bars of [timeline]: only what it really shows. */
+    @Composable
+    fun timeline(timeline: TimelineUi): Explanation {
+        val kinds = timeline.lanes.map { it.kind }
+        return Explanation(
+            stringResource(R.string.info_timeline_title),
+            listOfNotNull(
+                stringResource(if (timeline.share) R.string.info_timeline_share else R.string.info_timeline_level),
+                if (kinds.isNotEmpty()) stringResource(R.string.info_timeline_bars) else null,
+                if (kinds.isEmpty()) null
+                // The CPU lane exists with deep values only, and so do the shares.
+                else stringResource(R.string.info_timeline_not_power) +
+                    if (LaneKind.CPU in kinds) " " + stringResource(R.string.info_timeline_cost) else "",
+                if (LaneKind.CPU in kinds) stringResource(R.string.info_timeline_cpu) else null,
+                if (LaneKind.NETWORK in kinds) stringResource(R.string.info_timeline_relative) else null,
+            ).joinToString("\n\n"),
+        )
+    }
+
     /** [inUnattributed]: there is a "Not attributed" which the computing power is therefore part of. */
     @Composable
     fun noCpuText(inUnattributed: Boolean): String = stringResource(R.string.no_cpu) +

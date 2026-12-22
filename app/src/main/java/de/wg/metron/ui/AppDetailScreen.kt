@@ -81,7 +81,8 @@ fun AppDetailScreen(
                 }
                 detail.timeline?.let {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SectionTitle(stringResource(if (it.share) R.string.detail_activity_share else R.string.detail_activity))
+                        TimelineTitle(stringResource(if (it.share) R.string.detail_activity_share else R.string.detail_activity),
+                            Explanations.timeline(it))
                         Timeline(it, selection, { selection = it }, description = stringResource(R.string.detail_activity_label, detail.name),
                             plotHeight = 72.dp)
                     }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,9 +14,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -23,8 +26,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
@@ -44,6 +47,10 @@ import kotlin.math.max
  * Level curve since the charge with lanes below it, as in Battery Historian. A tap picks the step between two
  * snapshots, a drag picks a range; both snap to snapshot times. Chart and lanes are one target, which a screen
  * reader steps through section by section.
+ *
+ * While the finger moves only the marked range follows it and [onDrag] names the range it would pick; [onSelect]
+ * comes once, when the finger lifts, because all values below are then worked out anew. Null in [onDrag] means that
+ * nothing will be picked.
  */
 @Composable
 fun Timeline(
@@ -53,28 +60,44 @@ fun Timeline(
     modifier: Modifier = Modifier,
     description: String = stringResource(R.string.timeline_label),
     plotHeight: androidx.compose.ui.unit.Dp = 120.dp,
+    onDrag: (Pair<Long, Long>?) -> Unit = {},
 ) {
     val span = (timeline.endMs - timeline.startMs).coerceAtLeast(1)
     // Where the chart and the lanes begin, right of the labels; known after layout.
     val bodyLeft = remember { IntArray(1) }
     fun timeAt(x: Float, width: Int) =
         timeline.startMs + ((x - bodyLeft[0]) / (width - bodyLeft[0]) * span).toLong().coerceIn(0, span)
-    var dragStart by remember { mutableStateOf<Long?>(null) }
+    fun fractions(range: Pair<Long, Long>) =
+        ((range.first - timeline.startMs).toFloat() / span) to ((range.second - timeline.startMs).toFloat() / span)
+    // The range as drawn, in parts of the width: under the finger, then as picked until [selection] has caught up.
+    var marked by remember(timeline) { mutableStateOf<Pair<Float, Float>?>(null) }
+    LaunchedEffect(selection) { marked = null }
+    val select by rememberUpdatedState(onSelect)
+    val drag by rememberUpdatedState(onDrag)
+    fun pick(range: Pair<Long, Long>?) {
+        marked = range?.let(::fractions)
+        select(range)
+    }
     val gestures = Modifier
         .pointerInput(timeline) {
             detectTapGestures { offset ->
-                if (offset.x >= bodyLeft[0]) onSelect(TimelineBuilder.stepAt(timeline, timeAt(offset.x, size.width)))
+                if (offset.x >= bodyLeft[0]) pick(TimelineBuilder.stepAt(timeline, timeAt(offset.x, size.width)))
             }
         }
         .pointerInput(timeline) {
             // Only sideways: an upward swipe that starts here must still scroll the page.
+            var startX = 0f
+            var range: Pair<Long, Long>? = null
+            fun part(x: Float) = ((x - bodyLeft[0]) / (size.width - bodyLeft[0])).coerceIn(0f, 1f)
             detectHorizontalDragGestures(
-                onDragStart = { dragStart = timeAt(it.x, size.width) },
-                onDragEnd = { dragStart = null },
-                onDragCancel = { dragStart = null },
+                onDragStart = { startX = it.x; range = null },
+                onDragEnd = { range?.let(::pick) ?: run { marked = null; drag(null) } },
+                onDragCancel = { marked = null; drag(null) },
             ) { change, _ ->
-                val from = dragStart ?: return@detectHorizontalDragGestures
-                TimelineBuilder.snap(timeline, from, timeAt(change.position.x, size.width))?.let(onSelect)
+                val x = change.position.x
+                marked = minOf(part(startX), part(x)) to maxOf(part(startX), part(x))
+                val next = TimelineBuilder.snap(timeline, timeAt(startX, size.width), timeAt(x, size.width))
+                if (next != range) { range = next; drag(next) }
             }
         }
     val context = LocalContext.current
@@ -98,16 +121,17 @@ fun Timeline(
     val charging = if (timeline.share) emptyList() else timeline.points.zipWithNext().filter { (a, b) ->
         b.levelPercent > a.levelPercent || (a.plugged && b.plugged)
     }
-    val sel = selection?.let {
-        ((it.first - timeline.startMs).toFloat() / span) to ((it.second - timeline.startMs).toFloat() / span)
-    }
-    fun DrawScope.selectionOverlay() {
-        if (sel == null) return
-        val x0 = sel.first * size.width
-        val x1 = sel.second * size.width
-        drawRect(colors.primary.copy(alpha = 0.12f), Offset(x0, 0f), Size(x1 - x0, size.height))
-        drawLine(colors.primary, Offset(x0, 0f), Offset(x0, size.height), 1.5.dp.toPx())
-        drawLine(colors.primary, Offset(x1, 0f), Offset(x1, size.height), 1.5.dp.toPx())
+    val picked = selection?.let(::fractions)
+    // A layer of its own that reads the range only while drawing: a moving finger redraws nothing else.
+    val overlay: @Composable BoxScope.() -> Unit = {
+        Canvas(Modifier.matchParentSize().graphicsLayer()) {
+            val (from, to) = marked ?: picked ?: return@Canvas
+            val x0 = from * size.width
+            val x1 = to * size.width
+            drawRect(colors.primary.copy(alpha = 0.12f), Offset(x0, 0f), Size(x1 - x0, size.height))
+            drawLine(colors.primary, Offset(x0, 0f), Offset(x0, size.height), 1.5.dp.toPx())
+            drawLine(colors.primary, Offset(x1, 0f), Offset(x1, size.height), 1.5.dp.toPx())
+        }
     }
     val rows = ArrayList<Pair<@Composable () -> Unit, @Composable () -> Unit>>()
     rows += Pair({
@@ -118,6 +142,7 @@ fun Timeline(
             }
         }
     }, {
+        Box {
         Canvas(Modifier.fillMaxWidth().height(plotHeight)) {
             val grid = colors.outlineVariant
             for (f in listOf(0f, 0.5f, 1f)) drawLine(grid, Offset(0f, size.height * f), Offset(size.width, size.height * f), 1.dp.toPx())
@@ -139,7 +164,8 @@ fun Timeline(
                 drawLine(chart.charging, Offset(x(a.timeMs), y(a.levelPercent)), Offset(x(b.timeMs), y(b.levelPercent)), 4.dp.toPx())
             }
             pts.lastOrNull()?.let { drawCircle(curve, 4.dp.toPx(), it) }
-            selectionOverlay()
+        }
+        overlay()
         }
     })
     for (lane in timeline.lanes) {
@@ -147,6 +173,7 @@ fun Timeline(
         rows += Pair({
             Text(name, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
         }, {
+            Box {
             Canvas(Modifier.fillMaxWidth().height(20.dp)) {
                 drawRoundRect(colors.surfaceContainerHighest, cornerRadius = CornerRadius(4.dp.toPx()))
                 for (seg in lane.segments) {
@@ -156,7 +183,8 @@ fun Timeline(
                     val h = max(size.height * seg.share, 3.dp.toPx())
                     drawRect(chart.of(lane.kind), Offset(x0, size.height - h), Size(max(x1 - x0, 1.dp.toPx()), h))
                 }
-                selectionOverlay()
+            }
+            overlay()
             }
         })
     }

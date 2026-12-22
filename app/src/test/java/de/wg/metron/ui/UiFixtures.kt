@@ -10,6 +10,7 @@ import de.wg.metron.core.analysis.Range
 import de.wg.metron.core.analysis.Report
 import de.wg.metron.core.analysis.SystemPart
 import de.wg.metron.core.analysis.SystemReport
+import de.wg.metron.core.analysis.WakeNames
 import de.wg.metron.data.AccessState
 import de.wg.metron.data.ServiceState
 import java.time.ZoneId
@@ -148,8 +149,9 @@ object UiFixtures {
     val systemDeep = SystemDetailUi(
         powerSource = PowerSource.USAGE,
         part = SystemPart.CELL, level = Level.DEEP, parts = system, radioActiveMs = 610 * MIN, unpluggedMs = 1110 * MIN,
-        kernelWakelocks = listOf("PowerManagerService.Display" to 125 * MIN, "NETLINK" to 41 * MIN, "qcom_rx_wakelock" to 17 * MIN),
-        wakeupReasons = listOf("Abort:Pending Wakeup Sources" to 212L, "unknown" to 88L, "rtc0" to 40L),
+        kernelWakelocks = WakeNames.wakelocks(mapOf("PowerManagerService.Display" to 125 * MIN, "NETLINK" to 41 * MIN,
+            "wlan_rx_wake" to 17 * MIN, "wlan_wake" to 5 * MIN)),
+        wakeupReasons = WakeNames.reasons(mapOf("Abort: Pending Wakeup Sources: wlan_rx_wake" to 212L, "unknown" to 88L, "rtc0" to 40L)),
     )
 
     val systemUsage = systemDeep.copy(level = Level.USAGE, parts = emptyList(), kernelWakelocks = emptyList(), wakeupReasons = emptyList())

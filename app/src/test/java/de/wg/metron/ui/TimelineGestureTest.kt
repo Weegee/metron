@@ -49,4 +49,26 @@ class TimelineGestureTest {
         assertTrue(scroll.value > 0)
         assertEquals(0, picked)
     }
+
+    @Test
+    fun aMovingFingerNamesTheRangeButPicksItOnlyWhenLifted() {
+        val timeline = UiFixtures.deep.timeline!!
+        val dragged = ArrayList<Pair<Long, Long>?>()
+        val picked = ArrayList<Pair<Long, Long>?>()
+        compose.setContent { MetronTheme { Timeline(timeline, null, { picked += it }, description = "curve", onDrag = { dragged += it }) } }
+        val node = compose.onNodeWithContentDescription("curve")
+        node.performTouchInput {
+            down(center)
+            for (i in 1..40) moveBy(androidx.compose.ui.geometry.Offset(width / 100f, 0f))
+        }
+        compose.waitForIdle()
+        assertEquals(emptyList<Any>(), picked)
+        assertTrue(dragged.size > 1)
+        // Named once per change, not once per movement.
+        assertEquals(dragged.zipWithNext().count { (a, b) -> a != b }, dragged.size - 1)
+        val last = dragged.last()
+        node.performTouchInput { up() }
+        compose.waitForIdle()
+        assertEquals(listOf(last), picked)
+    }
 }

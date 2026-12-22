@@ -21,6 +21,8 @@ import de.wg.metron.core.analysis.Range
 import de.wg.metron.core.analysis.SnapshotData
 import de.wg.metron.core.analysis.SystemPart
 import de.wg.metron.core.analysis.SYSTEM_PACKAGE
+import de.wg.metron.core.analysis.WakeGroup
+import de.wg.metron.core.analysis.WakeNames
 import de.wg.metron.core.analysis.periodStart
 import de.wg.metron.core.analysis.startsNewStatistics
 import de.wg.metron.data.PackageMemory
@@ -40,6 +42,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -47,8 +50,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** The ten longest, without those under a minute: their rows would read "0 min". */
-internal fun largestKernelWakelocks(all: Map<String, Long>): List<Pair<String, Long>> =
-    all.entries.filter { it.value >= 60_000 }.sortedByDescending { it.value }.take(10).map { it.key to it.value }
+internal fun largestKernelWakelocks(all: Map<String, Long>): List<WakeGroup> =
+    WakeNames.wakelocks(all.filterValues { it >= 60_000 }).take(10)
 
 /**
  * Watches the snapshots and the access, and builds the start screen: report since the charge, timeline and the
@@ -86,8 +89,9 @@ class MainViewModel(
         saved.getStateFlow(KEY_TAB, ListTab.APPS.name),
         saved.getStateFlow(KEY_ALL_FINDINGS, false),
     ) { rows, accessState, selection, tab, all ->
-        build(rows, accessState, selection?.let { it[0] to it[1] }, ListTab.valueOf(tab)).copy(allFindings = all)
-    }.flowOn(Dispatchers.Default)
+        suspend { build(rows, accessState, selection?.let { it[0] to it[1] }, ListTab.valueOf(tab)).copy(allFindings = all) }
+    }.conflate() // What was picked meanwhile is skipped, only the newest is worked out.
+        .map { it() }.flowOn(Dispatchers.Default)
 
     val state: StateFlow<StartUiState> = combine(built, reading, services) { s, running, now ->
         // A service that has ended is a fact in the detail, not something to act on at the top.
@@ -287,7 +291,7 @@ class MainViewModel(
             part = part, level = s.level, parts = s.report?.system.orEmpty(),
             radioActiveMs = device?.mobileRadioActiveMs, unpluggedMs = device?.unpluggedMs,
             kernelWakelocks = largestKernelWakelocks(device?.kernelWakelockMs.orEmpty()),
-            wakeupReasons = device?.wakeupReasonCounts.orEmpty().entries.sortedByDescending { it.value }.take(10).map { it.key to it.value },
+            wakeupReasons = WakeNames.reasons(device?.wakeupReasonCounts.orEmpty()).take(10),
             powerSource = s.report?.powerSource,
             sharesPending = s.report?.sharesPending == true,
             noCpu = s.report?.noCpu == true,

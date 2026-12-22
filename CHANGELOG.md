@@ -13,6 +13,10 @@ All notable changes to Metron are listed here. The format follows
 - Battery health: measurements break off less often and can overrule a clearly higher value from the phone.
 - Raw data carries no account names any more and is deleted when deep values are gone.
 - A screen reader can step through the timeline. A Shizuku link that nothing can open no longer crashes Metron.
+- Picking a period in the timeline no longer stutters, and "Whole period" with an arrow leads back.
+- The timeline explains what the height of a bar means. The bars for data and alarms had no real scale; they are now
+  measured against the busiest section.
+- What woke the phone and what kept it awake is grouped by cause and explained. Findings stand below the timeline.
 - Wrong explanations are corrected, and the period since the charge holds after a clock change or restart, as does the order of
   the readings.
 
