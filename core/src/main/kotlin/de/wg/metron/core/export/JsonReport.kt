@@ -35,6 +35,8 @@ object JsonReport {
             system = report.system.map { JsonSystem(it.part.name, it.sharePercent, it.powerMah, it.activeMs, it.components) },
             levelCurve = report.levelCurve.map { JsonPoint(iso(it.timeMs), it.levelPercent, it.plugged, it.screenOn) },
             powerSource = report.powerSource?.name,
+            sharesPending = report.sharesPending,
+            noCpu = report.noCpu,
         )
         return json.encodeToString(JsonDoc.serializer(), doc) + "\n"
     }
@@ -48,6 +50,8 @@ object JsonReport {
         val lockedFindingKinds: List<String>,
         val findings: List<JsonFinding>, val apps: List<JsonApp>, val system: List<JsonSystem>, val levelCurve: List<JsonPoint>,
         val powerSource: String?,
+        val sharesPending: Boolean,
+        val noCpu: Boolean,
     )
 
     @Serializable

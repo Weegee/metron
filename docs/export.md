@@ -19,6 +19,8 @@ to send it. The file goes through the Android share sheet; Metron has no network
   are of all the use Android estimated, on battery only too. Should Android 16 or 17 leave out its values on
   battery, shares are of the estimates as well, and then time on the charger may count.
 - JSON names the source in `powerSource` (`USAGE` or `CHECKIN`) and lists the `components` of each app.
+  `sharesPending` is true while there is too little time on battery for shares, `noCpu` when Android estimated no
+  charge for the processor, so that the shares lack it.
 - The JSON field names are English; missing values are `null` and never left out. Later versions only add fields.
 - Without deep values the app values that need them read "n/a (needs adb or Shizuku)", and **Raw data** shows "Needs more access"
   instead of a button. See [Unlock deep values](grant-access.md).

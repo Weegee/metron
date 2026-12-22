@@ -45,6 +45,18 @@ class JsonReportTest {
     }
 
     @Test
+    fun saysWhySharesAreMissing() {
+        val now = 1_766_400_000_000L
+        val empty = Analysis.report(listOf(SnapshotData(now, 80, false, false, Level.USAGE, null, emptyList(), emptyList())),
+            Range.LAST_24H, now)
+        fun flags(pending: Boolean, noCpu: Boolean) = Json.parseToJsonElement(
+            JsonReport.render(empty.copy(sharesPending = pending, noCpu = noCpu), "0.1.0", now, zone),
+        ).jsonObject.let { it["sharesPending"]!!.jsonPrimitive.content to it["noCpu"]!!.jsonPrimitive.content }
+        assertEquals("true" to "false", flags(pending = true, noCpu = false))
+        assertEquals("false" to "true", flags(pending = false, noCpu = true))
+    }
+
+    @Test
     fun missingValuesAreNullNotLeftOut() {
         val now = 1_766_400_000_000L
         val slice = AppSlice("org.example.player", 600_000, 0, 1_000_000, 0, 0, 0)
