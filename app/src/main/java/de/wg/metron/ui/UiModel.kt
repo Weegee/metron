@@ -79,6 +79,8 @@ data class StartUiState(
     val drainPerHour: Double? = null,
     val drainScreenOffPerHour: Double? = null,
     val checkinFailure: String? = null,
+    /** The last reading could not be saved. */
+    val saveFailed: Boolean = false,
     /** The open findings: neither hidden nor called fine. */
     val findings: List<FindingUi> = emptyList(),
     /** Findings that would be shown if they had not been hidden. */

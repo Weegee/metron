@@ -47,6 +47,7 @@ fun OverviewPage(
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             item(key = "updated") { UpdatedLine(state, format, actions.onRefresh, PageWidth) }
+            if (state.saveFailed) item(key = "unsaved") { NoticeRow(stringResource(R.string.start_save_failed), PageWidth) }
             if (hasAccessNotice(state)) item(key = "locked") { AccessNotice(state, onOpenAccess, PageWidth) }
             item(key = "ring") { RingCard(state, ring, format, PageWidth) }
             item(key = "apps") { AppsCard(state, ring, largest, format, onOpenAccess, onOpenApp, PageWidth) }

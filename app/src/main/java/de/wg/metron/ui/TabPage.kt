@@ -108,7 +108,7 @@ fun TabPage(
         ) {
             when {
                 state.loading -> CircularProgressIndicator(Modifier.padding(48.dp))
-                !state.hasData -> EmptyStart(Modifier.widthIn(max = MaxContentWidth))
+                !state.hasData -> EmptyStart(state.saveFailed, Modifier.widthIn(max = MaxContentWidth))
                 else -> content()
             }
         }
@@ -154,9 +154,11 @@ private fun PageBar(current: Page, open: Int, onPage: (Page) -> Unit) {
 }
 
 @Composable
-private fun EmptyStart(modifier: Modifier) {
+private fun EmptyStart(saveFailed: Boolean, modifier: Modifier) {
     // Scrollable so that the pull to refresh works here too.
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // With full storage there is no first reading to wait for.
+        if (saveFailed) NoticeRow(stringResource(R.string.start_save_failed))
         Text(stringResource(R.string.start_empty_title), style = MaterialTheme.typography.titleLarge)
         Text(stringResource(R.string.start_empty_text), style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant)

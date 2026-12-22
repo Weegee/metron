@@ -79,6 +79,18 @@ class PagesContentTest {
     }
 
     @Test
+    fun aReadingThatCouldNotBeSavedIsSaidOnTheOverview() {
+        var state by mutableStateOf(UiFixtures.deep.copy(saveFailed = true))
+        show { Overview(state) }
+        exists(context.getString(R.string.start_save_failed), 1)
+        // Also before the first reading, when there is nothing else to show.
+        state = UiFixtures.firstStart.copy(saveFailed = true)
+        compose.onNodeWithText(context.getString(R.string.start_save_failed)).assertIsDisplayed()
+        state = UiFixtures.deep
+        exists(context.getString(R.string.start_save_failed), 0)
+    }
+
+    @Test
     fun aPickedSectionNamesItsOwnDrain() {
         val section = UiFixtures.deep.report!!.copy(drainPercentPerHour = 9.5, drainScreenOffPercentPerHour = 7.5)
         show { History(UiFixtures.deepSelected.copy(sectionReport = section)) }

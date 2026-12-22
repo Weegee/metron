@@ -37,11 +37,16 @@ class MainViewModelTest {
     private var now = 1_766_400_000_000L
     private var access: AccessState = UiFixtures.accessBasic
     private var usage: List<AppUsage>? = null
+    /** What the next reading fails with. */
+    private var broken: Exception? = null
     private var battery = BatteryReading(now, 64, 3_000_000, -200_000, -180_000, 300, 3900, false, 3, 2, 582, false)
 
     private val repository = SnapshotRepository(
         db = db,
-        readBattery = { battery.copy(timeMs = now) },
+        readBattery = {
+            broken?.let { throw it }
+            battery.copy(timeMs = now)
+        },
         readAccess = { access },
         readUsage = { _, _ -> usage },
         readTraffic = { _, _ -> null },
@@ -200,6 +205,29 @@ class MainViewModelTest {
         settle { shown.updatedMs == moved }
         assertEquals(moved, shown.updatedMs)
         assertEquals(moved, shown.sinceMs)
+        job.cancel()
+    }
+
+    @Test
+    fun aReadingThatCannotBeSavedIsReportedAndDoesNotEndTheApp() {
+        val vm = restartWith(UiFixtures.accessBasic, UiFixtures.accessBasic)
+        var shown = StartUiState()
+        val job = kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) { vm.state.collect { shown = it } }
+        for (failure in listOf(android.database.sqlite.SQLiteFullException(), java.io.IOException())) {
+            broken = failure
+            now += 61_000
+            vm.refresh()
+            settle { shown.saveFailed }
+            assertEquals(true, shown.saveFailed)
+            broken = null
+            // A skipped reading wrote nothing and proves nothing.
+            vm.refresh(Long.MAX_VALUE)
+            settle { false }
+            assertEquals(true, shown.saveFailed)
+            vm.refresh(0L)
+            settle { !shown.saveFailed }
+            assertEquals(false, shown.saveFailed)
+        }
         job.cancel()
     }
 

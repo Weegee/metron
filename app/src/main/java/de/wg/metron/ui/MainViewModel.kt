@@ -3,6 +3,7 @@ package de.wg.metron.ui
 
 import kotlin.math.roundToInt
 import android.app.Application
+import android.database.sqlite.SQLiteException
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.createSavedStateHandle
@@ -34,8 +35,10 @@ import de.wg.metron.data.AndroidLiveReader
 import de.wg.metron.data.LiveReader
 import de.wg.metron.data.ServiceState
 import de.wg.metron.store.SnapshotEntity
+import de.wg.metron.store.SnapshotOutcome
 import de.wg.metron.store.SnapshotRepository
 import de.wg.metron.store.withoutWrongTimes
+import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -74,6 +77,8 @@ class MainViewModel(
     private val access = MutableStateFlow<AccessState?>(null)
     /** Number of refreshes on the way, so that the screen can say that values are being read. */
     private val reading = MutableStateFlow(0)
+    /** Set when a reading could not be saved, until one is saved again. */
+    private val saveFailed = MutableStateFlow(false)
     /** Which foreground services run or have ended, as of the last refresh. */
     private val services = MutableStateFlow<Map<String, ServiceState>>(emptyMap())
     private val cache = ConcurrentHashMap<Long, SnapshotData>()
@@ -95,11 +100,12 @@ class MainViewModel(
     }.conflate() // What was picked meanwhile is skipped, only the newest is worked out.
         .map { it() }.flowOn(Dispatchers.Default)
 
-    val state: StateFlow<StartUiState> = combine(built, reading, services) { s, running, now ->
+    val state: StateFlow<StartUiState> = combine(built, reading, services, saveFailed) { s, running, now, unsaved ->
         // A service that has ended is a fact in the detail, not something to act on at the top.
         fun List<FindingUi>.toActOn() =
             filterNot { it.kind == FindingKind.LONG_FOREGROUND_SERVICE && now[it.key] is ServiceState.Ended }
-        s.copy(updating = running > 0, services = now, findings = s.findings.toActOn(), hiddenFindings = s.hiddenFindings.toActOn())
+        s.copy(updating = running > 0, saveFailed = unsaved, services = now, findings = s.findings.toActOn(),
+            hiddenFindings = s.hiddenFindings.toActOn())
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StartUiState())
 
     fun select(range: Pair<Long, Long>?) {
@@ -143,9 +149,16 @@ class MainViewModel(
                     // Right after an update from 0.1.1 the newest snapshot has deep access but no usable charge values.
                     val outdated = newest?.accessLevel == Level.DEEP.name && newest.powerSource == null && newest.checkinFailure == null
                     val changed = outdated || newest != null && newest.accessLevel != now.level.name
-                    repository.takeSnapshot(if (changed) 0L else minGapMs)
+                    val outcome = repository.takeSnapshot(if (changed) 0L else minGapMs)
                     services.value = readServices()
+                    // A skipped reading wrote nothing, so it says nothing about saving.
+                    if (outcome != SnapshotOutcome.Skipped) saveFailed.value = false
                 }
+            } catch (_: SQLiteException) {
+                // Most likely full storage: the screen says so instead of the app ending.
+                saveFailed.value = true
+            } catch (_: IOException) {
+                saveFailed.value = true
             } finally {
                 reading.update { it - 1 }
             }

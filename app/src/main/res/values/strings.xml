@@ -92,6 +92,7 @@
     <string name="start_empty_title">Metron is collecting the first values.</string>
     <string name="start_empty_text">The history fills up over the next few hours.</string>
     <string name="start_dump_failed">Deep values could not be read just now (%1$s). Tap to check the access.</string>
+    <string name="start_save_failed">The values could not be saved. Is the storage full?</string>
     <string name="failure_no_access">no access</string>
     <string name="failure_refused">Android refused</string>
     <string name="failure_service_error">service error</string>
