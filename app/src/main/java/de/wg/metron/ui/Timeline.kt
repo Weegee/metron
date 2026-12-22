@@ -77,6 +77,7 @@ fun Timeline(
     description: String = stringResource(R.string.timeline_label),
     plotHeight: androidx.compose.ui.unit.Dp = 120.dp,
     onDrag: (Pair<Long, Long>?) -> Unit = {},
+    onUnmeasured: (Boolean) -> Unit = {},
     onOpen: ((LaneKind?) -> Unit)? = null,
 ) {
     val span = (timeline.endMs - timeline.startMs).coerceAtLeast(1)
@@ -94,6 +95,7 @@ fun Timeline(
     LaunchedEffect(selection) { marked = null }
     val select by rememberUpdatedState(onSelect)
     val drag by rememberUpdatedState(onDrag)
+    val unmeasured by rememberUpdatedState(onUnmeasured)
     fun pick(range: Pair<Long, Long>?) {
         marked = range?.let(::fractions)
         select(range)
@@ -102,6 +104,7 @@ fun Timeline(
         .pointerInput(timeline) {
             detectTapGestures { offset ->
                 if (offset.x < bodyLeft[0]) return@detectTapGestures
+                unmeasured(false)
                 val level = open?.takeIf { offset.y < curveBottom[0] }
                 if (level != null) level(null) else pick(TimelineBuilder.stepAt(timeline, timeAt(offset.x, size.width)))
             }
@@ -112,13 +115,15 @@ fun Timeline(
             var range: Pair<Long, Long>? = null
             fun part(x: Float) = ((x - bodyLeft[0]) / (size.width - bodyLeft[0])).coerceIn(0f, 1f)
             detectHorizontalDragGestures(
-                onDragStart = { startX = it.x; range = null },
+                onDragStart = { startX = it.x; range = null; unmeasured(false) },
                 onDragEnd = { range?.let(::pick) ?: run { marked = null; drag(null) } },
-                onDragCancel = { marked = null; drag(null) },
+                onDragCancel = { marked = null; drag(null); unmeasured(false) },
             ) { change, _ ->
                 val x = change.position.x
                 marked = minOf(part(startX), part(x)) to maxOf(part(startX), part(x))
                 val next = TimelineBuilder.snap(timeline, timeAt(startX, size.width), timeAt(x, size.width))
+                // Before the first reading or after the last one no range covers a step.
+                unmeasured(next == null)
                 if (next != range) { range = next; drag(next) }
             }
         }

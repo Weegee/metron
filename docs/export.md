@@ -20,7 +20,7 @@ to send it. The file goes through the Android share sheet; Metron has no network
   are of all the use Android estimated, and time on the charger may count too.
 - JSON names the source in `powerSource` (`USAGE` or `CHECKIN`) and lists the `components` of each app.
 - The JSON field names are English; missing values are `null` and never left out. Later versions only add fields.
-- Without deep values the app values that need them read "n/a (needs adb or Shizuku)", and **Raw data** shows "Needs deep values"
+- Without deep values the app values that need them read "n/a (needs adb or Shizuku)", and **Raw data** shows "Needs more access"
   instead of a button. See [Unlock deep values](grant-access.md).
 - Some Android 14 versions put the account name, often an e-mail address, into the names of syncs. Metron cuts it out before
   it keeps the raw text.

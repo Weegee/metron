@@ -1,0 +1,136 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package de.wg.metron.ui
+
+import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.test.core.app.ApplicationProvider
+import de.wg.metron.R
+import de.wg.metron.core.analysis.FindingKind
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** What the pages show in states that a phone test or a first reading tripped over. */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w411dp-h2000dp")
+class PagesContentTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val format by lazy { Format(context) }
+
+    private fun show(content: @Composable () -> Unit) = compose.setContent { MetronTheme(content = content) }
+
+    private fun exists(text: String, times: Int) {
+        compose.onAllNodesWithText(text, substring = true).assertCountEquals(times)
+    }
+
+    private fun drain(value: Double) = context.getString(R.string.start_drain, format.percent(value))
+
+    private fun screenOff(value: Double) = context.getString(R.string.start_drain_screen_off, format.percent(value))
+
+    @Test
+    fun aPickedSectionNamesItsOwnDrain() {
+        val section = UiFixtures.deep.report!!.copy(drainPercentPerHour = 9.5, drainScreenOffPercentPerHour = 7.5)
+        show { History(UiFixtures.deepSelected.copy(sectionReport = section)) }
+        exists(drain(9.5), 1)
+        exists(screenOff(7.5), 1)
+        exists(drain(3.8), 0)
+        exists(screenOff(2.9), 0)
+    }
+
+    @Test
+    fun aPickedSectionWithoutADrainNamesNone() {
+        val section = UiFixtures.deep.report!!.copy(drainPercentPerHour = null, drainScreenOffPercentPerHour = null)
+        show { History(UiFixtures.deepSelected.copy(sectionReport = section)) }
+        exists(drain(3.8), 0)
+        exists(screenOff(2.9), 0)
+    }
+
+    @Test
+    fun aDragWhereNothingWasMeasuredSaysSo() {
+        val timeline = UiFixtures.deep.timeline!!
+        // As much again before the first reading: the left half of the axis has nothing.
+        val state = UiFixtures.deep.copy(timeline = timeline.copy(startMs = 2 * timeline.startMs - timeline.endMs))
+        show { History(state) }
+        val chart = compose.onNodeWithContentDescription(context.getString(R.string.timeline_label), substring = true)
+        chart.performTouchInput {
+            down(Offset(width * 0.2f, 20f))
+            for (i in 1..10) moveBy(Offset(width * 0.015f, 0f))
+        }
+        compose.waitForIdle()
+        exists("No measurement there yet", 1)
+        chart.performTouchInput { up() }
+        compose.waitForIdle()
+        exists("No measurement there yet", 1)
+        chart.performTouchInput { click(Offset(width * 0.9f, height - 4f)) }
+        compose.waitForIdle()
+        exists("No measurement there yet", 0)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h640dp")
+    fun aFindingThatComesBackIsScrolledIntoView() {
+        val all = (1..8).map {
+            FindingUi(FindingKind.BACKGROUND_CPU, "org.example.app$it", "App no. $it", 60_000.0 * it, UiFixtures.since)
+        }
+        var state by mutableStateOf(UiFixtures.deep.copy(findings = all))
+        show { FindingsPage(state, PageActions(), {}, {}, { state = state.copy(findings = all.drop(1)) }, {}, {}) }
+        compose.onAllNodesWithText(context.getString(R.string.findings_hide)).onFirst().performClick()
+        compose.waitForIdle()
+        state = state.copy(findings = all)
+        compose.waitForIdle()
+        compose.onNodeWithText("App no. 1", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun onTheChargerThePeriodIsStillNamed() {
+        val state = UiFixtures.charging
+        show { Overview(state) }
+        exists(format.duration(state.report!!.unpluggedMs!!) + " of it on battery", 1)
+    }
+
+    @Test
+    fun theListAddsUpToTheRing() {
+        show { Overview(UiFixtures.deep) }
+        // Once in the legend of the ring, once over the rows that make it up.
+        for ((name, percent) in listOf(R.string.ring_android to 12, R.string.export_part_other to 4)) {
+            exists(context.getString(R.string.tab_with_share, context.getString(name), format.wholePercent(percent)), 2)
+        }
+    }
+
+    @Test
+    fun theCapacityStandsBesideTheOneWhenNew() {
+        show { Battery(UiFixtures.deep) }
+        exists("about 4,360 of 5,022", 1)
+    }
+
+    @Test
+    fun theCapacityWhenNewCanBeEnteredWithoutAnyAccess() {
+        show { Settings(UiFixtures.basic) }
+        exists(context.getString(R.string.capacity_dialog_title), 1)
+    }
+
+    @Test
+    fun theSheetOfTheLevelNamesAndroidServicesApartFromApps() {
+        show { LaneSheetContent(UiFixtures.deep, null) {} }
+        exists(context.getString(R.string.list_android_services), 1)
+    }
+}

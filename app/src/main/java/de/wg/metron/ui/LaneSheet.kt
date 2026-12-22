@@ -113,20 +113,40 @@ fun LaneSheetContent(state: StartUiState, lane: LaneKind?, modifier: Modifier = 
             }
             AxisLabels(shown)
         }
+        barLength(shown, lane, format)?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         Text(stringResource(meaning(lane)), style = MaterialTheme.typography.bodyLarge)
         Facts(laneFacts(state, shown, lane, format))
-        val apps = laneApps(state.listApps, lane)
-        if (apps.isNotEmpty()) {
-            SectionTitle(stringResource(appsTitle(lane)), Modifier.padding(top = 8.dp))
-            Column {
-                apps.forEach { (row, value) ->
-                    ListRow({ AppIcon(row.iconPackage, row.name) }, row.name, "", laneValue(value, lane, format), Modifier) {
-                        onOpenApp(row.report.key)
-                    }
-                }
+        // As everywhere else, what belongs to Android is named apart from the apps.
+        val (services, apps) = state.listApps.partition { it.androidService }
+        LaneApps(appsTitle(lane), laneApps(apps, lane), lane, format, onOpenApp)
+        LaneApps(R.string.list_android_services, laneApps(services, lane), lane, format, onOpenApp)
+    }
+}
+
+@Composable
+private fun LaneApps(title: Int, apps: List<LaneApp>, lane: LaneKind?, format: Format, onOpenApp: (String) -> Unit) {
+    if (apps.isEmpty()) return
+    SectionTitle(stringResource(title), Modifier.padding(top = 8.dp))
+    Column {
+        apps.forEach { (row, value) ->
+            ListRow({ AppIcon(row.iconPackage, row.name) }, row.name, "", laneValue(value, lane, format), Modifier) {
+                onOpenApp(row.report.key)
             }
         }
     }
+}
+
+/** How much time one bar stands for; null without bars. */
+@Composable
+private fun barLength(timeline: TimelineUi, lane: LaneKind?, format: Format): String? {
+    val lengths = timeline.lanes.firstOrNull { it.kind == lane }?.segments.orEmpty().map { it.toMs - it.fromMs }
+    if (lengths.isEmpty()) return null
+    val shortest = format.duration(lengths.min())
+    val longest = format.duration(lengths.max())
+    return if (shortest == longest) stringResource(R.string.sheet_bar_one, shortest)
+    else stringResource(R.string.sheet_bar_range, shortest, longest)
 }
 
 private val CHART_HEIGHT = 160.dp

@@ -49,6 +49,7 @@
     <string name="export_part_idle">Idle</string>
     <string name="export_part_android_system">Android system</string>
     <string name="export_part_other">Other</string>
+    <string name="part_other">Other hardware</string>
     <string name="export_battery_heading">Battery</string>
     <string name="export_temperature">Temperature: %1$s °C</string>
     <string name="export_capacity">Estimated capacity: %1$s mAh</string>
@@ -121,10 +122,10 @@
     <string name="row_active">%1$s active</string>
     <string name="list_empty">No app was active in this section.</string>
     <string name="locked_deep_title">Deep values missing</string>
-    <string name="locked_deep_text">Computing time, time kept awake and share per app: unlock with adb or Shizuku</string>
+    <string name="locked_deep_text">See how much each app computes, how long it keeps the phone awake and its share of the battery. Tap to see the steps.</string>
     <string name="locked_usage_title">Access missing</string>
-    <string name="locked_usage_text">Time per app with usage access, computing and awake time with adb or Shizuku</string>
-    <string name="locked_system">Share of screen, mobile network and system: unlock with adb or Shizuku</string>
+    <string name="locked_usage_text">See how long each app ran and how much battery it used. Tap to see the steps.</string>
+    <string name="locked_system">See how much battery the screen, the mobile network and Android use. Tap to see the steps.</string>
     <string name="locked_open">Open access</string>
     <string name="finding_background_cpu">%1$s is active in the background: %2$s CPU since %3$s.</string>
     <string name="finding_stuck_wakelock">%1$s kept the phone awake for %2$s in one go.</string>
@@ -161,7 +162,7 @@
     <string name="access_shizuku_running">Shizuku is running: connect again after each restart</string>
     <string name="access_shizuku_connect">Connect with Shizuku</string>
     <string name="access_note">Metron checks the access when you come back.</string>
-    <string name="locked_apps">Time per app: allow usage access</string>
+    <string name="locked_apps">See how long each app ran. Tap to see the steps.</string>
     <string name="row_on_screen_plain">on screen</string>
     <string name="lane_wakelock">Kept awake</string>
     <string name="lane_network">Data</string>
@@ -171,6 +172,7 @@
     <string name="health_temperature">Temperature</string>
     <string name="health_capacity">Capacity</string>
     <string name="health_capacity_value">about %1$s\u00A0mAh</string>
+    <string name="health_capacity_value_of">about %1$s of %2$s\u00A0mAh</string>
     <string name="detail_activity_share">Share of the battery use over time</string>
     <string name="detail_activity">Activity over time</string>
     <string name="detail_activity_label">Activity of %1$s over time</string>
@@ -200,7 +202,7 @@
     <string name="fact_packages">Packages</string>
     <string name="fact_active">Active</string>
     <string name="fact_radio_share">Radio busy, of the time on battery</string>
-    <string name="locked_app_values">Computing time, time kept awake, alarms, background jobs and GPS: unlock with adb or Shizuku</string>
+    <string name="locked_app_values">See this app’s computing time, time kept awake, alarms, background jobs and GPS. Tap to see the steps.</string>
     <string name="system_other_parts">Other parts</string>
     <string name="system_kernel_wakelocks">What kept the phone awake</string>
     <string name="system_wakeup_reasons">What woke the phone</string>
@@ -214,7 +216,7 @@
     <string name="export_sheet_json_text">For scripts and other tools</string>
     <string name="export_sheet_raw">Raw data (batterystats)</string>
     <string name="export_sheet_raw_text">The last raw values as Android writes them</string>
-    <string name="export_sheet_raw_locked">Needs deep values: unlock with adb or Shizuku</string>
+    <string name="export_sheet_raw_locked">Needs more access. Tap to see the steps.</string>
     <string name="export_failed">The export did not work.\nCause: %1$s</string>
     <string name="export_retry">Try again</string>
     <string name="app_unknown">Unknown app (ID %1$s)</string>
@@ -225,6 +227,7 @@
     <string name="shares_pending">Not enough time on battery for shares yet</string>
     <string name="no_cpu">Android does not estimate here how much battery the apps’ computing takes.</string>
     <string name="no_cpu_unattributed">That battery use is part of “Not attributed”.</string>
+    <string name="no_cpu_ring">That battery use is part of “Other”, under “Not attributed”.</string>
     <string name="access_adb_needs">You need: USB debugging on in the developer options, the phone connected by USB, adb on the computer.</string>
     <string name="export_sheet_period">Period: since %1$s</string>
     <string name="action_refresh">Refresh now</string>
@@ -277,6 +280,7 @@
     <string name="info_unattributed_normal">What Android names per app and part are estimates. What the battery gave out beyond them stands here.</string>
     <string name="info_unattributed_term">actual drain minus estimated use</string>
     <string name="timeline_charging">Shaded: on the charger</string>
+    <string name="timeline_unmeasured">No measurement there yet.</string>
     <string name="finding_strong">Stands out strongly</string>
     <string name="finding_notice">Worth a look</string>
     <string name="list_since">Since %1$s</string>
@@ -416,7 +420,7 @@
     <string name="settings_capacity_entered">%1$s mAh, entered by you</string>
     <string name="settings_export_text">Save or share the values as a file</string>
     <string name="action_undo">Undo</string>
-    <string name="findings_hide">Hide</string>
+    <string name="findings_hide">Hide until next charge</string>
     <string name="findings_fine">This is fine</string>
     <string name="findings_hidden">Hidden until the next charge</string>
     <string name="findings_fine_app_done">No more findings about %1$s</string>
@@ -435,8 +439,10 @@
     <string name="timeline_open_level">Battery level in detail</string>
     <string name="sheet_level_title">Battery level</string>
     <string name="sheet_chart_label">%1$s, chart from %2$s to %3$s</string>
-    <string name="sheet_top_all">active all the time</string>
-    <string name="sheet_top_core">one core busy all the time</string>
+    <string name="sheet_top_all" formatted="false">100% of the time</string>
+    <string name="sheet_top_core" formatted="false">100% of one processor core</string>
+    <string name="sheet_bar_one">Each bar is %1$s long, from one reading to the next.</string>
+    <string name="sheet_bar_range">Each bar runs from one reading to the next, here %1$s to %2$s.</string>
     <string name="sheet_screen_height">The taller a bar, the longer the screen was on in that section. This is time, not power used.</string>
     <string name="sheet_cell_height">The taller a bar, the longer the mobile radio was active in that section. This is time, not power used.</string>
     <string name="sheet_cpu_height">The taller a bar, the more computing in that section: full height is as much as one core working all the time. This is time, not power used.</string>

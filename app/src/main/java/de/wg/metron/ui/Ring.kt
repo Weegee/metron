@@ -54,15 +54,7 @@ fun ringSegments(apps: List<AppRow>, system: List<SystemReport>): List<RingSegme
     }
     apps.forEach { add(if (it.androidService) RingKind.ANDROID else RingKind.APPS, it.report.sharePercent) }
     system.forEach {
-        add(
-            when (it.part) {
-                SystemPart.SCREEN -> RingKind.SCREEN
-                SystemPart.CELL -> RingKind.CELL
-                SystemPart.ANDROID_SYSTEM, SystemPart.IDLE -> RingKind.ANDROID
-                else -> RingKind.OTHER
-            },
-            it.sharePercent,
-        )
+        add(ringKind(it.part), it.sharePercent)
     }
     val sum = exact.sum()
     if (sum <= 0) return null
@@ -77,6 +69,14 @@ fun ringSegments(apps: List<AppRow>, system: List<SystemReport>): List<RingSegme
         left--
     }
     return RingKind.entries.mapNotNull { kind -> whole[kind.ordinal].takeIf { it > 0 }?.let { RingSegment(kind, it) } }
+}
+
+/** The group of the ring a part of the system counts in. */
+fun ringKind(part: SystemPart) = when (part) {
+    SystemPart.SCREEN -> RingKind.SCREEN
+    SystemPart.CELL -> RingKind.CELL
+    SystemPart.ANDROID_SYSTEM, SystemPart.IDLE -> RingKind.ANDROID
+    else -> RingKind.OTHER
 }
 
 fun ChartColors.of(kind: RingKind) = when (kind) {

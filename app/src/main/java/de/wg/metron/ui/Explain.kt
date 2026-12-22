@@ -104,10 +104,13 @@ object Explanations {
         )
     }
 
-    /** [inUnattributed]: there is a "Not attributed" which the computing power is therefore part of. */
+    /**
+     * [inUnattributed]: there is a "Not attributed" which the computing power is therefore part of. [ring]: the ring is
+     * in sight, where that part goes by the name of its group.
+     */
     @Composable
-    fun noCpuText(inUnattributed: Boolean): String = stringResource(R.string.no_cpu) +
-        if (inUnattributed) " " + stringResource(R.string.no_cpu_unattributed) else ""
+    fun noCpuText(inUnattributed: Boolean, ring: Boolean = false): String = stringResource(R.string.no_cpu) +
+        if (inUnattributed) " " + stringResource(if (ring) R.string.no_cpu_ring else R.string.no_cpu_unattributed) else ""
 
     /** Android's statistics leave out the time on the charger; screen times from usage events count it. */
     fun chargerLeftOut(level: Level) = level == Level.DEEP

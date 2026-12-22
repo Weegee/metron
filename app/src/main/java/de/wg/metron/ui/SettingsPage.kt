@@ -63,18 +63,16 @@ fun SettingsPage(
         ) {
             Column(Modifier.widthIn(max = MaxContentWidth).fillMaxWidth()) {
                 SettingRow(stringResource(R.string.access_title), accessText(state), onOpenAccess)
-                state.health?.let { health ->
-                    val value = health.designMah?.let { format.number(it.toDouble(), 0) }
-                    SettingRow(
-                        stringResource(R.string.capacity_dialog_title),
-                        when {
-                            value == null -> stringResource(R.string.health_unknown)
-                            health.enteredMah != null -> stringResource(R.string.settings_capacity_entered, value)
-                            else -> stringResource(R.string.settings_capacity_phone, value)
-                        },
-                        onCapacityWhenNew,
-                    )
-                }
+                val value = state.health?.designMah?.let { format.number(it.toDouble(), 0) }
+                SettingRow(
+                    stringResource(R.string.capacity_dialog_title),
+                    when {
+                        value == null -> stringResource(R.string.health_unknown)
+                        state.health.enteredMah != null -> stringResource(R.string.settings_capacity_entered, value)
+                        else -> stringResource(R.string.settings_capacity_phone, value)
+                    },
+                    onCapacityWhenNew,
+                )
                 if (state.report != null) {
                     SettingRow(stringResource(R.string.export_sheet_title), stringResource(R.string.settings_export_text), onExport)
                 }
