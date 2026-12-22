@@ -134,3 +134,15 @@ fun List<SnapshotEntity>.withoutWrongTimes(): List<SnapshotEntity> {
     var next = Long.MAX_VALUE
     return asReversed().filter { row -> (row.timeMs <= next).also { if (it) next = row.timeMs } }.asReversed()
 }
+
+/**
+ * These rows without the newest ones whose deep values could not be read, so that the last good ones stay as they
+ * were at their time. Not after a charge: then they tell of an earlier period, and what is known since counts.
+ */
+fun List<SnapshotEntity>.upToLastDeep(): List<SnapshotEntity> {
+    val good = indexOfLast { it.windowStartClockMs != null }
+    if (good < 0 || drop(good + 1).any { it.checkinFailure == null }) return this
+    // One point up can be the gauge correcting itself, as in chargedUnseen.
+    val charged = drop(good).zipWithNext().any { (a, b) -> !b.plugged && (a.plugged || b.levelPercent - a.levelPercent > 1) }
+    return if (charged) this else take(good + 1)
+}

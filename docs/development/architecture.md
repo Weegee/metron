@@ -29,7 +29,8 @@ the error markers of `DumpOutput`.
 ## Counters and charge
 
 The checkin gives the counters (times, bytes, alarms) and the package names, `--usage` the charge, on battery only
-([usage-format.md](usage-format.md)). A failed `--usage` counts as a failed dump: no made-up shares. Each snapshot
+([usage-format.md](usage-format.md)). A failed `--usage` counts as a failed dump: no made-up shares. Until
+the next good one, or a charge, the app shows the last good snapshot with its time (`upToLastDeep`). Each snapshot
 stores the source of its charge (`USAGE` or `CHECKIN`); a range only subtracts and adds snapshots of one source.
 
 The database is at schema 3 (`app/schemas/`). Migration 1 to 2 keeps all rows; the charge values of 0.1.1 have no

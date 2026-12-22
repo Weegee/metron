@@ -37,6 +37,7 @@ import de.wg.metron.data.ServiceState
 import de.wg.metron.store.SnapshotEntity
 import de.wg.metron.store.SnapshotOutcome
 import de.wg.metron.store.SnapshotRepository
+import de.wg.metron.store.upToLastDeep
 import de.wg.metron.store.withoutWrongTimes
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
@@ -168,8 +169,8 @@ class MainViewModel(
     /** Foreground services of the current period; without usage access there is nothing to say. */
     private suspend fun readServices(): Map<String, ServiceState> {
         val newest = repository.dao.latest() ?: return emptyMap()
-        val rows = repository.dao.between(newest.timeMs - SnapshotRepository.RETENTION_MS, newest.timeMs).withoutWrongTimes()
-        val from = period(rows, newest).fromMs
+        val rows = repository.dao.between(newest.timeMs - SnapshotRepository.RETENTION_MS, newest.timeMs).withoutWrongTimes().upToLastDeep()
+        val from = period(rows, rows.last()).fromMs
         return live.services(from, clock()).orEmpty()
     }
 
@@ -179,7 +180,9 @@ class MainViewModel(
         selection: Pair<Long, Long>?,
         tab: ListTab,
     ): StartUiState {
-        val rows = stored.withoutWrongTimes()
+        val read = stored.withoutWrongTimes()
+        // While the newest deep values are missing, the screen stays at the last good ones, with their time.
+        val rows = read.upToLastDeep()
         val latest = rows.lastOrNull() ?: return StartUiState(loading = false, nowMs = clock(), access = accessState, tab = tab)
         val period = period(rows, latest)
         val from = period.fromMs
@@ -240,7 +243,7 @@ class MainViewModel(
             sinceMs = report.fromMs,
             drainPerHour = report.drainPercentPerHour,
             drainScreenOffPerHour = report.drainScreenOffPercentPerHour,
-            checkinFailure = latest.checkinFailure,
+            checkinFailure = read.last().checkinFailure,
             findings = open.map(::shown),
             hiddenFindings = hidden.map(::shown),
             fine = fine,

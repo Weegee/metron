@@ -8,6 +8,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import de.wg.metron.data.AccessDetector
 import de.wg.metron.core.analysis.Finding
+import de.wg.metron.core.analysis.Level
 import de.wg.metron.core.analysis.FindingKind
 import de.wg.metron.data.AccessState
 import de.wg.metron.data.AppUsage
@@ -19,6 +20,7 @@ import de.wg.metron.data.DumpResult
 import de.wg.metron.data.DumpsysRunner
 import de.wg.metron.store.MetronDatabase
 import de.wg.metron.store.SnapshotRepository
+import de.wg.metron.store.upToLastDeep
 import java.io.File
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -126,6 +128,62 @@ class MainViewModelTest {
         vm.refresh()
         settle { count() == 2 }
         assertEquals(2, count())
+    }
+
+    @Test
+    fun aFailedReadingLeavesTheLastGoodOneOnScreen() {
+        access = UiFixtures.accessDeep
+        val hour = 60 * 60_000L
+        fun read(level: Int, plugged: Boolean) {
+            now += hour
+            battery = battery.copy(levelPercent = level, plugged = plugged)
+            runBlocking { repository.takeSnapshot(0L) }
+        }
+        read(80, plugged = false)
+        read(64, plugged = false)
+        val good = now
+        val since = good - 5 * hour
+        db.openHelper.writableDatabase.execSQL(
+            "UPDATE snapshot SET checkinFailure = NULL, powerSource = 'USAGE', windowStartClockMs = $since, unpluggedMs = ${5 * hour}, " +
+                "screenOffMs = ${4 * hour}, screenOnMs = $hour, mobileRadioActiveMs = 0 WHERE timeMs = $good",
+        )
+        val detector = object : AccessDetector(context) {
+            override fun current() = access
+        }
+        fun state(): StartUiState {
+            val vm = MainViewModel(context as android.app.Application, SavedStateHandle(), repository, detector) { now }
+            var shown = StartUiState()
+            val job = kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) { vm.state.collect { shown = it } }
+            settle { shown.hasData }
+            job.cancel()
+            return shown
+        }
+        assertEquals(listOf(good, since, null), state().let { listOf(it.updatedMs, it.sinceMs, it.checkinFailure) })
+        // Every reading from here on fails, as the dumpsys of this test does.
+        read(60, plugged = false)
+        read(61, plugged = false)
+        val held = state()
+        assertEquals(listOf(good, since, "NO_ACCESS"), held.let { listOf(it.updatedMs, it.sinceMs, it.checkinFailure) })
+        assertEquals(Level.DEEP to 64, held.level to held.levelPercent)
+        // On the charger the period goes on.
+        read(80, plugged = true)
+        assertEquals(good, state().updatedMs)
+        // Off it a new one begins, and the old values say nothing about it.
+        read(79, plugged = false)
+        assertEquals(now to Level.USAGE, state().let { it.updatedMs to it.level })
+    }
+
+    @Test
+    fun aChargeNobodySawOrLessAccessEndsTheLastGoodReading() {
+        access = UiFixtures.accessDeep
+        runBlocking { repository.takeSnapshot(0L) }
+        val failed = runBlocking { db.snapshots().latest()!! }
+        val good = failed.copy(checkinFailure = null, windowStartClockMs = 1)
+        assertEquals(listOf(good), listOf(good, failed).upToLastDeep())
+        assertEquals(2, listOf(good, failed.copy(levelPercent = 90)).upToLastDeep().size)
+        assertEquals(2, listOf(good, failed.copy(accessLevel = "USAGE", checkinFailure = null)).upToLastDeep().size)
+        assertEquals(2, listOf(failed, failed).upToLastDeep().size)
+        assertEquals(2, listOf(failed, good).upToLastDeep().size)
     }
 
     @Test
