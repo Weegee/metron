@@ -27,8 +27,9 @@ shows the same commands on its access sheet under **With adb from a computer**; 
 
 4. Open Metron again. It checks the access when you come back.
 
-All four grants are needed: without `INTERACT_ACROSS_USERS` Android refuses the dump with a security exception.
-The grants stay after restarts.
+Metron asks for all four grants. Android 14 to 17 refuse the battery statistics without `DUMP` or
+`PACKAGE_USAGE_STATS`, and the detailed part of them without `INTERACT_ACROSS_USERS`. `BATTERY_STATS` is there to read
+the battery health where the phone reports one. The grants stay after restarts.
 
 ## Unlock deep values with Shizuku
 
