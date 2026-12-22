@@ -54,8 +54,9 @@ Differences found and fixed:
 - UID 0 also has a `pwi` line with the label `uid` (the root UID); it lands in `uids[0]`.
 
 Seen but not explained: the first dump of the day from the shell had 3858 lines and more types (`cam`, `gble`), the
-next ones about 2300. AOSP prints a saved checkin file once and deletes it afterwards; whether that is the cause was
-not checked.
+next ones about 2300. AOSP prints a saved checkin file once and deletes it afterwards. An emulator with Android 16
+showed the same: after a new start of the statistics on unplugging, the first `--checkin` had the old ones. Metron therefore reads
+again when the age of the statistics has not grown by the time since its last reading.
 
 ## Run it
 

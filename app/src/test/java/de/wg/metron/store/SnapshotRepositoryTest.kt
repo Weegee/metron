@@ -40,6 +40,9 @@ class SnapshotRepositoryTest {
     private val usageFrom = ArrayList<Long>()
     private val usageTo = ArrayList<Long>()
     private var accessTakesMs = 0L
+    /** Answers of the next checkin commands, before the usual one. */
+    private val checkins = ArrayDeque<DumpResult>()
+    private var checkinReads = 0
     /** An Android without battery-only values: the charge comes from the checkin. */
     private var usageDump: DumpResult =
         DumpResult.Success("Estimated power use (mAh):\n  Capacity: 4000", DeepSource.ADB_GRANT, 100)
@@ -65,7 +68,7 @@ class SnapshotRepositoryTest {
             },
             readTraffic = { _, _ -> listOf(UidTraffic(10123, 5_000, 7_000, 4_000, 1_000), UidTraffic(1000, 10, 20, 0, 0)) },
             dumpsys = object : DumpsysRunner {
-                override suspend fun batterystatsCheckin() = dump
+                override suspend fun batterystatsCheckin() = (checkins.removeFirstOrNull() ?: dump).also { checkinReads++ }
                 override suspend fun batterystatsUsage() = usageDump
             },
             packagesForUid = { if (it == 10123) listOf("org.example.player") else emptyList() },
@@ -237,6 +240,36 @@ class SnapshotRepositoryTest {
         assertEquals("TIMEOUT", outcome.checkinFailure)
         assertTrue(db.snapshots().uidTotals(outcome.snapshotId).isEmpty())
         assertNull(db.snapshots().latest()!!.powerSource)
+    }
+
+    @Test
+    fun theLastTextOfOldStatisticsIsNotTakenForTheNewOnes() = runTest {
+        fun text(ageMs: Long, start: Long) = DumpResult.Success(
+            libRePods.replace(Regex("9,0,l,bt,.*"), "9,0,l,bt,0,$ageMs,$ageMs,$ageMs,$ageMs,$start,0,0,4950,4800000,5000000,0"),
+            DeepSource.ADB_GRANT, 900,
+        )
+        fun pass(ms: Long) { now += ms; elapsed += ms }
+        boot = "a"
+        val start = now - 3_600_000
+        checkins += listOf(text(3_600_000, start), text(3_600_000, start))
+        repo(deep).takeSnapshot(0)
+        // Nothing to compare the first one with: it is read twice.
+        assertEquals(2, checkinReads)
+
+        pass(1_800_000)
+        checkins += text(5_400_000, start)
+        repo(deep).takeSnapshot(0)
+        assertEquals(3, checkinReads)
+
+        // Unplugged ten minutes later: Android prints the old statistics once more, then the new ones.
+        pass(1_800_000)
+        checkins += listOf(text(6_000_000, start), text(1_200_000, now - 1_200_000))
+        repo(deep).takeSnapshot(0)
+        assertEquals(5, checkinReads)
+        val newest = db.snapshots().latest()!!
+        assertEquals(1_200_000L, newest.statsAgeMs)
+        assertEquals(now - 1_200_000, newest.windowStartClockMs)
+        assertTrue(",1200000,1200000,1200000,1200000," in lastCheckin.readText())
     }
 
     @Test
