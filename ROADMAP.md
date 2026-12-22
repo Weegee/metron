@@ -9,7 +9,7 @@ is in the [changelog](CHANGELOG.md).
 | --- | --- | --- |
 | 0.1.0, 0.1.1 | Overview since the last charge, warnings about hidden drain, export | released |
 | 0.1.2 | Correct shares, fresh values, clear explanations | released |
-| 0.1.3 | New start screen that shows at a glance where the power went | next |
+| 0.1.3 | Four pages, with a start page that shows at a glance where the power went; right shares after charging | next |
 
 **Known problem in 0.1.0 and 0.1.1:** the share of the drain per app can be wrong. Time on the charger is counted
 too, and the screen, mobile network, Wi-Fi and GPS are counted twice. 0.1.2 fixes this: please update.
@@ -24,7 +24,10 @@ too, and the screen, mobile network, Wi-Fi and GPS are counted twice. 0.1.2 fixe
 
 ## 0.2: say what helps
 
-Recommendations that fit the cause Metron measured.
+Recommendations that fit the cause Metron measured, from fixed rules and what is normal on your phone. Each one names
+the number it rests on. No language model decides.
+
+For that, Metron keeps daily values: two years unless you choose otherwise, with the storage they need next to the choice.
 
 ## 0.3: fix it from Metron
 
