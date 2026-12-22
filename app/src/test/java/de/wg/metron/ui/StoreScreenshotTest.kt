@@ -39,9 +39,12 @@ class StoreScreenshotTest {
         "org.example.store" to "App store",
     )
 
-    private fun List<FindingUi>.renamed() = map { it.copy(name = neutral[it.key] ?: it.name) }
+    /** 142 min of CPU in this period is a notice in the app, not a warning. */
+    private fun List<FindingUi>.renamed() = map { it.copy(name = neutral[it.key] ?: it.name, strong = false) }
     private fun StartUiState.renamed() =
-        copy(apps = apps.map { it.copy(name = neutral[it.iconPackage] ?: it.name) }, findings = findings.renamed())
+        copy(apps = apps.neutral(), sectionApps = sectionApps?.neutral(), findings = findings.renamed())
+
+    private fun List<AppRow>.neutral() = map { it.copy(name = neutral[it.iconPackage] ?: it.name) }
 
     @Test
     fun everyListedAppHasANeutralName() {

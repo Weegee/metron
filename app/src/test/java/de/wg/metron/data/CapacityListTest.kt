@@ -23,9 +23,10 @@ class CapacityListTest {
     }
 
     @Test
-    fun oneNameWithTwoBatteriesIsLeftOut() {
-        // The Chinese Xiaomi 17 has another battery than the one sold elsewhere.
-        assertEquals(6330, CapacityList.of(context, "pudding", "25113PN0EG"))
+    fun aBatteryNotProvenForTwoRegionsIsLeftOut() {
+        assertEquals(4610, CapacityList.of(context, "houji", "23127PN0CG"))
+        // The Xiaomi 17: the Chinese one has another battery than the one sold elsewhere.
+        assertNull(CapacityList.of(context, "pudding", "25113PN0EG"))
         assertNull(CapacityList.of(context, "pudding", "25113PN0EC"))
     }
 

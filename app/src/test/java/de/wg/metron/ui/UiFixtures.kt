@@ -184,7 +184,29 @@ object UiFixtures {
         ),
     )
 
-    val deepSelected = deep.copy(selection = (since + 480 * MIN) to (since + 630 * MIN))
+    private val sectionApps = listOf(
+        deepApps[0].copy(sharePercent = 36.0, backgroundMs = 150 * MIN),
+        app("org.example.browser", 14.0, 18 * MIN, 2 * MIN),
+        app("org.example.music", 6.0, 4 * MIN, 25 * MIN).copy(components = deepApps[1].components),
+        app("org.example.chat", 4.0, 5 * MIN, 6 * MIN),
+        app("org.example.maps", 2.0, 3 * MIN, 1 * MIN),
+        app("org.example.systemui", 8.0, 0, 6 * MIN),
+    )
+
+    private val sectionSystem = listOf(
+        SystemReport(SystemPart.SCREEN, 17.0, 45.0, 30 * MIN),
+        SystemReport(SystemPart.CELL, 6.0, 16.0, 80 * MIN),
+        SystemReport(SystemPart.ANDROID_SYSTEM, 4.0, 11.0, null),
+        SystemReport(SystemPart.UNATTRIBUTED, 3.0, 8.0, null),
+    )
+
+    val deepSelected = deep.copy(
+        selection = (since + 480 * MIN) to (since + 630 * MIN),
+        sectionApps = rows(sectionApps),
+        sectionReport = report(Level.DEEP, sectionApps, sectionSystem).copy(
+            fromMs = since + 480 * MIN, toMs = since + 630 * MIN, drainPercentPerHour = 5.4, drainScreenOffPercentPerHour = 4.1,
+        ),
+    )
 
     val deepSystem = deep.copy(tab = ListTab.SYSTEM)
 
