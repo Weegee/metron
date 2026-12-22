@@ -25,5 +25,6 @@ Chinese models, and Indian ones of Xiaomi, stay out: they often carry another ba
 ## Sources
 
 Makers' own pages, and the values makers give for Google's
-[Android Enterprise device directory](https://androidenterprisepartners.withgoogle.com/devices/). On 2026-12-22, all 65 phones that
-the LineageOS device files also describe had the same value there. One more differed by region and was left out.
+[Android Enterprise device directory](https://androidenterprisepartners.withgoogle.com/devices/). On 2026-12-22, all
+65 phones that the LineageOS device files also describe had the same value there. One more differed by region and was
+left out.

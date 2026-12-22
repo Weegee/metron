@@ -6,30 +6,16 @@ All notable changes to Metron are listed here. The format follows
 
 ## Unreleased
 
-- A bar at the bottom splits Metron into four pages: Overview with a ring of where the power went, History, Findings
-  and Battery. The gear opens the settings.
-- Findings can be hidden until the next charge or called fine, both with Undo. Their number stands at the icon.
-- On the History page, the name of a lane or the battery curve opens a large chart with its numbers and apps.
-- Shizuku access never worked in 0.1.0 to 0.1.2: the release build removed the helper it needs.
-- Updating to 0.1.2 set the screen times stored before to 0.
-- Shares wait for enough time on battery, and Metron says when Android does not estimate computing.
-- Services started up to a week ago are found, and a VPN app gets no card for its long service.
-- Battery health: measurements break off less often and can overrule a clearly higher value from the phone.
-- Raw data carries no account names any more and is deleted when deep values are gone.
-- A screen reader can step through the timeline. A Shizuku link that nothing can open no longer crashes Metron.
-- Picking a period in the timeline no longer stutters, and "Whole period" with an arrow leads back.
-- The timeline explains what the height of a bar means. The bars for data and alarms had no real scale; they are now
-  measured against the busiest section.
-- What woke the phone and what kept it awake is grouped by cause and explained. Findings stand below the timeline.
-- Wrong explanations are corrected, and the period since the charge holds after a clock change or restart, as does the order of
-  the readings.
-- A picked section names the source of its own shares. Without deep values the time on battery is named only when it is known.
-- The first reading after a charge no longer shows the statistics from before it.
-- Shares were too high when the phone was charged for a while in between. They now refer to all the battery gave out.
-- Metron knows the capacity when new of about 1,100 phone models, among them every Pixel phone that runs Android 14 or
-  newer. Battery health needs no entry there, and your own value still comes first.
-- An app that is installed only in another profile is no longer called removed.
-- An exported raw text is deleted together with the one it was made from.
+- Four pages with a bar at the bottom: Overview with a ring of where the power went, History, Findings and Battery.
+- Findings can be hidden until the next charge or called fine, and brought back.
+- History: tap a lane or the battery curve for a large chart. What kept the phone awake is grouped and explained.
+- Battery health knows the capacity when new of about 1,100 phone models. Your own value still comes first.
+- Fixed: shares were too high when the phone was charged for a while in between, and right after a charge.
+- Fixed: Shizuku access never worked in the released versions.
+- Fixed: the update to 0.1.2 set earlier screen times to 0.
+- Fixed: periods and the order of readings hold after a clock change or a restart.
+- Fixed: an app that is installed only in another profile was called removed.
+- Raw data no longer carries account names and is deleted when deep values are gone.
 
 ## 0.1.2 - 2026-12-22
 
