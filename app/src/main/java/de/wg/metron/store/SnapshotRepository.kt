@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.store
 
+import kotlin.coroutines.cancellation.CancellationException
+import de.wg.metron.data.InstalledApps
+import de.wg.metron.data.InstalledApp
 import android.content.Context
 import de.wg.metron.core.analysis.SYSTEM_PACKAGE
 import de.wg.metron.core.analysis.isSystemUid
@@ -42,6 +45,8 @@ class SnapshotRepository(
     /** Where the newest checkin text is kept for the raw export; never in the database or a log. */
     private val lastCheckinFile: File,
     private val clock: () -> Long = System::currentTimeMillis,
+    private val installedApps: () -> List<InstalledApp> = { emptyList() },
+    private val appIcon: (String) -> ByteArray? = { null },
 ) {
     private val mutex = Mutex()
     val dao: SnapshotDao get() = db.snapshots()
@@ -124,7 +129,20 @@ class SnapshotRepository(
             learnedCapacityMah = learnedMah,
         )
         val id = dao.insertSnapshot(snapshot, uids, usageRows, system)
+        rememberApps(now)
         SnapshotOutcome.Saved(id, level, failure)
+    }
+
+    /** Names and icons of what is installed now; a failure here never costs the snapshot. */
+    private suspend fun rememberApps(now: Long) {
+        runCatching {
+            val icons = dao.knownApps().filter { it.icon != null }.associate { (it.uid to it.packageName) to it.icon }
+            dao.rememberApps(installedApps().map { app ->
+                val icon = icons[app.uid to app.packageName] ?: if (app.removable) appIcon(app.packageName) else null
+                KnownAppEntity(app.uid, app.packageName, app.label, now, icon)
+            })
+            dao.forgetAppsUnseenSince(now - KNOWN_APPS_MS)
+        }.onFailure { if (it is CancellationException) throw it }
     }
 
     suspend fun deleteOlderThan(ms: Long): Int = dao.deleteOlderThan(ms)
@@ -176,6 +194,7 @@ class SnapshotRepository(
         const val FIRST_SECTION_MS = 30L * 60 * 1000
         const val RETENTION_MS = 10L * 24 * 60 * 60 * 1000
         const val TOP_ROWS = 30
+        const val KNOWN_APPS_MS = 60L * 24 * 60 * 60_000
         const val LAST_CHECKIN_FILE = "last-checkin.txt"
 
         fun create(context: Context): SnapshotRepository {
@@ -185,6 +204,7 @@ class SnapshotRepository(
             val battery = BatteryReader(app)
             val usage = UsageReader(app)
             val network = NetworkReader(app)
+            val installed = InstalledApps(app)
             return SnapshotRepository(
                 db = MetronDatabase.open(app),
                 readBattery = battery::read,
@@ -194,6 +214,8 @@ class SnapshotRepository(
                 dumpsys = DefaultDumpsysRunner(app, access, shizuku),
                 packagesForUid = { uid -> app.packageManager.getPackagesForUid(uid)?.toList().orEmpty() },
                 lastCheckinFile = File(app.filesDir, LAST_CHECKIN_FILE),
+                installedApps = installed::read,
+                appIcon = installed::icon,
             )
         }
     }

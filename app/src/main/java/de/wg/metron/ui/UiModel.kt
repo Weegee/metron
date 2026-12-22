@@ -50,7 +50,13 @@ data class FindingUi(
 }
 
 /** [androidService]: part of Android with an app ID, listed under System. */
-data class AppRow(val report: AppReport, val name: String, val androidService: Boolean = false)
+data class AppRow(
+    val report: AppReport,
+    val name: String,
+    val androidService: Boolean = false,
+    /** The package whose icon fits the row. */
+    val iconPackage: String? = report.packages.firstOrNull(),
+)
 
 /** Everything the start screen shows; built by [MainViewModel], drawn by [StartScreen]. */
 data class StartUiState(
@@ -108,6 +114,8 @@ data class AppDetailUi(
     val service: ServiceState? = null,
     val restricted: Boolean = false,
     val powerSource: PowerSource? = null,
+    val nameKind: NameKind = NameKind.INSTALLED,
+    val iconPackage: String? = app?.packages?.firstOrNull() ?: key.takeUnless { it.startsWith("uid:") },
 )
 
 data class SystemDetailUi(

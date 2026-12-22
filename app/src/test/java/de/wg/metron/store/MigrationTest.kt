@@ -52,6 +52,8 @@ class MigrationTest {
             assertEquals(0L, usage.foregroundMs)
             assertEquals(600L, usage.foregroundServiceMs)
             assertEquals(70L, usage.mobileBytes)
+            dao.rememberApps(listOf(KnownAppEntity(10100, "org.example.app", "App", 1000)))
+            assertEquals("App", dao.knownApps().single().label)
         }
         db.close()
     }

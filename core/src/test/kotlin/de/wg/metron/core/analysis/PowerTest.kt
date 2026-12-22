@@ -100,4 +100,11 @@ class PowerTest {
         assertEquals(mapOf("mobile_radio" to 0.0, "cpu" to 50.0), sync.components)
         assertEquals(100.0, shares(r).values.sum(), 0.001)
     }
+
+    @Test
+    fun theSameAppInAnotherProfileStaysApart() {
+        val main = Fixtures.uid(10101, 0, pkg = "org.example.app")
+        val other = Fixtures.uid(1010101, 0, pkg = "org.example.app")
+        assertEquals(listOf("org.example.app", "uid:1010101"), listOf(main, other).map(Analysis::keyOf))
+    }
 }

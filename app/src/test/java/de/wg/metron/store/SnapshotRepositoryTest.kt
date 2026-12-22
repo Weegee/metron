@@ -16,6 +16,8 @@ import java.io.File
 import kotlinx.coroutines.test.runTest
 import de.wg.metron.core.analysis.PowerSource
 import de.wg.metron.ui.SnapshotMapping
+import de.wg.metron.data.InstalledApp
+import org.junit.Assert.assertArrayEquals
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -140,5 +142,36 @@ class SnapshotRepositoryTest {
         assertEquals("TIMEOUT", outcome.checkinFailure)
         assertTrue(db.snapshots().uidTotals(outcome.snapshotId).isEmpty())
         assertNull(db.snapshots().latest()!!.powerSource)
+    }
+
+    @Test
+    fun installedAppsAreRememberedFor60Days() = runTest {
+        var installed = listOf(
+            InstalledApp(10101, "org.example.notes", "Notes", removable = true),
+            InstalledApp(1000, "android", "Android", removable = false),
+        )
+        val icons = ArrayList<String>()
+        var now = 1_766_000_000_000L
+        val dumps = object : DumpsysRunner {
+            override suspend fun batterystatsCheckin() = DumpResult.Failure(DumpFailure.NO_ACCESS, "test")
+            override suspend fun batterystatsUsage() = batterystatsCheckin()
+        }
+        val repo = SnapshotRepository(
+            db, ::battery, { basic }, { _, _ -> null }, { _, _ -> null }, dumps, { emptyList() }, lastCheckin,
+            { now }, { installed }, { icons += it; byteArrayOf(1, 2) },
+        )
+        repo.takeSnapshot(0)
+        installed = installed.drop(1)
+        now += 30L * 24 * 60 * 60_000
+        repo.takeSnapshot(0)
+        val kept = repo.dao.knownApps().associateBy { it.packageName }
+        assertEquals("Notes", kept.getValue("org.example.notes").label)
+        assertEquals(now - 30L * 24 * 60 * 60_000, kept.getValue("org.example.notes").lastSeenMs)
+        assertArrayEquals(byteArrayOf(1, 2), repo.dao.knownIcon("org.example.notes"))
+        assertNull(kept.getValue("android").icon)
+        assertEquals(listOf("org.example.notes"), icons)
+        now += 31L * 24 * 60 * 60_000
+        repo.takeSnapshot(0)
+        assertEquals(listOf("android"), repo.dao.knownApps().map { it.packageName })
     }
 }

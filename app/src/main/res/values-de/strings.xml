@@ -211,7 +211,7 @@
     <string name="export_sheet_raw_locked">Braucht tiefe Werte: mit adb oder Shizuku freischalten</string>
     <string name="export_failed">Export fehlgeschlagen: %1$s</string>
     <string name="export_retry">Erneut versuchen</string>
-    <string name="app_unknown">Entfernte oder unbekannte App (UID %1$s)</string>
+    <string name="app_unknown">Unbekannte App (ID %1$s)</string>
     <string name="row_estimate_only">nur Schätzung von Android, keine Aktivität gemessen</string>
     <string name="list_caption_share">Wert rechts: Anteil am Verbrauch</string>
     <string name="list_caption_screen">Wert rechts: Zeit auf dem Bildschirm. Der Anteil braucht tiefe Werte.</string>
@@ -327,4 +327,20 @@
     <string name="term_shared_uid">Shared UID</string>
     <string name="term_active">Active Time</string>
     <string name="term_radio">Mobile Radio Active Time</string>
+    <string name="app_removed">%1$s (entfernt)</string>
+    <string name="app_other_profile">%1$s (anderes Profil)</string>
+    <string name="app_other_profile_unknown">App in einem anderen Profil</string>
+    <string name="app_sandbox">%1$s (Sandbox)</string>
+    <string name="app_sandbox_unknown">App-Sandbox</string>
+    <string name="app_isolated">Isolierter Prozess</string>
+    <string name="name_removed">Diese App ist nicht mehr installiert.</string>
+    <string name="name_other_profile">Diese App gehört zu einem anderen Profil.</string>
+    <string name="name_sandbox">Ein abgeschotteter Teil einer App.</string>
+    <string name="name_isolated">Ein abgetrennter Hilfsprozess.</string>
+    <string name="name_unknown">Android nennt zu dieser ID keine App.</string>
+    <string name="info_name_removed">Android zählt weiter, was die App verbraucht hat. Metron merkt sich Namen und Symbol der Apps, die es installiert gesehen hat, für 60 Tage.</string>
+    <string name="info_name_other_profile">Ein Arbeitsprofil oder privater Bereich hat eigene Apps. Android zählt sie getrennt, und Metron kann ihre Einstellungen nicht öffnen.</string>
+    <string name="info_name_sandbox">Android führt manche Teile einer App, etwa Werbebibliotheken, getrennt von der App aus und zählt sie für sich.</string>
+    <string name="info_name_isolated">Apps und Browser starten solche Prozesse, um Webseiten oder Dateien sicher anzuzeigen. Android sagt nicht, zu welcher App dieser gehörte.</string>
+    <string name="info_name_unknown">Vermutlich eine App oder ein Prozess, der schon weg war, bevor Metron ihn gesehen hat. Ab jetzt merkt sich Metron die Namen der Apps, die es sieht.</string>
 </resources>

@@ -9,7 +9,9 @@ limits are in `core/src/main/kotlin/de/wg/metron/core/analysis/Thresholds.kt`, e
 - Basic values give no findings. Usage access gives the two marked **usage**; deep values give all ten.
 - Limits "per day" are scaled to the length of the period. "In the background" means more than twice the time the
   app was on screen.
-- Findings are ordered by how far the value is above its limit.
+- Findings are ordered by how far the value is above its limit; at twice the limit the card stands out more.
+- With deep values Android counts CPU time, jobs, GPS and data only while the phone runs on battery, and wakelocks
+  and wake-up alarms only while the screen is off too.
 
 ## Finding kinds
 

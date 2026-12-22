@@ -71,8 +71,7 @@ object TimelineBuilder {
     fun forApp(snapshots: List<SnapshotData>, fromMs: Long, key: String): TimelineUi? {
         val points = snapshots.filter { it.timeMs >= fromMs }.sortedBy { it.timeMs }
         if (points.isEmpty()) return null
-        fun mine(u: UidTotals) = if (key == SYSTEM_PACKAGE) isSystemUid(u.uid) else
-            (u.packages.singleOrNull() ?: "uid:${u.uid}") == key || "uid:${u.uid}" == key
+        fun mine(u: UidTotals) = if (key == SYSTEM_PACKAGE) isSystemUid(u.uid) else Analysis.keyOf(u) == key || "uid:${u.uid}" == key
         val deep = points.any { it.level == Level.DEEP && it.device != null }
         if (!deep) {
             val screen = ArrayList<LaneSegment>()

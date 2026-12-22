@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.ui
 
+import androidx.compose.ui.graphics.asImageBitmap
+import android.graphics.BitmapFactory
 import android.animation.ValueAnimator
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -105,7 +107,11 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
     fun <S> AnimatedContentTransitionScope<S>.backIn() =
         if (slide) slideIntoContainer(SlideDirection.End, SlideSpec) { it / PARALLAX } else EnterTransition.None
     fun <S> AnimatedContentTransitionScope<S>.backOut() = if (slide) slideOutOfContainer(SlideDirection.End, SlideSpec) else ExitTransition.None
-    val icons = remember(context) { PackageIcons(context) }
+    val icons = remember(context) {
+        PackageIcons(context) { name ->
+            viewModel.knownIcon(name)?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }?.asImageBitmap()
+        }
+    }
     CompositionLocalProvider(LocalAppIcons provides icons) { NavHost(
         nav,
         startDestination = Routes.START,

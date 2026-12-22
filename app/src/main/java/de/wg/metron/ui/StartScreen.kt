@@ -437,8 +437,7 @@ private fun AppListRow(
         else -> stringResource(R.string.row_no_reason)
     }
     val trailing = r.sharePercent?.let { format.percent(it) } ?: format.duration(r.onScreenMs)
-    val pkg = r.packages.singleOrNull() ?: r.packages.firstOrNull()
-    ListRow({ AppIcon(pkg, row.name) }, row.name, secondary, trailing, modifier, bar, onClick = onClick)
+    ListRow({ AppIcon(row.iconPackage, row.name) }, row.name, secondary, trailing, modifier, bar, onClick = onClick)
 }
 
 /** For Android versions that split no charge: processor time, being kept awake, location or data. */

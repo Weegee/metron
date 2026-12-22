@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.store
 
+import androidx.room.Upsert
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
@@ -59,6 +60,19 @@ abstract class SnapshotDao {
 
     @Query("SELECT * FROM system_total WHERE snapshotId = :snapshotId ORDER BY kind, name")
     abstract suspend fun systemTotals(snapshotId: Long): List<SystemTotalEntity>
+
+    @Upsert
+    abstract suspend fun rememberApps(apps: List<KnownAppEntity>)
+
+    @Query("SELECT * FROM known_app")
+    abstract suspend fun knownApps(): List<KnownAppEntity>
+
+    /** Blocking: never call it on the main thread. */
+    @Query("SELECT icon FROM known_app WHERE packageName = :packageName AND icon IS NOT NULL ORDER BY lastSeenMs DESC LIMIT 1")
+    abstract fun knownIcon(packageName: String): ByteArray?
+
+    @Query("DELETE FROM known_app WHERE lastSeenMs < :ms")
+    abstract suspend fun forgetAppsUnseenSince(ms: Long)
 
     @Query("SELECT COUNT(*) FROM snapshot")
     abstract suspend fun count(): Int

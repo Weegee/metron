@@ -36,6 +36,14 @@ The database is at schema 2 (`app/schemas/`). Migration 1 to 2 keeps all rows; t
 source and are not used, and its times on screen from the usage statistics are set to 0, because they were counted
 several times over.
 
+## Names of apps
+
+Every snapshot notes the installed apps (table `known_app`: UID, package, label, last seen, and a small icon for apps
+a person can remove), so a removed app keeps its name; rows go 60 days after they were last seen. `ui/AppNames.kt`
+names a row from the installed app, else from that table, else from a short list of widespread apps
+(`ui/KnownApps.kt`), else from the number of the UID: another user, an SDK sandbox (20000 to 29999) or an isolated
+process (90000 to 99999). Nothing is looked up outside the phone.
+
 ## Battery health and the two lists
 
 Health is the state of health the battery reports (`BatteryManager` property 10, hidden, needs `BATTERY_STATS`), else

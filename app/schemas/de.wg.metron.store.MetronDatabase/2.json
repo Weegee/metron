@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 2,
-    "identityHash": "31ecef29d6b95af1fd097ce2196c457e",
+    "identityHash": "233e25f7b7738d99116dd2a280c3ba38",
     "entities": [
       {
         "tableName": "snapshot",
@@ -465,11 +465,53 @@
             ]
           }
         ]
+      },
+      {
+        "tableName": "known_app",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`uid` INTEGER NOT NULL, `packageName` TEXT NOT NULL, `label` TEXT NOT NULL, `lastSeenMs` INTEGER NOT NULL, `icon` BLOB, PRIMARY KEY(`uid`, `packageName`))",
+        "fields": [
+          {
+            "fieldPath": "uid",
+            "columnName": "uid",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "packageName",
+            "columnName": "packageName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "label",
+            "columnName": "label",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastSeenMs",
+            "columnName": "lastSeenMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "icon",
+            "columnName": "icon",
+            "affinity": "BLOB"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "uid",
+            "packageName"
+          ]
+        }
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '31ecef29d6b95af1fd097ce2196c457e')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '233e25f7b7738d99116dd2a280c3ba38')"
     ]
   }
 }

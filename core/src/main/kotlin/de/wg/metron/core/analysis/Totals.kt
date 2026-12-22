@@ -63,7 +63,7 @@ data class DeviceTotals(
 /** Package name used for every UID below 10000: those belong to the system, never to one app (BatStats issue #36). */
 const val SYSTEM_PACKAGE = "android"
 
-private const val PER_USER_RANGE = 100_000
+internal const val PER_USER_RANGE = 100_000
 private const val FIRST_APPLICATION_UID = 10_000
 
 /** True for UIDs that belong to the system (appId below 10000). */

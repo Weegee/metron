@@ -211,7 +211,7 @@
     <string name="export_sheet_raw_locked">Needs deep values: unlock with adb or Shizuku</string>
     <string name="export_failed">Export failed: %1$s</string>
     <string name="export_retry">Try again</string>
-    <string name="app_unknown">Removed or unknown app (UID %1$s)</string>
+    <string name="app_unknown">Unknown app (ID %1$s)</string>
     <string name="row_estimate_only">only Android\'s estimate, no activity measured</string>
     <string name="list_caption_share">Value on the right: share of the battery use</string>
     <string name="list_caption_screen">Value on the right: time on screen. The share needs deep values.</string>
@@ -327,4 +327,20 @@
     <string name="term_shared_uid">shared UID</string>
     <string name="term_active">active time</string>
     <string name="term_radio">mobile radio active time</string>
+    <string name="app_removed">%1$s (removed)</string>
+    <string name="app_other_profile">%1$s (other profile)</string>
+    <string name="app_other_profile_unknown">App in another profile</string>
+    <string name="app_sandbox">%1$s (sandbox)</string>
+    <string name="app_sandbox_unknown">App sandbox</string>
+    <string name="app_isolated">Isolated process</string>
+    <string name="name_removed">This app is no longer installed.</string>
+    <string name="name_other_profile">This app belongs to another profile.</string>
+    <string name="name_sandbox">A closed-off part of an app.</string>
+    <string name="name_isolated">A walled-off helper process.</string>
+    <string name="name_unknown">Android names no app for this ID.</string>
+    <string name="info_name_removed">Android still counts what the app used. Metron remembers the name and the icon of apps it has seen installed, for 60 days.</string>
+    <string name="info_name_other_profile">A work profile or private space keeps its own apps. Android counts them separately, and Metron cannot open their settings.</string>
+    <string name="info_name_sandbox">Android runs some parts of an app, such as advertising libraries, separately from the app and counts them on their own.</string>
+    <string name="info_name_isolated">Apps and browsers start such processes to show web pages or files safely. Android does not say which app this one belonged to.</string>
+    <string name="info_name_unknown">Most likely an app or a process that was gone before Metron saw it. From now on Metron remembers the names of the apps it sees.</string>
 </resources>

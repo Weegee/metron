@@ -112,3 +112,17 @@ data class SystemTotalEntity(
         const val WAKEUP_REASON = "wakeup_reason"
     }
 }
+
+/**
+ * An app Metron saw installed, so that it keeps its name after it is removed. Kept for 60 days after it was last
+ * seen. The icon is stored only for apps a person can remove.
+ */
+@Entity(tableName = "known_app", primaryKeys = ["uid", "packageName"])
+class KnownAppEntity(
+    val uid: Int,
+    val packageName: String,
+    val label: String,
+    val lastSeenMs: Long,
+    /** A small PNG. */
+    val icon: ByteArray? = null,
+)

@@ -8,21 +8,19 @@ All notable changes to Metron are listed here. The format follows
 
 ### Fixed
 
-- Shares were counted twice and included time on the charger. They now cover what the battery gave out, with a row
-  "Not attributed" for what Android names no cause for. Old shares are not shown any more.
-- Values are read again when you return to Metron and every 5 minutes while it is open; pull down to read them now.
-  The start screen says when they were read.
-- With usage access, time on screen is no longer counted several times; the old, wrong times are dropped.
-- An app's details say whether it is running right now or until when it ran, and whether you have restricted its
-  background use. A service that has ended is no longer listed as a finding.
+- Shares were counted twice and included time on the charger. They now cover what the battery gave out; what Android
+  names no cause for is "Not attributed". Old shares are not shown any more.
+- Values are read again when you return to Metron, and the start screen says when. Pull down to read them now.
+- With usage access, time on screen is no longer counted several times.
+- A service that has ended is no longer shown as running.
 - The button in an app's details opens its battery settings, not the app info, and says what you can change there.
-- Apps show their own icon; the parts of the system have symbols.
 - Going back slides the screen away instead of shrinking it.
+
+### Added
+
 - Battery health, and an (i) beside the values that says what they mean and what is normal. Periods carry date and time.
-- Android's own services moved from Apps to System; both tabs show their sum.
-- Colours say what is what: screen, data, processor, location and more look the same in chart, list and details.
-  Charging is marked in the battery curve, and each row has a bar for its share.
-- Apps and their details name the largest cause, such as mobile radio or graphics.
+- App icons, colours with a meaning, a bar per row and the largest cause of each app, such as mobile radio.
+- Removed apps keep their name. Android's own services moved from Apps to System, and both tabs show their sum.
 
 ## 0.1.1 - 2026-12-22
 

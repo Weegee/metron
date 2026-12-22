@@ -144,8 +144,12 @@ object Analysis {
     private fun UidTotals.isActive() =
         powerMah > 0 || cpuMs > 0 || topMs > 0 || foregroundServiceMs > 0 || mobileBytes > 0 || wifiBytes > 0 || partialWakelockMs > 0
 
-    /** Package name, or "uid:N" when the UID is shared by several packages or has none. */
-    private fun keyOf(u: UidTotals): String = u.packages.singleOrNull() ?: "uid:${u.uid}"
+    /**
+     * Package name, or "uid:N" when the UID is shared by several packages or has none, and for the UIDs of other
+     * users: they share the package names of the main user and must stay apart.
+     */
+    fun keyOf(u: UidTotals): String =
+        u.packages.singleOrNull()?.takeIf { it == SYSTEM_PACKAGE || u.uid < PER_USER_RANGE } ?: "uid:${u.uid}"
 
     private fun unpluggedClockMs(points: List<SnapshotData>): Long? {
         var time = 0L

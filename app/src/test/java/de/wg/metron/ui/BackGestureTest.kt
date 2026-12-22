@@ -74,8 +74,8 @@ class BackGestureTest {
         }
         val vm = MainViewModel(context, SavedStateHandle(), repository, detector) { now }
         compose.setContent { MetronTheme { MetronNavHost(vm) } }
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("org.example.reader"))
-        compose.onNodeWithText("org.example.reader").performClick()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("org.example.reader (removed)"))
+        compose.onNodeWithText("org.example.reader (removed)").performClick()
         compose.waitForIdle()
         val back = context.getString(R.string.action_back)
         val before = compose.onNodeWithContentDescription(back).getUnclippedBoundsInRoot()

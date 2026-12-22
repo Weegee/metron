@@ -3,7 +3,6 @@ package de.wg.metron.ui
 
 import kotlin.math.roundToInt
 import android.app.Application
-import android.content.pm.PackageManager
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.createSavedStateHandle
@@ -59,7 +58,8 @@ class MainViewModel(
     /** Which foreground services run or have ended, as of the last refresh. */
     private val services = MutableStateFlow<Map<String, ServiceState>>(emptyMap())
     private val cache = ConcurrentHashMap<Long, SnapshotData>()
-    private val labels = ConcurrentHashMap<String, String>()
+    /** Rebuilt with every state, so that a removed app is named as such at once. */
+    @Volatile private var appNames = AppNames(app, emptyList())
 
     /** Snapshots of the period since the charge and the newest row, kept for the detail views and the export. */
     @Volatile private var data: List<SnapshotData> = emptyList()
@@ -143,9 +143,13 @@ class MainViewModel(
             Analysis.report(data.filter { it.timeMs in a..b }, Range.LAST_10_DAYS, b)
         }
         val shown = section ?: report
-        val keys = shown.apps.map { it.key to it.packages } + report.apps.map { it.key to it.packages }
-        val names = keys.associate { (key, packages) -> key to label(key, packages) } +
-            report.findings.associate { it.subject to label(it.subject, emptyList()) }
+        val resolver = AppNames(app, repository.dao.knownApps())
+        appNames = resolver
+        val keys = shown.apps.map { it.key to it.packages } + report.apps.map { it.key to it.packages } +
+            report.findings.map { it.subject to emptyList() }
+        // A finding names its subject without packages: the list entry of the same key wins.
+        val resolved = keys.sortedBy { it.second.size }.toMap().mapValues { (key, packages) -> resolver.of(key, packages) }
+        val names = resolved.mapValues { it.value.name }
         return StartUiState(
             loading = false,
             nowMs = clock(),
@@ -165,7 +169,10 @@ class MainViewModel(
             selection = selection,
             tab = tab,
             apps = shown.apps.map { app ->
-                AppRow(app, names[app.key] ?: app.key, app.packages.isNotEmpty() && app.packages.all(live::isAndroidService))
+                AppRow(
+                    app, names[app.key] ?: app.key, app.packages.isNotEmpty() && app.packages.all(live::isAndroidService),
+                    resolved[app.key]?.packageName,
+                )
             },
             system = shown.system,
             report = report,
@@ -198,9 +205,10 @@ class MainViewModel(
     /** Detail of one app since the charge: its row, its findings and its own timeline. */
     fun appDetail(key: String): Flow<AppDetailUi> = state.map { s ->
         val app = s.report?.apps?.firstOrNull { it.key == key }
-        val own = data.lastOrNull()?.uids.orEmpty().filter { (it.packages.singleOrNull() ?: "uid:${it.uid}") == key }
+        val own = data.lastOrNull()?.uids.orEmpty().filter { Analysis.keyOf(it) == key }
+        val named = appNames.of(key, app?.packages.orEmpty())
         AppDetailUi(
-            key = key, name = s.names[key] ?: label(key, app?.packages.orEmpty()), nowMs = s.nowMs, level = s.level, app = app,
+            key = key, name = s.names[key] ?: named.name, nameKind = named.kind, iconPackage = named.packageName, nowMs = s.nowMs, level = s.level, app = app,
             findings = s.findings.filter { it.key == key },
             service = s.services[key],
             restricted = live.backgroundRestricted(key) == true,
@@ -234,28 +242,8 @@ class MainViewModel(
         SnapshotMapping.toData(row, dao.uidTotals(row.id), dao.appUsage(row.id), dao.systemTotals(row.id))
     }
 
-    /** Name a person knows: the app label, "Android system" for the system part, else the package name. */
-    private fun label(key: String, packages: List<String>): String = labels.getOrPut(key) {
-        when {
-            key == SYSTEM_PACKAGE -> app.getString(R.string.export_part_android_system)
-            key == "system" -> app.getString(R.string.export_system_subject)
-            else -> {
-                val pkg = if (key.startsWith("uid:")) packages.firstOrNull() else key
-                when {
-                    pkg != null -> appLabel(pkg) ?: pkg
-                    // Android keeps the estimate of apps removed since the charge, without their name.
-                    else -> app.getString(R.string.app_unknown, key.removePrefix("uid:"))
-                }
-            }
-        }
-    }
-
-    private fun appLabel(pkg: String): String? = try {
-        val pm = app.packageManager
-        pm.getApplicationLabel(pm.getApplicationInfo(pkg, PackageManager.ApplicationInfoFlags.of(0))).toString()
-    } catch (_: PackageManager.NameNotFoundException) {
-        null
-    }
+    /** The stored icon of an app that is gone; blocking, so never on the main thread. */
+    fun knownIcon(packageName: String): ByteArray? = repository.dao.knownIcon(packageName)
 
     companion object {
         private const val KEY_SELECTION = "selection"

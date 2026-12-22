@@ -87,12 +87,12 @@ class DetailNavigationTest {
 
     @Test
     fun appOpensDetailAndBackKeepsThePlace() {
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("org.example.app20"))
-        compose.onNodeWithText("org.example.app20").performClick()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("org.example.app20 (removed)"))
+        compose.onNodeWithText("org.example.app20 (removed)").performClick()
         compose.onNodeWithContentDescription(context.getString(R.string.action_back)).assertIsDisplayed()
         Espresso.pressBack()
         compose.waitForIdle()
-        compose.onNodeWithText("org.example.app20").assertIsDisplayed()
+        compose.onNodeWithText("org.example.app20 (removed)").assertIsDisplayed()
     }
 
     @Test

@@ -55,7 +55,7 @@ fun AppDetailScreen(
         TopAppBar(
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    AppIcon(detail.app?.packages?.firstOrNull() ?: detail.key.takeUnless { it.startsWith("uid:") }, detail.name, 32.dp)
+                    AppIcon(detail.iconPackage, detail.name, 32.dp)
                     Text(detail.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             },
@@ -73,6 +73,7 @@ fun AppDetailScreen(
                     .padding(bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
+                NameNote(detail.nameKind)
                 detail.findings.forEach { FindingBox(it, format, detail.nowMs) }
                 if (detail.restricted) {
                     Text(stringResource(R.string.detail_restricted), style = MaterialTheme.typography.bodyLarge)
@@ -134,7 +135,7 @@ fun AppDetailScreen(
                     })
                 }
                 if (detail.level != Level.DEEP) LockedRow(stringResource(R.string.locked_app_values), onOpenAccess)
-                if (settings != SettingsTarget.NONE && !detail.key.startsWith("uid:") && detail.key != de.wg.metron.core.analysis.SYSTEM_PACKAGE) {
+                if (settings != SettingsTarget.NONE && detail.nameKind == NameKind.INSTALLED && !detail.key.startsWith("uid:") && detail.key != de.wg.metron.core.analysis.SYSTEM_PACKAGE) {
                     SettingsButton(detail, settings) { onOpenSettings(detail.key) }
                 }
             }
@@ -182,5 +183,22 @@ private fun ComponentsSection(app: AppReport, format: Format) {
         val screen = if (app.onScreenMs >= 60_000) stringResource(R.string.detail_components_screen, format.duration(app.onScreenMs)) else null
         Text(listOfNotNull(stringResource(R.string.detail_components_note), screen).joinToString(" "),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Why the app has no ordinary name, with the reason behind the (i). */
+@Composable
+private fun NameNote(kind: NameKind) {
+    val (note, reason) = when (kind) {
+        NameKind.INSTALLED -> return
+        NameKind.REMOVED -> R.string.name_removed to R.string.info_name_removed
+        NameKind.OTHER_PROFILE -> R.string.name_other_profile to R.string.info_name_other_profile
+        NameKind.SANDBOX -> R.string.name_sandbox to R.string.info_name_sandbox
+        NameKind.ISOLATED -> R.string.name_isolated to R.string.info_name_isolated
+        NameKind.UNKNOWN -> R.string.name_unknown to R.string.info_name_unknown
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(note), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        InfoButton(Explanation(stringResource(note), stringResource(reason)))
     }
 }
