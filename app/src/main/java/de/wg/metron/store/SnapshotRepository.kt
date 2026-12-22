@@ -67,6 +67,7 @@ class SnapshotRepository(
         var source: String? = null
         var powerSource: String? = null
         var drainMah: Double? = null
+        var learnedMah: Int? = null
         if (level == AccessLevel.DEEP) {
             when (val dump = dumpsys.batterystatsCheckin()) {
                 is DumpResult.Failure -> failure = dump.reason.name
@@ -77,6 +78,7 @@ class SnapshotRepository(
                         failure = "PARSE"
                     } else {
                         runCatching { lastCheckinFile.writeText(dump.text) }
+                        learnedMah = block.battery?.maxLearnedCapacityUah?.takeIf { it > 0 }?.let { (it / 1000).toInt() }
                         // Without the charge of the second command there are no shares: it counts as a failed dump.
                         when (val usage = dumpsys.batterystatsUsage()) {
                             is DumpResult.Failure -> failure = usage.reason.name
@@ -119,6 +121,7 @@ class SnapshotRepository(
             checkinFailure = failure,
             powerSource = powerSource,
             usageDrainMah = drainMah,
+            learnedCapacityMah = learnedMah,
         )
         val id = dao.insertSnapshot(snapshot, uids, usageRows, system)
         SnapshotOutcome.Saved(id, level, failure)

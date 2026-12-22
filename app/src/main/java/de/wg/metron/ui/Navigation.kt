@@ -181,7 +181,7 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
             val format = remember(context) { Format(context) }
             ExportContent(
                 rawAvailable = remember { export.rawAvailable() },
-                period = state.sinceMs?.let { stringResource(R.string.export_sheet_period, format.time(it, state.nowMs)) },
+                period = state.sinceMs?.let { stringResource(R.string.export_sheet_period, format.dateTime(it)) },
                 onPick = { format -> scope.launch { sheet.hide() }.invokeOnCompletion { exportOpen = false; run(format) } },
                 onClose = { scope.launch { sheet.hide() }.invokeOnCompletion { exportOpen = false } },
                 onOpenAccess = { exportOpen = false; accessOpen = true },

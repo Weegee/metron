@@ -49,7 +49,8 @@ data class FindingUi(
     val packageName: String? get() = key.takeUnless { it.startsWith("uid:") }
 }
 
-data class AppRow(val report: AppReport, val name: String)
+/** [androidService]: part of Android with an app ID, listed under System. */
+data class AppRow(val report: AppReport, val name: String, val androidService: Boolean = false)
 
 /** Everything the start screen shows; built by [MainViewModel], drawn by [StartScreen]. */
 data class StartUiState(
@@ -84,7 +85,16 @@ data class StartUiState(
 }
 
 /** Battery facts below the timeline; the capacity is an estimate from the charge counter and the level. */
-data class HealthUi(val cycleCount: Int?, val temperatureDeciC: Int?, val capacityMah: Int?)
+data class HealthUi(
+    val cycleCount: Int?,
+    val temperatureDeciC: Int?,
+    val capacityMah: Int?,
+    /** State of health in percent, at most 100; null when it cannot be told. */
+    val healthPercent: Int? = null,
+    val designMah: Int? = null,
+    /** The percent is what the battery reports, not Metron's estimate from the capacities. */
+    val reportedByBattery: Boolean = false,
+)
 
 data class AppDetailUi(
     val key: String,

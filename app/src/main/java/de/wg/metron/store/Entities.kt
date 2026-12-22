@@ -36,6 +36,8 @@ data class SnapshotEntity(
     val powerSource: String? = null,
     /** What the battery really gave out, as `--usage` says. */
     val usageDrainMah: Double? = null,
+    /** The full capacity Android has learned (`bt`), in mAh; null until it has learned one. */
+    val learnedCapacityMah: Int? = null,
 )
 
 @Entity(

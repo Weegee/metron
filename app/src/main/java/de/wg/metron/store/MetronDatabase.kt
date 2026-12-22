@@ -29,6 +29,7 @@ abstract class MetronDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE snapshot ADD COLUMN powerSource TEXT")
                 db.execSQL("ALTER TABLE snapshot ADD COLUMN usageDrainMah REAL")
+                db.execSQL("ALTER TABLE snapshot ADD COLUMN learnedCapacityMah INTEGER")
                 db.execSQL("ALTER TABLE uid_total ADD COLUMN components TEXT NOT NULL DEFAULT ''")
                 db.execSQL("UPDATE app_usage SET foregroundMs = 0")
             }

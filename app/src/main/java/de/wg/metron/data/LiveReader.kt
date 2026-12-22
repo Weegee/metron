@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.data
 
+import org.xmlpull.v1.XmlPullParser
+import android.os.BatteryManager
+import android.content.res.Resources
+import android.content.pm.ApplicationInfo
+import android.annotation.SuppressLint
 import android.app.AppOpsManager
 import android.content.Context
 import android.content.pm.PackageManager
@@ -18,6 +23,15 @@ interface LiveReader {
 
     /** True when background use of the app is restricted, null when that cannot be told. */
     fun backgroundRestricted(packageName: String): Boolean?
+
+    /** An app with a system image and no launcher icon: part of Android, not something a person opens. */
+    fun isAndroidService(packageName: String): Boolean = false
+
+    /** The state of health the battery itself reports, in percent; null when the phone gives none. */
+    fun stateOfHealth(): Int? = null
+
+    /** The capacity the maker built the battery for, in mAh; null when the phone does not name it. */
+    fun designCapacityMah(): Int? = null
 
     object None : LiveReader {
         override fun services(fromMs: Long, toMs: Long): Map<String, ServiceState>? = null
@@ -48,7 +62,47 @@ class AndroidLiveReader(context: Context) : LiveReader {
         null
     }
 
+    override fun isAndroidService(packageName: String): Boolean = try {
+        val info = app.packageManager.getApplicationInfo(packageName, PackageManager.ApplicationInfoFlags.of(0))
+        val system = info.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
+        system && app.packageManager.getLaunchIntentForPackage(packageName) == null
+    } catch (_: PackageManager.NameNotFoundException) {
+        false
+    }
+
+    override fun stateOfHealth(): Int? = try {
+        app.getSystemService(BatteryManager::class.java)?.getIntProperty(PROPERTY_STATE_OF_HEALTH)?.takeIf { it in 1..120 }
+    } catch (_: Exception) {
+        // Hidden property behind BATTERY_STATS: a refusal or an unknown number means "not reported".
+        null
+    }
+
+    // The maker's power profile is part of the framework resources; it has no public reader.
+    @SuppressLint("DiscouragedApi")
+    override fun designCapacityMah(): Int? = try {
+        val system = Resources.getSystem()
+        val id = system.getIdentifier("power_profile", "xml", "android")
+        if (id == 0) null else system.getXml(id).use(::designCapacity)
+    } catch (_: Exception) {
+        null
+    }
+
     companion object {
+        /** BatteryManager.BATTERY_PROPERTY_STATE_OF_HEALTH, which the SDK does not list. */
+        const val PROPERTY_STATE_OF_HEALTH = 10
+
+        /** The item `battery.capacity` of a power profile; a value up to 1000 mAh is a placeholder, not a phone. */
+        fun designCapacity(xml: XmlPullParser): Int? {
+            var event = xml.next()
+            while (event != XmlPullParser.END_DOCUMENT) {
+                if (event == XmlPullParser.START_TAG && xml.name == "item" && xml.getAttributeValue(null, "name") == "battery.capacity") {
+                    return xml.nextText().trim().toDoubleOrNull()?.toInt()?.takeIf { it > 1000 }
+                }
+                event = xml.next()
+            }
+            return null
+        }
+
         /** AppOpsManager.OPSTR_RUN_ANY_IN_BACKGROUND, which the SDK does not list. */
         const val OP_RUN_ANY_IN_BACKGROUND = "android:run_any_in_background"
     }

@@ -150,4 +150,45 @@ class MainViewModelTest {
         assertEquals(emptyList<FindingKind>(), shown.findings.map { it.kind })
         job.cancel()
     }
+
+    @Test
+    fun healthComesFromWhatIsKnownAndAndroidServicesAreMarked() {
+        access = UiFixtures.accessUsage
+        usage = listOf(AppUsage("org.example.music", 60_000, 0), AppUsage("org.example.systemui", 60_000, 0))
+        runBlocking { repository.takeSnapshot() }
+        now += 10 * 60_000L
+        runBlocking { repository.takeSnapshot() }
+        var design: Int? = 5022
+        var reported: Int? = null
+        val reader = object : LiveReader {
+            override fun services(fromMs: Long, toMs: Long) = emptyMap<String, ServiceState>()
+            override fun backgroundRestricted(packageName: String): Boolean? = null
+            override fun isAndroidService(packageName: String) = packageName == "org.example.systemui"
+            override fun stateOfHealth() = reported
+            override fun designCapacityMah() = design
+        }
+        val detector = object : AccessDetector(context) {
+            override fun current() = access
+        }
+        val vm = MainViewModel(context as android.app.Application, SavedStateHandle(), repository, detector, reader) { now }
+        var shown = StartUiState()
+        val job = kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) { vm.state.collect { shown = it } }
+        settle { shown.health != null && shown.apps.isNotEmpty() }
+        // 3000 mAh at 64 % are about 4687 mAh full.
+        assertEquals(93, shown.health!!.healthPercent)
+        assertEquals(4687, shown.health!!.capacityMah)
+        assertEquals(
+            mapOf("org.example.music" to false, "org.example.systemui" to true),
+            shown.apps.associate { it.report.key to it.androidService },
+        )
+        for ((percent, profile, expected) in listOf(Triple(81, 5022, 81), Triple(104, 5022, 100), Triple(null, null, null))) {
+            reported = percent
+            design = profile
+            now += 60_000
+            vm.refresh(0L)
+            settle { shown.updatedMs == now }
+            assertEquals(expected, shown.health!!.healthPercent)
+        }
+        job.cancel()
+    }
 }

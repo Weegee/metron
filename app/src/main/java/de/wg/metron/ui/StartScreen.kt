@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.ui
 
+import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.background
@@ -187,18 +188,27 @@ private fun StartContent(
         }
         item(key = "listhead") {
             Column(padded.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    stringResource(if (state.selection != null) R.string.list_in_section else R.string.list_since_charge),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.semantics { heading() },
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        if (state.selection != null) stringResource(R.string.list_in_section)
+                        else stringResource(R.string.list_since, format.dateTime(state.sinceMs ?: state.nowMs)),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f).semantics { heading() },
+                    )
+                    InfoButton(Explanations.period(state.level))
+                }
+                val sums = listSums(state)
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     ListTab.entries.forEachIndexed { i, tab ->
                         SegmentedButton(
                             selected = state.tab == tab,
                             onClick = { onTab(tab) },
                             shape = SegmentedButtonDefaults.itemShape(i, ListTab.entries.size),
-                        ) { Text(stringResource(if (tab == ListTab.APPS) R.string.tab_apps else R.string.tab_system)) }
+                        ) {
+                            val name = stringResource(if (tab == ListTab.APPS) R.string.tab_apps else R.string.tab_system)
+                            val sum = if (tab == ListTab.APPS) sums?.first else sums?.second
+                            Text(if (sum == null) name else stringResource(R.string.tab_with_share, name, format.wholePercent(sum)))
+                        }
                     }
                 }
                 // What the value on the right of each row means: share with deep values, else time on screen.
@@ -215,34 +225,65 @@ private fun StartContent(
                 }
             }
         }
+        val (services, apps) = state.apps.partition { it.androidService }
+        fun appRows(rows: List<AppRow>, largest: Double) {
+            val listed = rows.filter { (it.report.sharePercent ?: LISTED_SHARE) >= LISTED_SHARE }
+            items(listed.take(LISTED_ROWS), key = { "a:${it.report.key}" }) { row ->
+                val bar = shareBar(row.report.sharePercent, largest)
+                AppListRow(row, state.services[row.report.key], state.nowMs, format, padded, bar) { onOpenApp(row.report.key) }
+            }
+            val rest = listed.drop(LISTED_ROWS)
+            val restShare = rest.sumOf { it.report.sharePercent ?: 0.0 }
+            if (restShare >= LISTED_SHARE) {
+                item(key = "rest:${rows.firstOrNull()?.androidService}") {
+                    Text(stringResource(R.string.list_rest, rest.size, format.percent(restShare)), style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = padded.padding(vertical = 12.dp))
+                }
+            }
+        }
         when (state.tab) {
             ListTab.APPS -> {
                 if (state.level == Level.BASIC) {
                     item(key = "appslocked") { LockedRow(stringResource(R.string.locked_apps), onOpenAccess, padded.padding(top = 8.dp)) }
-                } else if (state.apps.isEmpty()) {
+                } else if (apps.isEmpty()) {
                     item(key = "noapps") {
                         Text(stringResource(R.string.list_empty), style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = padded.padding(top = 12.dp))
                     }
                 }
-                val listed = state.apps.filter { (it.report.sharePercent ?: LISTED_SHARE) >= LISTED_SHARE }
-                val largest = listed.maxOfOrNull { it.report.sharePercent ?: 0.0 } ?: 0.0
-                items(listed.take(30), key = { "a:${it.report.key}" }) { row ->
-                    val bar = shareBar(row.report.sharePercent, largest)
-                    AppListRow(row, state.services[row.report.key], state.nowMs, format, padded, bar) { onOpenApp(row.report.key) }
-                }
+                appRows(apps, apps.maxOfOrNull { it.report.sharePercent ?: 0.0 } ?: 0.0)
             }
             ListTab.SYSTEM -> {
                 if (state.level != Level.DEEP) {
                     item(key = "syslocked") { LockedRow(stringResource(R.string.locked_system), onOpenAccess, padded.padding(top = 8.dp)) }
                 }
-                val largest = state.system.maxOfOrNull { it.sharePercent ?: 0.0 } ?: 0.0
+                // One scale for the parts and the services, so that their bars compare.
+                val largest = maxOf(state.system.maxOfOrNull { it.sharePercent ?: 0.0 } ?: 0.0,
+                    services.maxOfOrNull { it.report.sharePercent ?: 0.0 } ?: 0.0)
                 items(state.system, key = { "s:${it.part}" }) { part ->
                     SystemListRow(part, format, padded, shareBar(part.sharePercent, largest)) { onOpenSystem(part.part) }
+                }
+                if (services.isNotEmpty()) {
+                    item(key = "services") {
+                        SectionTitle(stringResource(R.string.list_android_services), padded.padding(top = 16.dp, bottom = 4.dp))
+                    }
+                    appRows(services, largest)
                 }
             }
         }
     }
+}
+
+private const val LISTED_ROWS = 30
+
+/** Whole percent of the battery use for Apps and System, together 100; null without shares. */
+private fun listSums(state: StartUiState): Pair<Int, Int>? {
+    val (services, apps) = state.apps.partition { it.androidService }
+    val app = apps.sumOf { it.report.sharePercent ?: 0.0 }
+    val system = services.sumOf { it.report.sharePercent ?: 0.0 } + state.system.sumOf { it.sharePercent ?: 0.0 }
+    if (app + system <= 0) return null
+    val shownApps = app.roundToInt()
+    return shownApps to ((app + system).roundToInt() - shownApps)
 }
 
 /**
@@ -277,7 +318,7 @@ private fun Hero(state: StartUiState, format: Format, modifier: Modifier) {
             Text(stringResource(R.string.start_charging), style = MaterialTheme.typography.bodyLarge)
             return@Column
         }
-        val since = state.sinceMs?.let { stringResource(R.string.start_since, format.time(it, state.nowMs)) }
+        val since = state.sinceMs?.let { stringResource(R.string.start_since, format.dateTime(it)) }
         val drain = state.drainPerHour?.let { stringResource(R.string.start_drain, format.percent(it)) }
         val first = listOfNotNull(since, drain).joinToString(", ")
         if (first.isNotEmpty()) Text(first, style = MaterialTheme.typography.bodyLarge)
@@ -339,7 +380,7 @@ private fun FindingLead(finding: FindingUi) {
 
 @Composable
 fun findingText(f: FindingUi, format: Format, nowMs: Long): String {
-    val since = format.time(f.sinceMs, nowMs)
+    val since = format.dateTime(f.sinceMs)
     val ms = f.value.toLong()
     return when (f.kind) {
         FindingKind.BACKGROUND_CPU -> stringResource(R.string.finding_background_cpu, f.name, format.duration(ms), since)

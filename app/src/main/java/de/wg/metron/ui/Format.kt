@@ -52,6 +52,11 @@ class Format(private val context: Context, private val zone: ZoneId = ZoneId.sys
     }
 
     /** Only the clock time, for axis labels. */
+    /** Date and time, "Mon 21 Dec, 21:55": a period never leaves the day open. */
+    fun dateTime(ms: Long): String =
+        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "EEEdMMMHm"), locale)
+            .format(Instant.ofEpochMilli(ms).atZone(zone))
+
     fun clock(ms: Long): String =
         DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "Hm"), locale)
             .format(Instant.ofEpochMilli(ms).atZone(zone))

@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.ui
 
+import de.wg.metron.core.analysis.Level
+import androidx.annotation.StringRes
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -64,9 +67,16 @@ fun ExplanationBody(explanation: Explanation) {
 /** The (i) texts that more than one screen shows. */
 object Explanations {
     @Composable
+    fun period(level: Level) = Explanation(
+        stringResource(R.string.info_period_title),
+        stringResource(if (level == Level.DEEP) R.string.info_period_meaning_deep else R.string.info_period_meaning),
+    )
+
+    @Composable
     fun share(source: PowerSource?) = Explanation(
         stringResource(R.string.info_share_title),
-        stringResource(if (source == PowerSource.CHECKIN) R.string.info_share_meaning_charging else R.string.info_share_meaning),
+        stringResource(if (source == PowerSource.CHECKIN) R.string.info_share_meaning_charging else R.string.info_share_meaning) +
+            "\n\n" + stringResource(R.string.info_apps_system),
         stringResource(R.string.info_share_normal),
         stringResource(R.string.info_share_term),
     )
@@ -78,4 +88,30 @@ object Explanations {
         stringResource(R.string.info_unattributed_normal),
         stringResource(R.string.info_unattributed_term),
     )
+}
+
+/** Under which condition Android counts a value; only deep values follow these rules. */
+enum class Counted { ALWAYS, ON_BATTERY, SCREEN_OFF }
+
+/** The explanations of the values in the details; a plain class so that lists can be built without composables. */
+class FactExplanations(private val context: Context, private val level: Level) {
+    fun of(
+        @StringRes title: Int,
+        @StringRes meaning: Int,
+        @StringRes term: Int? = null,
+        counted: Counted = Counted.ON_BATTERY,
+        @StringRes normal: Int? = null,
+    ): Explanation {
+        val rule = when {
+            level != Level.DEEP || counted == Counted.ALWAYS -> null
+            counted == Counted.SCREEN_OFF -> context.getString(R.string.info_counted_screen_off)
+            else -> context.getString(R.string.info_counted_on_battery)
+        }
+        return Explanation(
+            context.getString(title),
+            listOfNotNull(context.getString(meaning), rule).joinToString(" "),
+            normal?.let(context::getString),
+            term?.let(context::getString),
+        )
+    }
 }

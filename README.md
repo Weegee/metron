@@ -4,7 +4,7 @@ Metron shows what drains your Android battery, app by app, including use in the 
 or newer and has no internet permission.
 
 <p>
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_start.jpg" alt="Start screen with deep values: list Since the last charge with the share of the drain per app" width="19%">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_start.jpg" alt="Start screen with deep values: list of apps with the share of the battery use of each" width="19%">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_app.jpg" alt="App detail for Camera: share of the drain over time with CPU, wakelock, data and wake-up alarm bars" width="19%">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_timeline.jpg" alt="Battery history with Screen, Mobile, CPU and GPS bars and a picked section; the list shows that section" width="19%">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4_access.jpg" alt="Access sheet: basic values and usage access on, deep values missing, with the adb commands and Shizuku" width="19%">

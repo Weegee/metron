@@ -66,14 +66,18 @@ fun SystemDetailScreen(detail: SystemDetailUi, onBack: () -> Unit, onOpenAccess:
                 val own = detail.parts.firstOrNull { it.part == detail.part }
                 val share = if (detail.part == SystemPart.UNATTRIBUTED) Explanations.unattributed() else Explanations.share(detail.powerSource)
                 val chart = LocalChartColors.current
+                val context = LocalContext.current
+                val explain = FactExplanations(context, detail.level)
                 Facts(buildList {
                     own?.sharePercent?.let { add(Fact(stringResource(R.string.fact_share), format.percent(it), share)) }
-                    own?.activeMs?.let { add(Fact(stringResource(R.string.fact_active), format.duration(it), color = chart.of(detail.part))) }
+                    own?.activeMs?.let { add(Fact(stringResource(R.string.fact_active), format.duration(it),
+                        explain.of(R.string.fact_active, R.string.info_active, R.string.term_active), chart.of(detail.part))) }
                     if (detail.part == SystemPart.CELL) {
                         val active = detail.radioActiveMs
                         val unplugged = detail.unpluggedMs
                         if (active != null && unplugged != null && unplugged > 0) {
-                            add(Fact(stringResource(R.string.fact_radio_share), format.percent(active * 100.0 / unplugged)))
+                            add(Fact(stringResource(R.string.fact_radio_share), format.percent(active * 100.0 / unplugged),
+                                explain.of(R.string.fact_radio_share, R.string.info_radio_share, R.string.term_radio)))
                         }
                     }
                 })

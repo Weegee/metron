@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.ui
 
+import kotlin.math.roundToInt
 import android.app.Application
 import android.content.pm.PackageManager
 import androidx.lifecycle.SavedStateHandle
@@ -163,16 +164,34 @@ class MainViewModel(
             timeline = timeline,
             selection = selection,
             tab = tab,
-            apps = shown.apps.map { AppRow(it, names[it.key] ?: it.key) },
+            apps = shown.apps.map { app ->
+                AppRow(app, names[app.key] ?: app.key, app.packages.isNotEmpty() && app.packages.all(live::isAndroidService))
+            },
             system = shown.system,
             report = report,
             names = names,
-            health = HealthUi(
-                cycleCount = latest.cycleCount,
-                temperatureDeciC = latest.temperatureDeciC,
-                capacityMah = latest.chargeCounterUah?.takeIf { it > 0 && latest.levelPercent in 5..100 }
-                    ?.let { (it / latest.levelPercent / 10).toInt() },
-            ),
+            health = health(rows, latest),
+        )
+    }
+
+    /**
+     * Health from what the battery reports, else from the capacity Android learned (or, without one, the charge
+     * counter at the current level) against the capacity the maker built in.
+     */
+    private fun health(rows: List<SnapshotEntity>, latest: SnapshotEntity): HealthUi {
+        val capacity = latest.learnedCapacityMah
+            ?: rows.lastOrNull { it.learnedCapacityMah != null }?.learnedCapacityMah
+            ?: latest.chargeCounterUah?.takeIf { it > 0 && latest.levelPercent in 5..100 }?.let { (it / latest.levelPercent / 10).toInt() }
+        val design = live.designCapacityMah()
+        val reported = live.stateOfHealth()
+        val estimated = if (capacity != null && design != null) (capacity * 100.0 / design).roundToInt() else null
+        return HealthUi(
+            cycleCount = latest.cycleCount,
+            temperatureDeciC = latest.temperatureDeciC,
+            capacityMah = capacity,
+            healthPercent = (reported ?: estimated)?.coerceAtMost(100),
+            designMah = design,
+            reportedByBattery = reported != null,
         )
     }
 

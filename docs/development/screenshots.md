@@ -5,7 +5,7 @@ F-Droid and IzzyOnDroid read. They come from an emulator, never from a real phon
 
 | File | Shows | Access level |
 | --- | --- | --- |
-| `1_start.jpg` | Start screen, list "Since the last charge" with the share per app | Deep values |
+| `1_start.jpg` | Start screen, app list with the share per app | Deep values |
 | `2_app.jpg` | Detail of one app | Deep values |
 | `3_timeline.jpg` | Battery history with a picked section | Deep values |
 | `4_access.jpg` | Access sheet: Basic values, Usage access, Deep values | Usage access |

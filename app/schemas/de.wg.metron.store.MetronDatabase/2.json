@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 2,
-    "identityHash": "7a89ec997db8baaa4376f42c9e8e7803",
+    "identityHash": "31ecef29d6b95af1fd097ce2196c457e",
     "entities": [
       {
         "tableName": "snapshot",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `timeMs` INTEGER NOT NULL, `levelPercent` INTEGER NOT NULL, `chargeCounterUah` INTEGER, `currentAverageUa` INTEGER, `temperatureDeciC` INTEGER, `voltageMv` INTEGER, `plugged` INTEGER NOT NULL, `screenOn` INTEGER NOT NULL, `cycleCount` INTEGER, `accessLevel` TEXT NOT NULL, `deepSource` TEXT, `windowStartClockMs` INTEGER, `unpluggedMs` INTEGER, `screenOffMs` INTEGER, `screenOnMs` INTEGER, `mobileRadioActiveMs` INTEGER, `dischargeMah` INTEGER, `checkinFailure` TEXT, `powerSource` TEXT, `usageDrainMah` REAL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `timeMs` INTEGER NOT NULL, `levelPercent` INTEGER NOT NULL, `chargeCounterUah` INTEGER, `currentAverageUa` INTEGER, `temperatureDeciC` INTEGER, `voltageMv` INTEGER, `plugged` INTEGER NOT NULL, `screenOn` INTEGER NOT NULL, `cycleCount` INTEGER, `accessLevel` TEXT NOT NULL, `deepSource` TEXT, `windowStartClockMs` INTEGER, `unpluggedMs` INTEGER, `screenOffMs` INTEGER, `screenOnMs` INTEGER, `mobileRadioActiveMs` INTEGER, `dischargeMah` INTEGER, `checkinFailure` TEXT, `powerSource` TEXT, `usageDrainMah` REAL, `learnedCapacityMah` INTEGER)",
         "fields": [
           {
             "fieldPath": "id",
@@ -118,6 +118,11 @@
             "fieldPath": "usageDrainMah",
             "columnName": "usageDrainMah",
             "affinity": "REAL"
+          },
+          {
+            "fieldPath": "learnedCapacityMah",
+            "columnName": "learnedCapacityMah",
+            "affinity": "INTEGER"
           }
         ],
         "primaryKey": {
@@ -464,7 +469,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '7a89ec997db8baaa4376f42c9e8e7803')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '31ecef29d6b95af1fd097ce2196c457e')"
     ]
   }
 }

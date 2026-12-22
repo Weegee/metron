@@ -36,6 +36,17 @@ The database is at schema 2 (`app/schemas/`). Migration 1 to 2 keeps all rows; t
 source and are not used, and its times on screen from the usage statistics are set to 0, because they were counted
 several times over.
 
+## Battery health and the two lists
+
+Health is the state of health the battery reports (`BatteryManager` property 10, hidden, needs `BATTERY_STATS`), else
+the capacity Android has learned (`bt`, stored per snapshot; without one the charge counter at the current level)
+divided by `battery.capacity` of the framework's `power_profile`. A value of 1000 mAh or less is a placeholder.
+`pws` in the checkin is the learned capacity, not the design value. Over 100 % is shown as 100 %; from 80 % on it is
+called normal. Without both capacities the screen says "Unknown".
+
+The list splits apps with an app ID: a package with a system image and no launcher icon is part of Android and stands
+under System ("Android services"). Both tabs show their sum; together they are 100 %.
+
 ## Colours
 
 `ui/ChartColors.kt` holds the colours with a meaning, light and dark. `ChartColorsTest` requires 3:1 against the

@@ -91,31 +91,46 @@ fun AppDetailScreen(
                     ComponentsSection(app, format)
                     val share = Explanations.share(detail.powerSource)
                     val chart = LocalChartColors.current
+                    val context = LocalContext.current
+                    val explain = FactExplanations(context, detail.level)
                     Facts(buildList {
                         app.sharePercent?.let { add(Fact(stringResource(R.string.fact_share), format.percent(it), share)) }
                         // Rows that would only say "0 min" are left out; the share and the data always stay.
-                        fun time(label: String, ms: Long?, color: Color? = null) {
-                            if (ms != null && ms >= 60_000) add(Fact(label, format.duration(ms), color = color))
+                        fun time(label: String, ms: Long?, info: Explanation, color: Color? = null) {
+                            if (ms != null && ms >= 60_000) add(Fact(label, format.duration(ms), info, color))
                         }
-                        time(stringResource(R.string.fact_on_screen), app.onScreenMs, chart.screen)
-                        time(stringResource(R.string.fact_background), app.backgroundMs)
+                        time(stringResource(R.string.fact_on_screen), app.onScreenMs,
+                            explain.of(R.string.fact_on_screen, R.string.info_on_screen, R.string.term_top), chart.screen)
+                        time(stringResource(R.string.fact_background), app.backgroundMs,
+                            explain.of(R.string.fact_background, R.string.info_background, R.string.term_process_state))
                         serviceValue(detail.service, app.foregroundServiceMs, detail.nowMs, format)?.let {
-                            add(Fact(stringResource(R.string.fact_foreground_service), it))
+                            add(Fact(stringResource(R.string.fact_foreground_service), it,
+                                explain.of(R.string.fact_foreground_service, R.string.info_service, R.string.term_service)))
                         }
-                        time(stringResource(R.string.fact_cpu), app.cpuMs, chart.cpu)
+                        time(stringResource(R.string.fact_cpu), app.cpuMs,
+                            explain.of(R.string.fact_cpu, R.string.info_cpu, R.string.term_cpu), chart.cpu)
                         app.partialWakelockMs?.takeIf { it >= 60_000 }?.let { total ->
                             val count = detail.wakelockCount
                             add(Fact(stringResource(R.string.fact_wakelocks),
                                 if (count != null) stringResource(R.string.fact_wakelocks_value, count, format.duration(total)) else format.duration(total),
-                                color = chart.wakelock))
+                                explain.of(R.string.fact_wakelocks, R.string.info_wakelocks, R.string.term_wakelock, Counted.SCREEN_OFF),
+                                chart.wakelock))
                         }
-                        time(stringResource(R.string.fact_longest_wakelock), app.longestWakelockMs, chart.wakelock)
-                        app.wakeupAlarms?.takeIf { it > 0 }?.let { add(Fact(stringResource(R.string.fact_alarms), format.number(it.toDouble(), 0), color = chart.alarms)) }
-                        app.jobCount?.takeIf { it > 0 }?.let { add(Fact(stringResource(R.string.fact_jobs), format.number(it.toDouble(), 0))) }
-                        time(stringResource(R.string.fact_gps), app.gpsMs, chart.gps)
-                        add(Fact(stringResource(R.string.fact_mobile_data), format.megabytes(app.mobileBytes), color = chart.data))
-                        add(Fact(stringResource(R.string.fact_wifi_data), format.megabytes(app.wifiBytes), color = chart.data))
-                        if (app.packages.size > 1) add(Fact(stringResource(R.string.fact_packages), app.packages.joinToString("\n")))
+                        time(stringResource(R.string.fact_longest_wakelock), app.longestWakelockMs,
+                            explain.of(R.string.fact_longest_wakelock, R.string.info_longest_wakelock, R.string.term_wakelock, Counted.SCREEN_OFF),
+                            chart.wakelock)
+                        app.wakeupAlarms?.takeIf { it > 0 }?.let { add(Fact(stringResource(R.string.fact_alarms), format.number(it.toDouble(), 0), explain.of(R.string.fact_alarms, R.string.info_alarms, R.string.term_alarms, Counted.SCREEN_OFF),
+                            chart.alarms)) }
+                        app.jobCount?.takeIf { it > 0 }?.let { add(Fact(stringResource(R.string.fact_jobs), format.number(it.toDouble(), 0),
+                            explain.of(R.string.fact_jobs, R.string.info_jobs, R.string.term_jobs))) }
+                        time(stringResource(R.string.fact_gps), app.gpsMs,
+                            explain.of(R.string.fact_gps, R.string.info_gps, R.string.term_gps), chart.gps)
+                        add(Fact(stringResource(R.string.fact_mobile_data), format.megabytes(app.mobileBytes),
+                            explain.of(R.string.fact_mobile_data, R.string.info_mobile_data), chart.data))
+                        add(Fact(stringResource(R.string.fact_wifi_data), format.megabytes(app.wifiBytes),
+                            explain.of(R.string.fact_wifi_data, R.string.info_wifi_data), chart.data))
+                        if (app.packages.size > 1) add(Fact(stringResource(R.string.fact_packages), app.packages.joinToString("\n"),
+                            explain.of(R.string.fact_packages, R.string.info_packages, R.string.term_shared_uid, Counted.ALWAYS)))
                     })
                 }
                 if (detail.level != Level.DEEP) LockedRow(stringResource(R.string.locked_app_values), onOpenAccess)
