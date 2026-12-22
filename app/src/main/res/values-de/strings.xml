@@ -356,6 +356,7 @@
     <string name="capacity_dialog_title">Kapazität ab Werk</string>
     <string name="capacity_dialog_help">Steht im Datenblatt des Handys, oft als typische Kapazität</string>
     <string name="capacity_dialog_help_phone">Leer gelassen gilt der Wert des Handys, %1$s\u00a0mAh. Im Datenblatt heißt er oft typische Kapazität.</string>
+    <string name="capacity_dialog_help_list">Leer gelassen gelten %1$s\u00a0mAh aus Metrons Liste. Dein eigener Wert hat Vorrang.</string>
     <string name="capacity_dialog_error">Trag eine Zahl von 1000 bis 30000 ein</string>
     <string name="capacity_field">Kapazität in mAh</string>
     <string name="action_save">Speichern</string>
@@ -364,6 +365,7 @@
     <string name="info_now_charge">Heute: grob aus der jetzigen Ladung. Genauer wird es, sobald Metron mitbekommen hat, wie 20\u00a0% oder mehr hinein- oder herausgehen.</string>
     <string name="info_new_entered">Ab Werk: von dir eingetragen.</string>
     <string name="info_new_phone">Ab Werk: vom Handy genannt.</string>
+    <string name="info_new_list">Ab Werk: aus Metrons Liste für dieses Modell.</string>
     <string name="info_health_needs_new">Wie viel der Akku im Vergleich zu seinem Neuzustand noch fasst. Dieses Handy nennt nicht, wie viel es damals war. Du kannst es einmal eintragen.</string>
     <string name="info_health_mismatch">Der Akku fasst heute etwa %1$s\u00a0mAh. Das passt nicht zu %2$s\u00a0mAh ab Werk, darum zeigt Metron keine Prozentzahl. Prüf bitte den Wert.</string>
     <plurals name="info_now_runs">
@@ -413,6 +415,7 @@
     <string name="page_battery">Akku</string>
     <string name="settings_title">Einstellungen</string>
     <string name="settings_capacity_phone">%1$s mAh, vom Handy genannt</string>
+    <string name="settings_capacity_list">%1$s mAh, aus Metrons Liste</string>
     <string name="settings_capacity_entered">%1$s mAh, von dir eingetragen</string>
     <string name="settings_export_text">Die Werte als Datei sichern oder teilen</string>
     <string name="action_undo">Rückgängig</string>

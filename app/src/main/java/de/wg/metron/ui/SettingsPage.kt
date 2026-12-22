@@ -70,6 +70,7 @@ fun SettingsPage(
                         when {
                             value == null -> stringResource(R.string.health_unknown)
                             health.enteredMah != null -> stringResource(R.string.settings_capacity_entered, value)
+                            health.suppliedByList -> stringResource(R.string.settings_capacity_list, value)
                             else -> stringResource(R.string.settings_capacity_phone, value)
                         },
                         onCapacityWhenNew,

@@ -67,7 +67,11 @@ fun healthExplanation(health: HealthUi, format: Format, onChange: () -> Unit): E
         health.healthPercent != null && capacity != null && design != null -> listOfNotNull(
             stringResource(R.string.info_health_estimated, format.mah(capacity), format.mah(design)),
             now,
-            stringResource(if (health.enteredMah != null) R.string.info_new_entered else R.string.info_new_phone),
+            stringResource(when {
+                health.enteredMah != null -> R.string.info_new_entered
+                health.suppliedByList -> R.string.info_new_list
+                else -> R.string.info_new_phone
+            }),
         ).joinToString("\n\n")
         capacity != null && design == null -> listOfNotNull(stringResource(R.string.info_health_needs_new), now).joinToString("\n\n")
         capacity != null && design != null -> listOfNotNull(

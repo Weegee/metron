@@ -258,8 +258,12 @@ class MainViewModel(
                 ?.takeIf { it in Capacity.PLAUSIBLE_MAH }?.let { it to CapacitySource.CHARGE }
             ?: (null to null)
         val entered = whenNew.entered.value
-        val phone = live.designCapacityMah()
-        val design = entered ?: phone
+        // A battery that measures far more than the list says is another variant of the model.
+        val measured = capacity.takeIf { source == CapacitySource.LEARNED || source == CapacitySource.RUNS }
+        val listed = live.listedCapacityMah()?.takeUnless { measured != null && measured > it * VARIANT_MARGIN }
+        // The list goes by the data sheet; what the phone names is often a placeholder.
+        val supplied = listed ?: live.designCapacityMah()
+        val design = entered ?: supplied
         fun against(mah: Int?): Int? = if (mah == null || design == null) null else plausibleHealth((mah * 100.0 / design).roundToInt())
         val fromLearned = if (source == CapacitySource.LEARNED) against(capacity) else null
         // Who enters a value wants it used: then the phone's own percent, often a placeholder, steps back.
@@ -278,7 +282,8 @@ class MainViewModel(
             capacitySource = source,
             runs = if (source == CapacitySource.RUNS) runs.size else 0,
             enteredMah = entered,
-            phoneMah = phone,
+            suppliedMah = supplied,
+            suppliedByList = listed != null,
         )
     }
 
@@ -362,6 +367,7 @@ class MainViewModel(
         private const val MIN_HEALTH = 30
         /** A measurement this many points below what the phone reports is believed over it. */
         private const val MEASURED_MARGIN = 5
+        private const val VARIANT_MARGIN = 1.1
 
         /** Far past its limit. A running service never is: a VPN runs all day, and that alone costs little. */
         internal fun stronglyMarked(f: Finding): Boolean = f.kind != FindingKind.LONG_FOREGROUND_SERVICE && f.value >= 2 * f.threshold

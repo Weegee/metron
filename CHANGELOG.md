@@ -26,6 +26,8 @@ All notable changes to Metron are listed here. The format follows
 - A picked section names the source of its own shares. Without deep values the time on battery is named only when it is known.
 - The first reading after a charge no longer shows the statistics from before it.
 - Shares were too high when the phone was charged for a while in between. They now refer to all the battery gave out.
+- Metron knows the capacity when new of about 1,100 phone models, among them every Pixel phone that runs Android 14 or
+  newer. Battery health needs no entry there, and your own value still comes first.
 - An app that is installed only in another profile is no longer called removed.
 - An exported raw text is deleted together with the one it was made from.
 

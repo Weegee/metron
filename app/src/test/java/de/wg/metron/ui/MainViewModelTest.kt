@@ -234,6 +234,7 @@ class MainViewModelTest {
         now += 10 * 60_000L
         runBlocking { repository.takeSnapshot() }
         var design: Int? = 5022
+        var listed: Int? = null
         var reported: Int? = null
         val reader = object : LiveReader {
             override fun services(fromMs: Long, toMs: Long) = emptyMap<String, ServiceState>()
@@ -241,6 +242,7 @@ class MainViewModelTest {
             override fun isAndroidService(packageName: String) = packageName == "org.example.systemui"
             override fun stateOfHealth() = reported
             override fun designCapacityMah() = design
+            override fun listedCapacityMah() = listed
         }
         val detector = object : AccessDetector(context) {
             override fun current() = access
@@ -298,13 +300,34 @@ class MainViewModelTest {
         vm.refresh(0L)
         settle { shown.updatedMs == now }
         assertEquals(87, shown.health!!.healthPercent)
-        assertEquals(6000, shown.health!!.phoneMah)
+        assertEquals(6000, shown.health!!.suppliedMah)
         // A value that cannot be right shows no percentage; taking it back returns to the phone's.
         vm.enterCapacityWhenNew(30_000)
         settle { shown.health!!.healthPercent == null }
         vm.enterCapacityWhenNew(null)
         settle { shown.health!!.healthPercent != null }
         assertEquals(72, shown.health!!.healthPercent)
+        // The list Metron carries comes before the phone, and the person before the list.
+        listed = 5050
+        now += 60_000
+        vm.refresh(0L)
+        settle { shown.updatedMs == now }
+        assertEquals(5050 to true, shown.health!!.suppliedMah to shown.health!!.suppliedByList)
+        assertEquals(5050, shown.health!!.designMah)
+        assertEquals(86, shown.health!!.healthPercent)
+        vm.enterCapacityWhenNew(4800)
+        settle { shown.health!!.enteredMah == 4800 }
+        assertEquals(4800, shown.health!!.designMah)
+        assertEquals(90, shown.health!!.healthPercent)
+        vm.enterCapacityWhenNew(null)
+        settle { shown.health!!.enteredMah == null }
+        assertEquals(5050, shown.health!!.designMah)
+        // The battery measures far more than the list says: another variant, so the list does not count.
+        listed = 3700
+        now += 60_000
+        vm.refresh(0L)
+        settle { shown.updatedMs == now }
+        assertEquals(6000 to false, shown.health!!.suppliedMah to shown.health!!.suppliedByList)
         job.cancel()
     }
 

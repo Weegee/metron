@@ -67,7 +67,7 @@ class CapacityDialogTest {
         val saved = mutableListOf<Int?>()
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
-            CapacityDialog(null, null, Format(LocalContext.current), "Example Phone mAh", {}, { saved += it }, {})
+            CapacityDialog(null, null, false, Format(LocalContext.current), "Example Phone mAh", {}, { saved += it }, {})
         }
         compose.onNode(hasSetTextAction()).performTextInput("500")
         compose.onNodeWithText("Save").performClick()

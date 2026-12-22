@@ -37,7 +37,7 @@ fun CapacityEntry(health: HealthUi, onSave: (Int?) -> Unit, onDismiss: () -> Uni
     val term = BrowserSearch.term(Build.MANUFACTURER, Build.MODEL, stringResource(R.string.capacity_search_suffix))
     val search = remember(term) { BrowserSearch.intent(context, term) }
     CapacityDialog(
-        health.enteredMah, health.phoneMah, remember(context) { Format(context) },
+        health.enteredMah, health.suppliedMah, health.suppliedByList, remember(context) { Format(context) },
         searchTerm = term.takeIf { search != null },
         onSearch = {
             // A browser removed or closed off since the dialog opened: the dialog stays, nothing else to do.
@@ -52,21 +52,22 @@ fun CapacityEntry(health: HealthUi, onSave: (Int?) -> Unit, onDismiss: () -> Uni
 }
 
 /**
- * Asks for the capacity the battery had when new. An empty field takes an entry back, so that the value the phone
- * names, [phoneMah], counts again. [searchTerm] is what the search in the browser sends, shown before it is sent;
+ * Asks for the capacity the battery had when new. An empty field takes an entry back, so that
+ * [suppliedMah], from the list or the phone, counts again. [searchTerm] is what the search in the browser sends, shown before it is sent;
  * null without a browser. The draft survives rotation, a trip to the browser and the end of the process.
  */
 @Composable
 fun CapacityDialog(
-    enteredMah: Int?, phoneMah: Int?, format: Format, searchTerm: String?, onSearch: () -> Unit, onSave: (Int?) -> Unit,
-    onDismiss: () -> Unit,
+    enteredMah: Int?, suppliedMah: Int?, suppliedByList: Boolean, format: Format, searchTerm: String?, onSearch: () -> Unit,
+    onSave: (Int?) -> Unit, onDismiss: () -> Unit,
 ) {
     var text by rememberSaveable { mutableStateOf(enteredMah?.toString().orEmpty()) }
     var rejected by rememberSaveable { mutableStateOf(false) }
     val wrong = stringResource(R.string.capacity_dialog_error)
-    val help = if (phoneMah == null) stringResource(R.string.capacity_dialog_help) else {
-        stringResource(R.string.capacity_dialog_help_phone, format.number(phoneMah.toDouble(), 0))
-    }
+    val help = if (suppliedMah == null) stringResource(R.string.capacity_dialog_help) else stringResource(
+        if (suppliedByList) R.string.capacity_dialog_help_list else R.string.capacity_dialog_help_phone,
+        format.number(suppliedMah.toDouble(), 0),
+    )
     fun save() {
         // A keyboard may offer grouping marks: "5.000" means 5000.
         val digits = text.filterNot { it.isWhitespace() || it == '.' || it == ',' }

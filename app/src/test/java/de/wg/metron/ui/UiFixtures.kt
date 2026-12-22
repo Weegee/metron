@@ -179,7 +179,7 @@ object UiFixtures {
         apps = rows(deepApps), system = system, report = report(Level.DEEP, deepApps, system),
         health = HealthUi(
             cycleCount = 582, temperatureDeciC = 301, capacityMah = 4360, healthPercent = 87, designMah = 5022,
-            capacitySource = CapacitySource.RUNS, runs = 5, phoneMah = 5022,
+            capacitySource = CapacitySource.RUNS, runs = 5, suppliedMah = 5022,
         ),
     )
 
@@ -191,7 +191,7 @@ object UiFixtures {
     val noCapacityWhenNew = deep.copy(
         findings = emptyList(),
         health = deep.health!!.copy(
-            healthPercent = null, designMah = null, phoneMah = null, capacitySource = CapacitySource.CHARGE, runs = 0,
+            healthPercent = null, designMah = null, suppliedMah = null, capacitySource = CapacitySource.CHARGE, runs = 0,
         ),
     )
 

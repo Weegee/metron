@@ -3,6 +3,7 @@ package de.wg.metron.data
 
 import org.xmlpull.v1.XmlPullParser
 import android.os.BatteryManager
+import android.os.Build
 import android.content.res.Resources
 import android.content.pm.ApplicationInfo
 import android.Manifest
@@ -41,6 +42,9 @@ interface LiveReader {
 
     /** The capacity the maker built the battery for, in mAh; null when the phone does not name it. */
     fun designCapacityMah(): Int? = null
+
+    /** The capacity when new of this model in the list Metron carries, in mAh; null when the model is not in it. */
+    fun listedCapacityMah(): Int? = null
 
     object None : LiveReader {
         override fun services(fromMs: Long, toMs: Long): Map<String, ServiceState>? = null
@@ -94,6 +98,10 @@ class AndroidLiveReader(context: Context) : LiveReader {
         // Hidden property behind BATTERY_STATS: a refusal or an unknown number means "not reported".
         null
     }
+
+    private val listed by lazy { CapacityList.of(app, Build.DEVICE, Build.MODEL) }
+
+    override fun listedCapacityMah(): Int? = listed
 
     // The maker's power profile is part of the framework resources; it has no public reader.
     @SuppressLint("DiscouragedApi")

@@ -115,7 +115,7 @@ data class HealthUi(
     val capacityMah: Int?,
     /** State of health in percent, at most 100; null when it cannot be told. */
     val healthPercent: Int? = null,
-    /** The capacity when new: [enteredMah], else [phoneMah]. */
+    /** The capacity when new: [enteredMah], else [suppliedMah]. */
     val designMah: Int? = null,
     /** The percent is what the battery reports, not Metron's estimate from the capacities. */
     val reportedByBattery: Boolean = false,
@@ -123,7 +123,9 @@ data class HealthUi(
     /** Number of charges and discharges behind a capacity from [CapacitySource.RUNS]. */
     val runs: Int = 0,
     val enteredMah: Int? = null,
-    val phoneMah: Int? = null,
+    /** What counts without an entry: from the list Metron carries when [suppliedByList], else from the phone. */
+    val suppliedMah: Int? = null,
+    val suppliedByList: Boolean = false,
 )
 
 data class AppDetailUi(

@@ -356,6 +356,7 @@
     <string name="capacity_dialog_title">Capacity when new</string>
     <string name="capacity_dialog_help">In the phone\'s data sheet, often called typical capacity</string>
     <string name="capacity_dialog_help_phone">Empty uses the phone\'s %1$s\u00a0mAh. Data sheets call it typical capacity.</string>
+    <string name="capacity_dialog_help_list">Empty uses %1$s\u00a0mAh from Metron\'s list. Your own value comes first.</string>
     <string name="capacity_dialog_error">Enter a number from 1000 to 30000</string>
     <string name="capacity_field">Capacity in mAh</string>
     <string name="action_save">Save</string>
@@ -364,6 +365,7 @@
     <string name="info_now_charge">Today: a rough value from the current charge. It gets better once Metron has watched 20\u00a0% or more go in or out.</string>
     <string name="info_new_entered">When new: entered by you.</string>
     <string name="info_new_phone">When new: named by the phone.</string>
+    <string name="info_new_list">When new: from Metron\'s list for this model.</string>
     <string name="info_health_needs_new">How much the battery still holds compared with when it was new. This phone does not name what it held then, so you can enter it once.</string>
     <string name="info_health_mismatch">The battery holds about %1$s\u00a0mAh today. That does not fit %2$s\u00a0mAh when new, so Metron shows no percentage. Please check the value.</string>
     <plurals name="info_now_runs">
@@ -413,6 +415,7 @@
     <string name="page_battery">Battery</string>
     <string name="settings_title">Settings</string>
     <string name="settings_capacity_phone">%1$s mAh, named by the phone</string>
+    <string name="settings_capacity_list">%1$s mAh, from Metron\'s list</string>
     <string name="settings_capacity_entered">%1$s mAh, entered by you</string>
     <string name="settings_export_text">Save or share the values as a file</string>
     <string name="action_undo">Undo</string>

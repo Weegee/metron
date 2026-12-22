@@ -28,7 +28,7 @@ class CapacityDialogRenderTest(private val look: Look) {
         compose.setContent {
             MetronTheme(dark = look.dark) {
                 val term = BrowserSearch.term("Example", "Phone 5", stringResource(R.string.capacity_search_suffix))
-                CapacityDialog(null, null, Format(LocalContext.current), term, {}, {}, {})
+                CapacityDialog(null, null, false, Format(LocalContext.current), term, {}, {}, {})
             }
         }
         compose.onNode(isDialog()).captureRoboImage("build/outputs/roborazzi/dialog-capacity-${look.name}.png")
