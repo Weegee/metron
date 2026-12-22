@@ -22,7 +22,11 @@ tools/setup-android-sdk.sh --accept-licenses
 | `make build` | the debug APK builds (`app/build/outputs/apk/debug/app-debug.apk`) |
 | `make test` | `:core` tests, Robolectric tests, the manifest check and the tool tests |
 | `make lint` | Android lint, `shellcheck tools/*.sh` and the string check |
-| `make check` | all of the above in one Gradle run, plus the shrunk release build |
+| `make lint-workflows` | `actionlint` on `.github/workflows/` (skipped with a warning if `actionlint` is not installed) |
+| `make check` | all of the above in one Gradle run, plus the workflow lint and the shrunk release build |
+| `make release-smoke` | the shrunk release APK, signed with the debug key, passes `tools/check-release.sh --debug-key` |
+| `make release` | the release APK, signed with `METRON_KEYSTORE`; CI runs it, see [release.md](release.md) |
+| `make probe` | the data access on a connected, unlocked phone ([device-probe.md](device-probe.md)) |
 | `make render` | records the screens as PNG files in `app/build/outputs/roborazzi/` |
 
 `make` passes the job count from `claude-jobs` (or `nproc`) to Gradle; set `JOBS=4` to choose it yourself.

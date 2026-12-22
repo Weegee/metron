@@ -1,0 +1,35 @@
+# Findings
+
+A finding is a measurement above a limit, not a verdict: Metron shows what an app did and the limit it crossed. The
+limits are in `core/src/main/kotlin/de/wg/metron/core/analysis/Thresholds.kt`, each with its source.
+
+## Rules for all findings
+
+- No finding is made for a period shorter than 60 minutes: the rates would be noise.
+- Basic values give no findings. Usage access gives the two marked **usage**; deep values give all ten.
+- Limits "per day" are scaled to the length of the period. "In the background" means more than twice the time the
+  app was on screen.
+- Findings are ordered by how far the value is above its limit.
+
+## Finding kinds
+
+| Finding | Level | Shown when | Source of the limit |
+| --- | --- | --- | --- |
+| Background CPU | deep | CPU time is at least 30 min and 10 % of the period, and more than twice the screen time | derived from [LibrePods issue 911](https://github.com/librepods-org/librepods/issues/911): 142 min CPU in 330 min with the screen off |
+| Stuck wakelock | deep | one partial wakelock held for 60 min or more | [Android vitals, wake locks](https://developer.android.com/topic/performance/vitals/wakelock) |
+| Long wakelocks | deep | partial wakelocks add up to 2 h per day or more | [Android vitals, wake locks](https://developer.android.com/topic/performance/vitals/wakelock) |
+| Frequent wake-ups | deep | more than 10 wake-up alarms per hour | [Android vitals, wake-ups](https://developer.android.com/topic/performance/vitals/wakeup) |
+| Wi-Fi scans in the background | deep | more than 4 scans per hour | [Android vitals, background Wi-Fi scans](https://developer.android.com/topic/performance/vitals/bg-wifi) |
+| Frequent jobs | deep | 120 jobs and syncs per hour or more | [Battery Historian](https://developer.android.com/topic/performance/power/battery-historian) |
+| GPS in the background | deep | GPS on for 30 min or more, and more than twice the screen time | derived by Metron |
+| Mobile radio active with the screen off | deep | the radio was active for 50 % or more of the screen-off time, after at least 60 min with the screen off | derived from a documented case |
+| Long foreground service | usage | a foreground service ran for 2 h per day or more, and more than twice the screen time | derived by Metron |
+| Mobile data in the background | usage | 200 MB per day or more of mobile data in the background | derived from a documented case: 283 MB in the background |
+
+"Derived" limits come from cases in which the drain was measured, not from a vendor rule. They are guesses with a
+reason; the limit and its source are listed in every [export](export.md) next to the value.
+
+## When no finding appears
+
+Without deep values eight of the ten kinds are locked; the start screen says so. See
+[Unlock deep values](grant-access.md).
