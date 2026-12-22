@@ -215,12 +215,15 @@ class MainViewModel(
      * entered; runs against new; charge against new.
      */
     private suspend fun health(rows: List<SnapshotEntity>, latest: SnapshotEntity): HealthUi {
-        val learned = latest.learnedCapacityMah ?: rows.lastOrNull { it.learnedCapacityMah != null }?.learnedCapacityMah
+        val learned = (listOf(latest) + rows.asReversed())
+            .firstNotNullOfOrNull { row -> row.learnedCapacityMah?.takeIf { it in Capacity.PLAUSIBLE_MAH } }
         val runs = Capacity.newest(repository.dao.capacityRuns().map { CapacityRun(it.endMs, it.points, it.capacityMah) })
         val (capacity, source) = learned?.let { it to CapacitySource.LEARNED }
             ?: Capacity.median(runs)?.let { it to CapacitySource.RUNS }
             ?: latest.chargeCounterUah?.takeIf { it > 0 && latest.levelPercent in 5..100 }
-                ?.let { (it / latest.levelPercent / 10).toInt() to CapacitySource.CHARGE }
+                ?.let { (it / latest.levelPercent / 10).toInt() }
+                // Too little or too much for a battery: a placeholder or another unit, as in the Android emulator.
+                ?.takeIf { it in Capacity.PLAUSIBLE_MAH }?.let { it to CapacitySource.CHARGE }
             ?: (null to null)
         val entered = whenNew.entered.value
         val phone = live.designCapacityMah()

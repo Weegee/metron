@@ -304,6 +304,23 @@ class MainViewModelTest {
     }
 
     @Test
+    fun aCapacityNoBatteryHasIsNotShown() {
+        access = UiFixtures.accessUsage
+        battery = battery.copy(levelPercent = 100, chargeCounterUah = 10_000L)
+        runBlocking { repository.takeSnapshot(0L) }
+        val detector = object : AccessDetector(context) {
+            override fun current() = access
+        }
+        val vm = MainViewModel(context as android.app.Application, SavedStateHandle(), repository, detector) { now }
+        var shown = StartUiState()
+        val job = kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) { vm.state.collect { shown = it } }
+        settle { shown.health != null }
+        assertEquals(null, shown.health!!.capacityMah)
+        assertEquals(null, shown.health!!.capacitySource)
+        job.cancel()
+    }
+
+    @Test
     fun kernelWakelocksUnderAMinuteAreLeftOut() {
         val all = mapOf("modem" to 59_999L, "wlan" to 60_000L, "alarmtimer" to 3_600_000L)
         assertEquals(listOf("alarmtimer" to 3_600_000L, "wlan" to 60_000L), largestKernelWakelocks(all))
