@@ -21,3 +21,4 @@ Setting up the SDK and all gates: [docs/development/building.md](docs/developmen
 ## Licence
 
 GPL-3.0-or-later, see [LICENSE](LICENSE).
+Includes code adapted from BatStats (https://github.com/mlm-games/batstats), GPL-3.0.

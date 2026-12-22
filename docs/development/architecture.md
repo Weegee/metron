@@ -1,0 +1,39 @@
+# Architecture
+
+Metron has two modules. `:core` is plain Kotlin: the checkin parser, analysis, findings and export formats, tested
+without Android. `:app` holds everything that needs Android: data sources, storage, background work and the screens.
+
+## Three access levels
+
+Metron is useful without any grant; each level adds data.
+
+| Level | Granted by | Sources (`app/src/main/java/de/wg/metron/data/`) |
+| --- | --- | --- |
+| `BASIC` | nothing | `BatteryReader`: level, current, charge counter, temperature, voltage, cycle count |
+| `USAGE` | usage access in Settings | `UsageReader` (time on screen, foreground services), `NetworkReader` (bytes per UID) |
+| `DEEP` | adb grant or Shizuku | `DumpsysRunner`: `dumpsys batterystats --checkin`, parsed by `:core` |
+
+`AccessDetector` reads the state; `AccessState.level` gives the level.
+
+## Two ways to deep values
+
+1. **adb grant** (first choice: it survives restarts and needs no running service). Four grants, given once from a
+   computer: `DUMP`, `BATTERY_STATS`, `PACKAGE_USAGE_STATS` and `INTERACT_ACROSS_USERS`. Metron then runs
+   `/system/bin/dumpsys batterystats --checkin` in its own process with `ProcessBuilder`, no shell.
+2. **Shizuku**: Metron binds `ShellUserService` as a Shizuku user service with shell rights. The service runs only
+   commands from the fixed list `CommandId`; only the command number crosses the binder, never text.
+
+Both ways end in `DefaultDumpsysRunner`, which caps the output at 32 MiB, stops after 20 s and rejects outputs with
+the error markers of `DumpOutput`.
+
+## Code adapted from BatStats
+
+These files come from BatStats (https://github.com/mlm-games/batstats, commit 75f9b62, GPL-3.0) and keep that
+licence (`SPDX-License-Identifier: GPL-3.0-only`) with a header naming the source and the changes:
+
+- `data/shell/ShizukuBridge.kt`
+- `data/shell/ShellUserService.kt`
+- `data/shell/DumpOutput.kt`
+- `data/shell/PrivilegeChecker.kt`
+
+All other files are GPL-3.0-or-later; the app as a whole is distributed under GPL-3.0.

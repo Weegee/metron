@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package de.wg.metron.data
+
+import de.wg.metron.data.shell.CommandId
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class CommandIdTest {
+    @Test
+    fun onlyTheCheckinCommandIsAllowed() {
+        assertEquals(listOf(listOf("dumpsys", "batterystats", "--checkin")), CommandId.entries.map { it.argv })
+        assertEquals(CommandId.BATTERYSTATS_CHECKIN, CommandId.fromOrdinal(0))
+    }
+
+    @Test
+    fun unknownNumbersAreRefused() {
+        assertNull(CommandId.fromOrdinal(99))
+        assertNull(CommandId.fromOrdinal(-1))
+    }
+}
