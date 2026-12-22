@@ -130,11 +130,20 @@ class PagesNavigationTest {
         compose.onNodeWithContentDescription(one).assertExists()
         page(R.string.page_findings).performClick()
         compose.onNodeWithText(text(R.string.findings_hide)).performClick()
-        waitFor(text(R.string.findings_none))
+        waitFor(context.resources.getQuantityString(R.plurals.findings_hidden_count, 1, 1))
         compose.onNodeWithContentDescription(one).assertDoesNotExist()
         compose.onNodeWithText(text(R.string.action_undo)).performClick()
         waitFor(text(R.string.findings_hide))
         compose.onNodeWithContentDescription(one).assertExists()
+    }
+
+    @Test
+    fun showBringsAHiddenFindingBack() {
+        page(R.string.page_findings).performClick()
+        compose.onNodeWithText(text(R.string.findings_hide)).performClick()
+        waitFor(context.resources.getQuantityString(R.plurals.findings_hidden_count, 1, 1))
+        compose.onNodeWithText(text(R.string.findings_show)).performClick()
+        waitFor(text(R.string.findings_hide))
     }
 
     @Test
