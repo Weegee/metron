@@ -61,11 +61,17 @@ A tag is not reused: after a failed release use a new version. To promote a pre-
 
 ## Obtainium
 
-Add the source `https://github.com/Weegee/metron`. Set **Filter APKs by regular expression** to
-`metron-.*\.apk$` so the checksum file is ignored, and switch on **Include pre-releases** only for test builds.
+The badge in the README adds Metron with these settings through an Obtainium app link
+(`https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/<URL-encoded JSON>`; the JSON holds `id`, `url`,
+`author`, `name` and `additionalSettings` as a JSON string). By hand: add the source
+`https://github.com/Weegee/metron`, then set in the app's settings:
 
-UNVERIFIED: the exact names of these Obtainium settings and that it accepts the tag format as is; check on the
-first release and correct this section.
+- **Filter links by regex**: `metron-.*\.apk$` (`apkFilterRegEx`), so the checksum file is ignored.
+- **Include prereleases**: off; on only to try a test build.
+- The version comes from the tag `vX.Y.Z`; no extra pattern is needed.
+
+Checked by hand with v0.1.0 on 2026-12-22: Obtainium found `metron-0.1.0.apk` and installed it. The badge link is
+not tested yet.
 
 ## When the release build breaks
 
