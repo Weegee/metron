@@ -72,7 +72,7 @@ class FindingMarksTest {
         db.close()
     }
 
-    private fun open() {
+    private fun open(read: Boolean = true) {
         job?.cancel()
         val detector = object : AccessDetector(context) {
             override fun current() = UiFixtures.accessUsage
@@ -80,7 +80,7 @@ class FindingMarksTest {
         vm = MainViewModel(context as android.app.Application, SavedStateHandle(), repository, detector) { now }
         shown = StartUiState()
         job = GlobalScope.launch(Dispatchers.Unconfined) { vm.state.collect { shown = it } }
-        refresh()
+        if (read) refresh()
         settle { shown.hasData && shown.updatedMs == now }
     }
 
@@ -138,6 +138,23 @@ class FindingMarksTest {
         plugged = false
         later(10 * 60_000L)
         later(2 * HOUR)
+        settle { shown.findings.isNotEmpty() }
+        assertEquals(listOf(FindingKind.LONG_FOREGROUND_SERVICE), kinds())
+    }
+
+    @Test
+    fun aHiddenFindingComesBackThoughAndroidKeepsCounting() {
+        settle { shown.findings.isNotEmpty() }
+        vm.hide(shown.findings.single())
+        settle { shown.findings.isEmpty() }
+        plugged = true
+        later(10 * 60_000L)
+        plugged = false
+        later(10 * 60_000L)
+        later(2 * HOUR)
+        // A short charge: the statistics Android names began before all of it.
+        db.openHelper.writableDatabase.execSQL("UPDATE snapshot SET unpluggedMs = 1, windowStartClockMs = (SELECT MIN(timeMs) FROM snapshot)")
+        open(read = false)
         settle { shown.findings.isNotEmpty() }
         assertEquals(listOf(FindingKind.LONG_FOREGROUND_SERVICE), kinds())
     }

@@ -107,7 +107,7 @@ class MainViewModel(
     /** Keeps the capacity when new the person entered; null goes back to the value the phone names. */
     fun enterCapacityWhenNew(mah: Int?) = whenNew.set(mah)
 
-    /** Hides this finding until the statistics start again. */
+    /** Hides this finding until the next charge. */
     fun hide(finding: FindingUi) {
         latest?.let { marks.hide(finding.kind, finding.key, it.id) }
     }
@@ -181,11 +181,14 @@ class MainViewModel(
             f.kind == FindingKind.LONG_FOREGROUND_SERVICE && (packagesOf[f.subject] ?: listOf(f.subject)).any(::isVpnApp)
         })
         val timeline = TimelineBuilder.build(data, report.fromMs)
-        val section = selection?.let { (a, b) ->
+        // A section picked before the last charge lies outside of the timeline now.
+        val picked = selection?.takeIf { it.first >= report.fromMs }
+        val section = picked?.let { (a, b) ->
             Analysis.report(data.filter { it.timeMs in a..b }, Range.LAST_10_DAYS, b, health.capacityMah)
         }
         val current = marks.marks.value
-        val open = report.findings.filterNot { current.covers(it.kind, it.subject, period.firstRowId) }
+        val sinceCharge = maxOf(period.firstRowId, unplugged(rows)?.let { rows[it].id } ?: 0L)
+        val open = report.findings.filterNot { current.covers(it.kind, it.subject, sinceCharge) }
         val resolver = AppNames(app, repository.dao.knownApps(), packages)
         appNames = resolver
         val keys = section?.apps.orEmpty().map { it.key to it.packages } + report.apps.map { it.key to it.packages } +
@@ -221,7 +224,7 @@ class MainViewModel(
             },
             fine = fine,
             timeline = timeline,
-            selection = selection,
+            selection = picked,
             tab = tab,
             apps = rows(report),
             system = report.system,
@@ -348,10 +351,14 @@ class MainViewModel(
             }
             return Period(periodStart(first) ?: latest.timeMs, firstId)
         }
-        val i = rows.indices.lastOrNull { it > 0 && rows[it - 1].plugged && !rows[it].plugged }
+        val i = unplugged(rows)
         // The reading on the charger begins the period, but is not yet part of it: what was hidden then ends here.
         return if (i != null) Period(rows[i - 1].timeMs, rows[i].id) else Period(rows.first().timeMs, rows.first().id)
     }
+
+    /** The index of the first reading after the last charge; null when none was seen. */
+    private fun unplugged(rows: List<SnapshotEntity>): Int? =
+        rows.indices.lastOrNull { it > 0 && rows[it - 1].plugged && !rows[it].plugged }
 
     private suspend fun load(row: SnapshotEntity): SnapshotData = cache.getOrPut(row.id) {
         val dao = repository.dao

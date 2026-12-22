@@ -170,6 +170,19 @@ class MainViewModelTest {
         vm.select(null)
         settle { shown.sectionReport == null }
         assertEquals(shown.report, shown.listReport)
+        // Picked, then charged: the section belongs to the time before and is let go.
+        vm.select(first + 600_000L to first + 1_200_000L)
+        settle { shown.selection != null }
+        runBlocking {
+            val row = db.snapshots().latest()!!
+            for (i in 4..7) {
+                db.snapshots().insertSnapshot(row.copy(id = 0, timeMs = first + i * 600_000L, plugged = i < 6), emptyList(), emptyList(), emptyList())
+            }
+        }
+        now = first + 7 * 600_000L
+        settle { shown.updatedMs == now }
+        assertEquals(null, shown.selection)
+        assertEquals(null, shown.sectionReport)
         job.cancel()
     }
 

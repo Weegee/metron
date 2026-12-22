@@ -52,6 +52,7 @@ import de.wg.metron.data.shell.ShizukuBridge
 import de.wg.metron.export.ExportFormat
 import de.wg.metron.export.ExportWriter
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -97,6 +98,8 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
     var capacityOpen by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val shizuku = remember { ShizukuBridge(context.applicationContext) }
+    var asking by remember { mutableStateOf<Job?>(null) }
     // Fresh values on every return to the app and then every 5 minutes while it is in front; no alarm, no service.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
@@ -229,7 +232,8 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
                 },
                 onShizukuLink = { openPage(context, ShizukuUrl) },
                 onShizukuConnect = {
-                    scope.launch { ShizukuBridge(context).requestPermission().collect { viewModel.refresh() } }
+                    asking?.cancel()
+                    asking = scope.launch { shizuku.requestPermission().collect { viewModel.refresh() } }
                 },
             )
         }

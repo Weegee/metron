@@ -18,7 +18,7 @@ limits are in `core/src/main/kotlin/de/wg/metron/core/analysis/Thresholds.kt`, e
 
 The **Findings** page lists the open findings, and the number at its icon counts them. On each card:
 
-- **Hide until next charge** takes away this finding (this kind for this app) until Android starts counting anew.
+- **Hide until next charge** takes away this finding (this kind for this app) until the phone comes off the charger the next time.
   **Undo** brings it back.
 - **This is fine** takes away every finding about this app for good. For the mobile radio finding, which names no app,
   it takes away that kind. **Report again** below the cards takes it back.

@@ -47,7 +47,7 @@ sealed interface SnapshotOutcome {
 class SnapshotRepository(
     private val db: MetronDatabase,
     private val readBattery: () -> BatteryReading,
-    private val readAccess: () -> AccessState,
+    private val readAccess: suspend () -> AccessState,
     private val readUsage: (Long, Long) -> List<AppUsage>?,
     private val readTraffic: (Long, Long) -> List<UidTraffic>?,
     private val dumpsys: DumpsysRunner,
@@ -337,7 +337,7 @@ class SnapshotRepository(
             return SnapshotRepository(
                 db = MetronDatabase.open(app),
                 readBattery = battery::read,
-                readAccess = access::current,
+                readAccess = access::awaited,
                 readUsage = usage::appUsage,
                 readTraffic = network::traffic,
                 dumpsys = DefaultDumpsysRunner(app, access, shizuku),

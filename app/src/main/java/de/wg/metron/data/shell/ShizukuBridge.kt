@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -55,6 +56,9 @@ class ShizukuBridge(private val context: Context) {
         private const val MAX_OUTPUT_BYTES = 32 * 1024 * 1024
         private const val COPY_BUFFER_BYTES = 64 * 1024
 
+        /** A process started in the background gets the binder a moment later than one started by a tap. */
+        private const val ARRIVAL_MS = 3_000L
+
         private const val PING_RETRIES = 4
         private const val PING_RETRY_DELAY_MS = 120L
     }
@@ -70,6 +74,7 @@ class ShizukuBridge(private val context: Context) {
     private val binderRef = AtomicReference<IBinder?>(null)
     private val bindMutex = Mutex()
     private val listenersRegistered = AtomicBoolean(false)
+    private val waited = AtomicBoolean(false)
 
     @Volatile
     private var everSeen = false
@@ -137,6 +142,16 @@ class ShizukuBridge(private val context: Context) {
             Log.w(TAG, "Could not register Shizuku listeners: ${t.message}")
             listenersRegistered.set(false)
         }
+    }
+
+    /**
+     * Waits a moment for the binder Shizuku hands to a process that has just started; without this the first reading
+     * in the background would count as one without access. Waits once per process.
+     */
+    suspend fun awaitArrival() {
+        if (everSeen || !waited.compareAndSet(false, true) || ping()) return
+        warmUp()
+        withTimeoutOrNull(ARRIVAL_MS) { running.first { it } }
     }
 
     fun ping(): Boolean {

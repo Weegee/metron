@@ -49,15 +49,15 @@ object AppSettings {
 /**
  * What the person hid or called fine among the findings. It only changes what the app shows and stays on the phone.
  *
- * A hidden finding (rule plus app) stays away until the statistics start again: it keeps the id of the newest
- * snapshot at that time, and comes back once the period begins after that snapshot. Ids follow the order in which
- * the snapshots were taken, so a clock that is set right cannot bring it back. Fine holds for good, for the app, or
- * for the rule where a finding names no app.
+ * A hidden finding (rule plus app) stays away until the phone comes off the charger again, also after a short charge
+ * that lets Android's statistics go on: it keeps the id of the newest snapshot at that time. Ids follow the order in
+ * which the snapshots were taken, so a clock that is set right cannot bring it back. Fine holds for good, for the
+ * app, or for the rule where a finding names no app.
  */
 class FindingMarks(context: Context) {
     /** [hidden]: the id of the newest snapshot when the finding was hidden. [fine]: the ids of [fineId]. */
     data class Marks(val hidden: Map<String, Long> = emptyMap(), val fine: Set<String> = emptySet()) {
-        /** True when the finding is not to be shown in the period that begins with the snapshot [periodRowId]. */
+        /** True when the finding is not to be shown; [periodRowId] is the first snapshot since the last charge. */
         fun covers(kind: FindingKind, subject: String, periodRowId: Long): Boolean =
             fineId(kind, subject) in fine || hidden[hiddenId(kind, subject)]?.let { it >= periodRowId } == true
     }

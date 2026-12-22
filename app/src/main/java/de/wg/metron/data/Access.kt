@@ -52,6 +52,14 @@ open class AccessDetector(
         )
     }
 
+    /** The same for a reading: Shizuku gets a moment to reach a process that has just started. */
+    suspend fun awaited(): AccessState {
+        val now = current()
+        if (now.deepSource != null || !now.shizukuInstalled) return now
+        shizuku.awaitArrival()
+        return current()
+    }
+
     private fun isInstalled(packageName: String): Boolean = try {
         context.packageManager.getPackageInfo(packageName, 0)
         true
