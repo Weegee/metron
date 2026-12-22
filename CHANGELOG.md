@@ -9,6 +9,8 @@ All notable changes to Metron are listed here. The format follows
 - Values are read again when you return to Metron and every 5 minutes while it is open; pull down to read them now.
   The start screen says when they were read.
 - With usage access, time on screen is no longer counted several times.
+- An app's details say whether it is running right now or until when it ran, and whether you have restricted its
+  background use. A service that has ended is no longer listed as a finding.
 
 ## 0.1.1 - 2026-12-22
 

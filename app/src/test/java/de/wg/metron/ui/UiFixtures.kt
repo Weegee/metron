@@ -10,6 +10,7 @@ import de.wg.metron.core.analysis.Report
 import de.wg.metron.core.analysis.SystemPart
 import de.wg.metron.core.analysis.SystemReport
 import de.wg.metron.data.AccessState
+import de.wg.metron.data.ServiceState
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
@@ -133,7 +134,7 @@ object UiFixtures {
     val appUsage = AppDetailUi(
         key = "org.example.music", name = "Tidal", nowMs = now, level = Level.USAGE, app = usageApps[1],
         findings = listOf(FindingUi(FindingKind.BACKGROUND_DATA, "org.example.music", "Tidal", 283_000_000.0, since)),
-        timeline = timeline(false), wakelockCount = null,
+        timeline = timeline(false), wakelockCount = null, service = ServiceState.Ended(since + 613 * MIN), restricted = true,
     )
 
     val systemDeep = SystemDetailUi(

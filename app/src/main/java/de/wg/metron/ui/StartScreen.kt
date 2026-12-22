@@ -57,6 +57,7 @@ import de.wg.metron.core.analysis.FindingKind
 import de.wg.metron.core.analysis.Level
 import de.wg.metron.core.analysis.SystemPart
 import de.wg.metron.core.analysis.SystemReport
+import de.wg.metron.data.ServiceState
 
 /** Width beyond which the content stops growing and stays centred (tablets, landscape). */
 val MaxContentWidth = 640.dp
@@ -218,7 +219,7 @@ private fun StartContent(
                     }
                 }
                 items(state.apps.take(30), key = { "a:${it.report.key}" }) { row ->
-                    AppListRow(row, format, padded) { onOpenApp(row.report.key) }
+                    AppListRow(row, state.services[row.report.key], state.nowMs, format, padded) { onOpenApp(row.report.key) }
                 }
             }
             ListTab.SYSTEM -> {
@@ -343,12 +344,18 @@ private fun failureText(code: String): String = stringResource(
 )
 
 @Composable
-private fun AppListRow(row: AppRow, format: Format, modifier: Modifier, onClick: () -> Unit) {
+private fun AppListRow(row: AppRow, service: ServiceState?, nowMs: Long, format: Format, modifier: Modifier, onClick: () -> Unit) {
     val r = row.report
+    val serviceText = when {
+        service is ServiceState.Running -> stringResource(R.string.row_service_running)
+        r.foregroundServiceMs < 60_000 -> null
+        service is ServiceState.Ended -> stringResource(R.string.row_service_ended, format.time(service.atMs, nowMs))
+        else -> stringResource(R.string.row_foreground_service, format.duration(r.foregroundServiceMs))
+    }
     val parts = buildList {
         if (r.sharePercent != null && r.onScreenMs >= 60_000) add(stringResource(R.string.row_on_screen, format.duration(r.onScreenMs)))
         if ((r.backgroundMs ?: 0) >= 60_000) add(stringResource(R.string.row_background, format.duration(r.backgroundMs ?: 0)))
-        if (r.foregroundServiceMs >= 60_000) add(stringResource(R.string.row_foreground_service, format.duration(r.foregroundServiceMs)))
+        serviceText?.let { add(it) }
         if (r.mobileBackgroundBytes >= 1_000_000) add(stringResource(R.string.row_background_data, format.megabytes(r.mobileBackgroundBytes)))
     }.take(2)
     // With a share the value is the share; without one it is the time on screen, and the line says so.

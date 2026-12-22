@@ -110,7 +110,9 @@
     <string name="tab_system">System</string>
     <string name="row_on_screen">%1$s auf dem Bildschirm</string>
     <string name="row_background">%1$s im Hintergrund</string>
-    <string name="row_foreground_service">%1$s Vordergrunddienst</string>
+    <string name="row_foreground_service">%1$s im Dauerbetrieb</string>
+    <string name="row_service_running">läuft gerade</string>
+    <string name="row_service_ended">lief bis %1$s</string>
     <string name="row_background_data">%1$s mobile Daten im Hintergrund</string>
     <string name="row_quiet">kaum aktiv</string>
     <string name="row_active">%1$s aktiv</string>
@@ -129,7 +131,7 @@
     <string name="finding_frequent_jobs">%1$s startet %2$s Hintergrundaufgaben pro Stunde.</string>
     <string name="finding_background_gps">%1$s nutzt GPS im Hintergrund: %2$s seit %3$s.</string>
     <string name="finding_modem_active">Mobilfunk blieb bei Bildschirm aus %2$s der Zeit aktiv.</string>
-    <string name="finding_long_foreground_service">%1$s läuft als Vordergrunddienst: %2$s seit %3$s.</string>
+    <string name="finding_long_foreground_service">%1$s hält sich mit einer Benachrichtigung dauerhaft am Laufen: %2$s seit %3$s.</string>
     <string name="finding_background_data">%1$s nutzte im Hintergrund %2$s mobile Daten seit %3$s.</string>
     <string name="access_title">Zugang</string>
     <string name="access_close">Schließen</string>
@@ -174,7 +176,11 @@
     <string name="fact_share">Anteil am Verbrauch</string>
     <string name="fact_on_screen">Bildschirm an</string>
     <string name="fact_background">Im Hintergrund</string>
-    <string name="fact_foreground_service">Vordergrunddienst</string>
+    <string name="fact_foreground_service">Dauerbetrieb</string>
+    <string name="fact_service_running">Läuft jetzt seit %1$s, insgesamt %2$s</string>
+    <string name="fact_service_ended">Lief bis %1$s, insgesamt %2$s</string>
+    <string name="detail_restricted">Du hast die Hintergrundnutzung eingeschränkt.</string>
+    <string name="format_seconds">%1$d\u00A0s</string>
     <string name="fact_cpu">CPU</string>
     <string name="fact_wakelocks">Wakelocks</string>
     <string name="fact_wakelocks_value">%1$d (%2$s)</string>

@@ -12,6 +12,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import de.wg.metron.MetronApp
 import de.wg.metron.R
 import de.wg.metron.core.analysis.Analysis
+import de.wg.metron.core.analysis.FindingKind
 import de.wg.metron.core.analysis.Level
 import de.wg.metron.core.analysis.Range
 import de.wg.metron.core.analysis.SnapshotData
@@ -19,6 +20,9 @@ import de.wg.metron.core.analysis.SystemPart
 import de.wg.metron.core.analysis.SYSTEM_PACKAGE
 import de.wg.metron.data.AccessDetector
 import de.wg.metron.data.AccessState
+import de.wg.metron.data.AndroidLiveReader
+import de.wg.metron.data.LiveReader
+import de.wg.metron.data.ServiceState
 import de.wg.metron.store.SnapshotEntity
 import de.wg.metron.store.SnapshotRepository
 import java.util.concurrent.ConcurrentHashMap
@@ -45,11 +49,14 @@ class MainViewModel(
     private val saved: SavedStateHandle,
     private val repository: SnapshotRepository,
     private val detector: AccessDetector,
+    private val live: LiveReader = LiveReader.None,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
     private val access = MutableStateFlow<AccessState?>(null)
     /** Number of refreshes on the way, so that the screen can say that values are being read. */
     private val reading = MutableStateFlow(0)
+    /** Which foreground services run or have ended, as of the last refresh. */
+    private val services = MutableStateFlow<Map<String, ServiceState>>(emptyMap())
     private val cache = ConcurrentHashMap<Long, SnapshotData>()
     private val labels = ConcurrentHashMap<String, String>()
 
@@ -68,8 +75,11 @@ class MainViewModel(
         build(rows, accessState, selection?.let { it[0] to it[1] }, ListTab.valueOf(tab)).copy(allFindings = all)
     }.flowOn(Dispatchers.Default)
 
-    val state: StateFlow<StartUiState> = combine(built, reading) { s, running -> s.copy(updating = running > 0) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StartUiState())
+    val state: StateFlow<StartUiState> = combine(built, reading, services) { s, running, now ->
+        // A service that has ended is a fact in the detail, not something to act on at the top.
+        val findings = s.findings.filterNot { it.kind == FindingKind.LONG_FOREGROUND_SERVICE && now[it.key] is ServiceState.Ended }
+        s.copy(updating = running > 0, services = now, findings = findings)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StartUiState())
 
     fun select(range: Pair<Long, Long>?) {
         saved[KEY_SELECTION] = range?.let { longArrayOf(it.first, it.second) }
@@ -100,11 +110,19 @@ class MainViewModel(
                     val newest = repository.dao.latest()
                     val changed = newest != null && newest.accessLevel != now.level.name
                     repository.takeSnapshot(if (changed) 0L else minGapMs)
+                    services.value = readServices()
                 }
             } finally {
                 reading.update { it - 1 }
             }
         }
+    }
+
+    /** Foreground services of the current period; without usage access there is nothing to say. */
+    private suspend fun readServices(): Map<String, ServiceState> {
+        val newest = repository.dao.latest() ?: return emptyMap()
+        val from = windowStart(repository.dao.between(clock() - SnapshotRepository.RETENTION_MS, newest.timeMs), newest)
+        return live.services(from, clock()).orEmpty()
     }
 
     private suspend fun build(
@@ -165,6 +183,8 @@ class MainViewModel(
         AppDetailUi(
             key = key, name = s.names[key] ?: label(key, app?.packages.orEmpty()), nowMs = s.nowMs, level = s.level, app = app,
             findings = s.findings.filter { it.key == key },
+            service = s.services[key],
+            restricted = live.backgroundRestricted(key) == true,
             timeline = s.sinceMs?.let { TimelineBuilder.forApp(data, it, key) },
             wakelockCount = if (s.level == Level.DEEP && own.isNotEmpty()) own.sumOf { it.wakelockCount } else null,
         )
@@ -224,7 +244,7 @@ class MainViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val app = this[androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as MetronApp
-                MainViewModel(app, createSavedStateHandle(), app.repository, AccessDetector(app))
+                MainViewModel(app, createSavedStateHandle(), app.repository, AccessDetector(app), live = AndroidLiveReader(app))
             }
         }
     }

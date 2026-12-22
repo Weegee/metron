@@ -7,7 +7,11 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import de.wg.metron.data.AccessDetector
+import de.wg.metron.core.analysis.FindingKind
 import de.wg.metron.data.AccessState
+import de.wg.metron.data.AppUsage
+import de.wg.metron.data.LiveReader
+import de.wg.metron.data.ServiceState
 import de.wg.metron.data.BatteryReading
 import de.wg.metron.data.DumpFailure
 import de.wg.metron.data.DumpResult
@@ -15,6 +19,7 @@ import de.wg.metron.data.DumpsysRunner
 import de.wg.metron.store.MetronDatabase
 import de.wg.metron.store.SnapshotRepository
 import java.io.File
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -30,12 +35,13 @@ class MainViewModelTest {
     private val db = Room.inMemoryDatabaseBuilder(context, MetronDatabase::class.java).allowMainThreadQueries().build()
     private var now = 1_766_400_000_000L
     private var access: AccessState = UiFixtures.accessBasic
+    private var usage: List<AppUsage>? = null
 
     private val repository = SnapshotRepository(
         db = db,
         readBattery = { BatteryReading(now, 64, 3_000_000, -200_000, -180_000, 300, 3900, false, 3, 2, 582, false) },
         readAccess = { access },
-        readUsage = { _, _ -> null },
+        readUsage = { _, _ -> usage },
         readTraffic = { _, _ -> null },
         dumpsys = object : DumpsysRunner {
             override suspend fun batterystatsCheckin() = DumpResult.Failure(DumpFailure.NO_ACCESS, "test")
@@ -115,5 +121,32 @@ class MainViewModelTest {
         vm.refresh(0L)
         settle { count() == 2 }
         assertEquals(2, count())
+    }
+
+    @Test
+    fun anEndedServiceIsNoFindingAnyMore() {
+        access = UiFixtures.accessUsage
+        usage = listOf(AppUsage("org.example.music", 0, 3 * 60 * 60_000L))
+        runBlocking { repository.takeSnapshot() }
+        now += 2 * 60 * 60_000L
+        var state: ServiceState = ServiceState.Running(now - 60_000)
+        val reader = object : LiveReader {
+            override fun services(fromMs: Long, toMs: Long) = mapOf("org.example.music" to state)
+            override fun backgroundRestricted(packageName: String): Boolean? = null
+        }
+        val detector = object : AccessDetector(context) {
+            override fun current() = access
+        }
+        val vm = MainViewModel(context as android.app.Application, SavedStateHandle(), repository, detector, reader) { now }
+        var shown = StartUiState()
+        val job = kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) { vm.state.collect { shown = it } }
+        vm.refresh(0L)
+        settle { shown.services.isNotEmpty() && shown.findings.isNotEmpty() }
+        assertEquals(listOf(FindingKind.LONG_FOREGROUND_SERVICE), shown.findings.map { it.kind })
+        state = ServiceState.Ended(now)
+        vm.refresh(0L)
+        settle { shown.services.values.any { it is ServiceState.Ended } }
+        assertEquals(emptyList<FindingKind>(), shown.findings.map { it.kind })
+        job.cancel()
     }
 }

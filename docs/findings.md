@@ -23,7 +23,7 @@ limits are in `core/src/main/kotlin/de/wg/metron/core/analysis/Thresholds.kt`, e
 | Frequent jobs | deep | 120 jobs and syncs per hour or more | [Battery Historian](https://developer.android.com/topic/performance/power/battery-historian) |
 | GPS in the background | deep | GPS on for 30 min or more, and more than twice the screen time | derived by Metron |
 | Mobile radio active with the screen off | deep | the radio was active for 50 % or more of the screen-off time, after at least 60 min with the screen off | derived from a documented case |
-| Long foreground service | usage | a foreground service ran for 2 h per day or more, and more than twice the screen time | derived by Metron |
+| Long foreground service | usage | a foreground service ran for 2 h per day or more, more than twice the screen time, and it is not known to have ended | derived by Metron |
 | Mobile data in the background | usage | 200 MB per day or more of mobile data in the background | derived from a documented case: 283 MB in the background |
 
 "Derived" limits come from cases in which the drain was measured, not from a vendor rule. They are guesses with a

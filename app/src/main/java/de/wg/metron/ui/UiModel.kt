@@ -8,6 +8,7 @@ import de.wg.metron.core.analysis.LevelPoint
 import de.wg.metron.core.analysis.Report
 import de.wg.metron.core.analysis.SystemReport
 import de.wg.metron.data.AccessState
+import de.wg.metron.data.ServiceState
 
 enum class ListTab { APPS, SYSTEM }
 
@@ -59,6 +60,8 @@ data class StartUiState(
     val names: Map<String, String> = emptyMap(),
     val health: HealthUi? = null,
     val allFindings: Boolean = false,
+    /** Foreground services that run or have ended, by package; an absent package is unknown. */
+    val services: Map<String, ServiceState> = emptyMap(),
 ) {
     val hasData: Boolean get() = levelPercent != null
 }
@@ -75,6 +78,8 @@ data class AppDetailUi(
     val findings: List<FindingUi>,
     val timeline: TimelineUi?,
     val wakelockCount: Long?,
+    val service: ServiceState? = null,
+    val restricted: Boolean = false,
 )
 
 data class SystemDetailUi(

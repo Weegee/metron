@@ -48,3 +48,12 @@ All other files are GPL-3.0-or-later; the app as a whole is distributed under GP
 Time on screen and foreground service time come from the usage events (`data/UsageWalk.kt`), clipped to the time
 since the previous snapshot. `UsageStatsManager.queryAndAggregateUsageStats` is not used: it returns whole stored
 buckets that are not clipped to the asked range, so adding up slices counted the same time again and again.
+
+## Read live, not stored
+
+`data/LiveReader.kt`, again with every refresh:
+
+- Foreground services: running since, or ended at (from the usage events; a shutdown ends all).
+- Background restriction of an app: app op `android:run_any_in_background`, read with
+  `AppOpsManager.unsafeCheckOpNoThrow`. The op is not in the public SDK; anything but a clear answer is "unknown" and
+  shows nothing.

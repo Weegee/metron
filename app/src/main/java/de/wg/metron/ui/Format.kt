@@ -29,10 +29,10 @@ class Format(private val context: Context, private val zone: ZoneId = ZoneId.sys
 
     fun duration(ms: Long): String {
         val minutes = ms / 60_000
-        return if (minutes >= 60) {
-            context.getString(R.string.format_hours_minutes, minutes / 60, minutes % 60)
-        } else {
-            context.getString(R.string.format_minutes, minutes)
+        return when {
+            minutes >= 60 -> context.getString(R.string.format_hours_minutes, minutes / 60, minutes % 60)
+            ms in 1_000 until 60_000 -> context.getString(R.string.format_seconds, ms / 1000)
+            else -> context.getString(R.string.format_minutes, minutes)
         }
     }
 

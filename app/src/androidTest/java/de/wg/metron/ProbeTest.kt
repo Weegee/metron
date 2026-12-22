@@ -16,6 +16,7 @@ import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import de.wg.metron.core.checkin.CheckinParser
+import de.wg.metron.data.AndroidLiveReader
 import java.util.concurrent.TimeUnit
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -129,6 +130,21 @@ class ProbeTest {
         val cycles = sticky?.getIntExtra(BatteryManager.EXTRA_CYCLE_COUNT, -1) ?: -1
         val verdict = if (capacity in 0..100 && counter > 0) "PASS" else "FAIL"
         report(verdict, "battery", "current_ua=$current charge_counter_uah=$counter capacity=$capacity cycles=$cycles")
+    }
+
+    /** Whether the background restriction of other apps can be read; only counts, never names. */
+    @Test
+    fun backgroundRestriction() {
+        val reader = AndroidLiveReader(context)
+        val apps = context.packageManager.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(0))
+            .filter { it.packageName != context.packageName }
+        val read = apps.map { reader.backgroundRestricted(it.packageName) }
+        val restricted = read.count { it == true }
+        val allowed = read.count { it == false }
+        report(
+            if (restricted + allowed > 0) "PASS" else "FAIL", "restriction",
+            "apps=${apps.size} restricted=$restricted allowed=$allowed unknown=${read.count { it == null }}",
+        )
     }
 
     @Test

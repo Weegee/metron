@@ -126,4 +126,28 @@ class UsageReaderTest {
         val usage = UsageReader(context).appUsage(5_000, 20_000)!!.single()
         assertEquals(4_000L, usage.foregroundServiceMs)
     }
+
+    private fun service(type: Int, pkg: String, time: Long) = event(type, pkg, "Svc", time)
+
+    @Test
+    fun servicesSayWhetherTheyRunOrWhenTheyEnded() {
+        allowUsageAccess()
+        val manager = shadowOf(context.getSystemService(UsageStatsManager::class.java))
+        manager.addEvent(service(UsageEvents.Event.FOREGROUND_SERVICE_START, "org.example.ended", 1_000))
+        manager.addEvent(service(UsageEvents.Event.FOREGROUND_SERVICE_START, "org.example.running", 2_000))
+        manager.addEvent(service(UsageEvents.Event.FOREGROUND_SERVICE_STOP, "org.example.ended", 3_000))
+        val states = AndroidLiveReader(context).services(0, 10_000)!!
+        assertEquals(ServiceState.Ended(3_000), states["org.example.ended"])
+        assertEquals(ServiceState.Running(2_000), states["org.example.running"])
+        assertNull(states["org.example.other"])
+    }
+
+    @Test
+    fun aShutdownEndsEveryService() {
+        allowUsageAccess()
+        val manager = shadowOf(context.getSystemService(UsageStatsManager::class.java))
+        manager.addEvent(service(UsageEvents.Event.FOREGROUND_SERVICE_START, "org.example.music", 1_000))
+        manager.addEvent(event(UsageEvents.Event.DEVICE_SHUTDOWN, "android", "", 5_000))
+        assertEquals(ServiceState.Ended(5_000), AndroidLiveReader(context).services(0, 10_000)!!["org.example.music"])
+    }
 }

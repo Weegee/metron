@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.wg.metron.R
 import de.wg.metron.core.analysis.Level
+import de.wg.metron.data.ServiceState
 
 /**
  * One app since the charge: its finding first, then its activity as a timeline (structure C) and the values.
@@ -59,6 +60,9 @@ fun AppDetailScreen(detail: AppDetailUi, onBack: () -> Unit, onOpenAccess: () ->
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 detail.findings.forEach { FindingBox(it, format, detail.nowMs) }
+                if (detail.restricted) {
+                    Text(stringResource(R.string.detail_restricted), style = MaterialTheme.typography.bodyLarge)
+                }
                 detail.timeline?.let {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         SectionTitle(stringResource(if (detail.level == Level.DEEP) R.string.detail_activity_share else R.string.detail_activity))
@@ -76,7 +80,9 @@ fun AppDetailScreen(detail: AppDetailUi, onBack: () -> Unit, onOpenAccess: () ->
                         fun time(label: String, ms: Long?) { if (ms != null && ms >= 60_000) add(label to format.duration(ms)) }
                         time(stringResource(R.string.fact_on_screen), app.onScreenMs)
                         time(stringResource(R.string.fact_background), app.backgroundMs)
-                        time(stringResource(R.string.fact_foreground_service), app.foregroundServiceMs)
+                        serviceValue(detail.service, app.foregroundServiceMs, detail.nowMs, format)?.let {
+                            add(stringResource(R.string.fact_foreground_service) to it)
+                        }
                         time(stringResource(R.string.fact_cpu), app.cpuMs)
                         app.partialWakelockMs?.takeIf { it >= 60_000 }?.let { total ->
                             val count = detail.wakelockCount
@@ -99,4 +105,14 @@ fun AppDetailScreen(detail: AppDetailUi, onBack: () -> Unit, onOpenAccess: () ->
             }
         }
     }
+}
+
+/** "Running now since 06:43, 2 h 10 min in total", "Ran until 08:53, 10 min in total", or only the total. */
+@Composable
+private fun serviceValue(service: ServiceState?, totalMs: Long, nowMs: Long, format: Format): String? = when (service) {
+    is ServiceState.Running -> stringResource(R.string.fact_service_running, format.time(service.sinceMs, nowMs), format.duration(totalMs))
+    is ServiceState.Ended -> if (totalMs <= 0) null else {
+        stringResource(R.string.fact_service_ended, format.time(service.atMs, nowMs), format.duration(totalMs))
+    }
+    null -> if (totalMs < 60_000) null else format.duration(totalMs)
 }

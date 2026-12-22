@@ -110,7 +110,9 @@
     <string name="tab_system">System</string>
     <string name="row_on_screen">%1$s on screen</string>
     <string name="row_background">%1$s in the background</string>
-    <string name="row_foreground_service">%1$s foreground service</string>
+    <string name="row_foreground_service">%1$s kept running</string>
+    <string name="row_service_running">running right now</string>
+    <string name="row_service_ended">ran until %1$s</string>
     <string name="row_background_data">%1$s mobile data in the background</string>
     <string name="row_quiet">hardly active</string>
     <string name="row_active">%1$s active</string>
@@ -129,7 +131,7 @@
     <string name="finding_frequent_jobs">%1$s starts %2$s background jobs an hour.</string>
     <string name="finding_background_gps">%1$s uses GPS in the background: %2$s since %3$s.</string>
     <string name="finding_modem_active">The mobile radio stayed active %2$s of the time with the screen off.</string>
-    <string name="finding_long_foreground_service">%1$s runs as a foreground service: %2$s since %3$s.</string>
+    <string name="finding_long_foreground_service">%1$s keeps itself running with a notification: %2$s since %3$s.</string>
     <string name="finding_background_data">%1$s used %2$s mobile data in the background since %3$s.</string>
     <string name="access_title">Access</string>
     <string name="access_close">Close</string>
@@ -174,7 +176,11 @@
     <string name="fact_share">Share of the drain</string>
     <string name="fact_on_screen">Screen on</string>
     <string name="fact_background">In the background</string>
-    <string name="fact_foreground_service">Foreground service</string>
+    <string name="fact_foreground_service">Kept running</string>
+    <string name="fact_service_running">Running now since %1$s, %2$s in total</string>
+    <string name="fact_service_ended">Ran until %1$s, %2$s in total</string>
+    <string name="detail_restricted">You have restricted background use.</string>
+    <string name="format_seconds">%1$d\u00A0s</string>
     <string name="fact_cpu">CPU</string>
     <string name="fact_wakelocks">Wakelocks</string>
     <string name="fact_wakelocks_value">%1$d (%2$s)</string>
