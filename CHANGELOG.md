@@ -4,9 +4,9 @@ All notable changes to Metron are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.1.3 - 2026-12-23
 
-- Four pages with a bar at the bottom: Overview with a ring of where the power went, History, Findings and Battery.
+- Four pages with a bar at the bottom: Overview with a ring of the battery use, History, Findings and Battery.
 - Findings can be hidden until the next charge or called fine, and brought back. A hidden one returns when it gets
   twice as bad, and the page says how many are hidden.
 - History: tap a lane or the battery curve for a large chart. What kept the phone awake is grouped and explained.

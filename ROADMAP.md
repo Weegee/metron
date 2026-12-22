@@ -9,10 +9,13 @@ is in the [changelog](CHANGELOG.md).
 | --- | --- | --- |
 | 0.1.0, 0.1.1 | Overview since the last charge, warnings about hidden drain, export | released |
 | 0.1.2 | Correct shares, fresh values, clear explanations | released |
-| 0.1.3 | Four pages, with a start page that shows at a glance where the power went; right shares after charging | next |
+| 0.1.3 | Four pages, with a start page that shows at a glance where the power went; right shares after charging | released |
 
 **Known problem in 0.1.0 and 0.1.1:** the share of the drain per app can be wrong. Time on the charger is counted
 too, and the screen, mobile network, Wi-Fi and GPS are counted twice. 0.1.2 fixes this: please update.
+
+**Known problem up to 0.1.2:** shares can still be too high after charging, and access through Shizuku does not work.
+0.1.3 fixes both.
 
 0.1.2 also brought:
 
