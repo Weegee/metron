@@ -1,14 +1,8 @@
 # Unlock deep values
 
-Metron shows more the more access it has. Without a grant it shows battery level, current and temperature. Deep
-values (CPU, wakelocks, wake-up alarms, jobs, mobile radio and the share of each app) need one of two ways: adb
-from a computer, or Shizuku on the phone.
-
-| Level | What you get | How |
-| --- | --- | --- |
-| Basic values | battery level, current, temperature, history | nothing to do |
-| Usage access | time on screen and data per app | **Allow in Settings** on the access sheet |
-| Deep values | CPU, wakelocks, wake-up alarms, jobs, modem, share per app, findings | adb or Shizuku |
+Metron shows more the more access it has; the [README](../README.md#what-metron-shows-with-which-access) lists what
+each level adds. Usage access needs only the phone. Deep values need adb from a computer once, or Shizuku on the
+phone.
 
 ## Allow usage access
 
