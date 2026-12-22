@@ -23,9 +23,9 @@ were taken, no code. The test dump in `core/src/test/resources/usage/` is invent
       (on battery, screen on) screen=50.0 cpu=15.0 cpu:fg=15.0
 ```
 
-- `actual drain` counts only what the battery gave out on battery, so Metron compares it only with sums of the two
-  `on battery` sections. `Computed drain` is not a sum of the components: in Android 17 it repeats `actual drain`.
-  Metron ignores it.
+- `actual drain` falls while the phone charges: on a Pixel 8 Pro with Android 17 it said 987 mAh after a charge in between,
+  while the battery had given out 1834 mAh (42 %). Metron uses it only where the checkin has no usable discharge counter
+  (`dc`), which runs on battery only. `Computed drain` repeats `actual drain` in Android 17; Metron ignores it.
 - Lines before the first state label add up all states, charging included. Metron does not count them.
 - Under `Global` a component is left out only when both its values are 0 mAh in every state. So a component that is
   named nowhere there was not estimated at all: without `cpu`, the dump holds no estimate for computing.
@@ -39,7 +39,7 @@ were taken, no code. The test dump in `core/src/test/resources/usage/` is invent
 - An app: its components without `screen`.
 - The screen: a part of its own with all of its charge on battery.
 - Every other part of the system: `total - apps`.
-- "Not attributed": `actual drain` minus all of the above, when positive. The base is the larger of the two, so the
+- "Not attributed": what the battery gave out minus all of the above, when positive. The base is the larger of the two, so the
   shares add up to 100 % and nothing is scaled up.
 
 An output without any `on battery` section (Android 14 and 15) makes Metron use the checkin's `pwi` values: an app

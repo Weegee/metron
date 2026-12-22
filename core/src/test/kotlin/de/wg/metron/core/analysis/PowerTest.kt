@@ -41,6 +41,22 @@ class PowerTest {
     }
 
     @Test
+    fun chargingInBetweenDoesNotRaiseTheShares() {
+        val plain = snapshot(usage)
+        // 400 mAh left the battery, 200 came back on the charger.
+        val r = report(plain.copy(device = plain.device!!.copy(dischargeMah = 400)))
+        assertEquals(20.0, shares(r).getValue("org.example.sync"), 0.001)
+        assertEquals(57.5, shares(r).getValue("UNATTRIBUTED"), 0.001)
+        assertEquals(100.0, shares(r).values.sum(), 0.001)
+    }
+
+    @Test
+    fun aPhoneWithoutADischargeCounterUsesTheDrain() {
+        val plain = snapshot(usage)
+        assertEquals(40.0, shares(report(plain.copy(device = plain.device!!.copy(dischargeMah = 0)))).getValue("org.example.sync"), 0.001)
+    }
+
+    @Test
     fun anAppUsedOnTheChargerOnlyIsNotInTheList() {
         assertTrue(report(snapshot(usage)).apps.none { it.key == "org.example.charger" })
     }
