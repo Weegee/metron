@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.ui
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -29,8 +35,27 @@ val Matrix = listOf(
 fun ComposeContentTestRule.render(file: String, look: Look, content: @Composable () -> Unit) {
     RuntimeEnvironment.setQualifiers("${look.lang}-w${look.widthDp}dp-h${look.heightDp}dp-${if (look.dark) "night" else "notnight"}")
     RuntimeEnvironment.setFontScale(look.fontScale)
-    setContent { MetronTheme(dark = look.dark) { content() } }
+    setContent { MetronTheme(dark = look.dark) { CompositionLocalProvider(LocalAppIcons provides DrawnIcons) { content() } } }
     onRoot().captureRoboImage("build/outputs/roborazzi/$file-${look.name}.png")
+}
+
+/** Invented icons for the invented apps: a coloured square with a white circle; LibrePods has none. */
+object DrawnIcons : AppIcons {
+    private val colors = listOf(0xFF1565C0, 0xFF2E7D32, 0xFF6A1B9A, 0xFFEF6C00, 0xFF00838F, 0xFFAD1457)
+    private val made = HashMap<String, ImageBitmap>()
+
+    override fun cached(packageName: String): ImageBitmap? = if (packageName == "org.example.pods") null else {
+        made.getOrPut(packageName) {
+            val bitmap = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+            paint.color = colors[Math.floorMod(packageName.hashCode(), colors.size)].toInt()
+            canvas.drawRoundRect(0f, 0f, 96f, 96f, 24f, 24f, paint)
+            paint.color = android.graphics.Color.WHITE
+            canvas.drawCircle(48f, 48f, 20f, paint)
+            bitmap.asImageBitmap()
+        }
+    }
 }
 
 /** A sheet body as the bottom sheet draws it, for rendering sheet content alone. */

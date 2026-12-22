@@ -30,7 +30,10 @@ data class TimelineUi(
     val yMax: Int = 100,
 )
 
-data class FindingUi(val kind: FindingKind, val key: String, val name: String, val value: Double, val sinceMs: Long)
+data class FindingUi(val kind: FindingKind, val key: String, val name: String, val value: Double, val sinceMs: Long) {
+    /** The package behind the key, or null when the finding is not about one app. */
+    val packageName: String? get() = key.takeUnless { it.startsWith("uid:") }
+}
 
 data class AppRow(val report: AppReport, val name: String)
 

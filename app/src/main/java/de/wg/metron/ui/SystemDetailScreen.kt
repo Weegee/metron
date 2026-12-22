@@ -4,6 +4,7 @@ package de.wg.metron.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -39,7 +40,12 @@ import de.wg.metron.core.analysis.SystemPart
 fun SystemDetailScreen(detail: SystemDetailUi, onBack: () -> Unit, onOpenAccess: () -> Unit) {
     Scaffold(topBar = {
         TopAppBar(
-            title = { Text(stringResource(detail.part.label)) },
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    PartSymbol(detail.part, 32.dp)
+                    Text(stringResource(detail.part.label))
+                }
+            },
             navigationIcon = {
                 IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.action_back)) }
             },
@@ -96,7 +102,7 @@ private fun RawList(title: String, rows: List<Pair<String, String>>) {
 
 @Composable
 private fun Row2(name: String, value: String) {
-    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(name, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
         Text(value, style = MaterialTheme.typography.bodySmall)
     }

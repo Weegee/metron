@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
@@ -305,10 +303,21 @@ fun FindingBox(finding: FindingUi, format: Format, nowMs: Long, modifier: Modifi
         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
     ) {
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(painterResource(R.drawable.ic_alert), contentDescription = null)
+            FindingLead(finding)
             Text(findingText(finding, format, nowMs), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             if (onClick != null) Icon(painterResource(R.drawable.ic_chevron), contentDescription = null)
         }
+    }
+}
+
+/** The icon of the app the finding is about, with the warning symbol at its corner. */
+@Composable
+private fun FindingLead(finding: FindingUi) {
+    Box(contentAlignment = Alignment.BottomEnd) {
+        Box(Modifier.padding(end = 6.dp, bottom = 6.dp)) {
+            if (finding.kind == FindingKind.MODEM_ACTIVE) PartSymbol(SystemPart.CELL, 32.dp) else AppIcon(finding.packageName, finding.name, 32.dp)
+        }
+        Icon(painterResource(R.drawable.ic_alert), contentDescription = null, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -366,13 +375,15 @@ private fun AppListRow(row: AppRow, service: ServiceState?, nowMs: Long, format:
         else -> stringResource(R.string.row_quiet)
     }
     val trailing = r.sharePercent?.let { format.percent(it) } ?: format.duration(r.onScreenMs)
-    ListRow(row.name, secondary, trailing, modifier, onClick)
+    val pkg = r.packages.singleOrNull() ?: r.packages.firstOrNull()
+    ListRow({ AppIcon(pkg, row.name) }, row.name, secondary, trailing, modifier, onClick)
 }
 
 @Composable
 private fun SystemListRow(part: SystemReport, format: Format, modifier: Modifier, onClick: () -> Unit) {
     val secondary = part.activeMs?.let { stringResource(R.string.row_active, format.duration(it)) } ?: ""
-    ListRow(stringResource(part.part.label), secondary, part.sharePercent?.let { format.percent(it) } ?: "", modifier, onClick)
+    ListRow({ PartSymbol(part.part) }, stringResource(part.part.label), secondary, part.sharePercent?.let { format.percent(it) } ?: "",
+        modifier, onClick)
 }
 
 val SystemPart.label: Int
@@ -387,21 +398,15 @@ val SystemPart.label: Int
         SystemPart.OTHER -> R.string.export_part_other
     }
 
-/** One line per app or part: avatar with the initial, name, one secondary line, value on the right. */
+/** One line per app or part: its icon or symbol, name, one secondary line, value on the right. */
 @Composable
-fun ListRow(title: String, secondary: String, trailing: String, modifier: Modifier, onClick: () -> Unit) {
+fun ListRow(leading: @Composable () -> Unit, title: String, secondary: String, trailing: String, modifier: Modifier, onClick: () -> Unit) {
     Row(
         modifier.clickable(onClick = onClick).heightIn(min = 64.dp).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Box(
-            Modifier.size(40.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(title.take(1).uppercase(), style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSecondaryContainer)
-        }
+        leading()
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (secondary.isNotEmpty()) {

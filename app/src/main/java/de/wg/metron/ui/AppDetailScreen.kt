@@ -4,6 +4,7 @@ package de.wg.metron.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -50,7 +51,12 @@ fun AppDetailScreen(
 ) {
     Scaffold(topBar = {
         TopAppBar(
-            title = { Text(detail.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    AppIcon(detail.app?.packages?.firstOrNull() ?: detail.key.takeUnless { it.startsWith("uid:") }, detail.name, 32.dp)
+                    Text(detail.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            },
             navigationIcon = {
                 IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.action_back)) }
             },

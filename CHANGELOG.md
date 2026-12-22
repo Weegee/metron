@@ -12,6 +12,7 @@ All notable changes to Metron are listed here. The format follows
 - An app's details say whether it is running right now or until when it ran, and whether you have restricted its
   background use. A service that has ended is no longer listed as a finding.
 - The button in an app's details opens its battery settings, not the app info, and says what you can change there.
+- Apps show their own icon; the parts of the system have symbols.
 - Going back slides the screen away instead of shrinking it.
 
 ## 0.1.1 - 2026-12-22

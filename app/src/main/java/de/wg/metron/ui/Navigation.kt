@@ -19,6 +19,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -104,7 +105,8 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
     fun <S> AnimatedContentTransitionScope<S>.backIn() =
         if (slide) slideIntoContainer(SlideDirection.End, SlideSpec) { it / PARALLAX } else EnterTransition.None
     fun <S> AnimatedContentTransitionScope<S>.backOut() = if (slide) slideOutOfContainer(SlideDirection.End, SlideSpec) else ExitTransition.None
-    NavHost(
+    val icons = remember(context) { PackageIcons(context) }
+    CompositionLocalProvider(LocalAppIcons provides icons) { NavHost(
         nav,
         startDestination = Routes.START,
         enterTransition = { forwardIn() },
@@ -141,6 +143,7 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
             val detail by remember(part) { viewModel.systemDetail(part) }.collectAsState(null)
             detail?.let { SystemDetailScreen(it, { nav.popBackStack() }, { accessOpen = true }) }
         }
+    }
     }
     if (accessOpen) {
         val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
