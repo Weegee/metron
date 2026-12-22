@@ -135,6 +135,21 @@ class MainViewModelTest {
     }
 
     @Test
+    fun aRowFromTheFutureIsNotShownAsTheNewest() {
+        val vm = restartWith(UiFixtures.accessBasic, UiFixtures.accessBasic)
+        runBlocking {
+            val dao = db.snapshots()
+            val row = dao.latest()!!.copy(timeMs = now + 60 * 60_000L)
+            dao.insertSnapshot(row, emptyList(), emptyList(), emptyList())
+        }
+        var shown = StartUiState()
+        val job = kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) { vm.state.collect { shown = it } }
+        settle { !shown.loading }
+        assertEquals(now, shown.updatedMs)
+        job.cancel()
+    }
+
+    @Test
     fun pullToRefreshAlwaysTakesASnapshot() {
         val vm = restartWith(UiFixtures.accessBasic, UiFixtures.accessBasic)
         now += 1_000

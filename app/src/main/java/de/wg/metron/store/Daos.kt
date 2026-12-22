@@ -39,8 +39,39 @@ abstract class SnapshotDao {
         return id
     }
 
+    /**
+     * Sets the rows of this start of the phone to the times the clock would give them now, so that a clock set forward
+     * or back neither reorders rows nor leaves them in the future; capacity runs ending in such a row move along. The
+     * time passed since a row is a difference of `elapsedRealtime`, which no clock setting changes.
+     */
+    @Transaction
+    open suspend fun retime(bootId: String, nowMs: Long, elapsedMs: Long, toleranceMs: Long) {
+        // The runs first: they are found by the old times of the rows.
+        retimeRuns(bootId, nowMs, elapsedMs, toleranceMs)
+        retimeSnapshots(bootId, nowMs, elapsedMs, toleranceMs)
+    }
+
+    @Query(
+        "UPDATE OR REPLACE capacity_run SET endMs = (SELECT :nowMs - (:elapsedMs - elapsedRealtimeMs) FROM snapshot " +
+            "WHERE timeMs = capacity_run.endMs AND bootId = :bootId AND elapsedRealtimeMs IS NOT NULL LIMIT 1) " +
+            "WHERE endMs IN (SELECT timeMs FROM snapshot WHERE bootId = :bootId AND elapsedRealtimeMs IS NOT NULL " +
+            "AND ABS(timeMs - (:nowMs - (:elapsedMs - elapsedRealtimeMs))) > :toleranceMs)",
+    )
+    protected abstract suspend fun retimeRuns(bootId: String, nowMs: Long, elapsedMs: Long, toleranceMs: Long)
+
+    @Query(
+        "UPDATE snapshot SET timeMs = :nowMs - (:elapsedMs - elapsedRealtimeMs) " +
+            "WHERE bootId = :bootId AND elapsedRealtimeMs IS NOT NULL " +
+            "AND ABS(timeMs - (:nowMs - (:elapsedMs - elapsedRealtimeMs))) > :toleranceMs",
+    )
+    protected abstract suspend fun retimeSnapshots(bootId: String, nowMs: Long, elapsedMs: Long, toleranceMs: Long)
+
     @Query("SELECT * FROM snapshot ORDER BY timeMs DESC, id DESC LIMIT 1")
     abstract suspend fun latest(): SnapshotEntity?
+
+    /** The newest row not after [untilMs]: rows of other starts may lie in the future after a wrong clock. */
+    @Query("SELECT * FROM snapshot WHERE timeMs <= :untilMs ORDER BY timeMs DESC, id DESC LIMIT 1")
+    abstract suspend fun latestUntil(untilMs: Long): SnapshotEntity?
 
     @Query("SELECT * FROM snapshot WHERE timeMs BETWEEN :fromMs AND :toMs ORDER BY timeMs, id")
     abstract suspend fun between(fromMs: Long, toMs: Long): List<SnapshotEntity>

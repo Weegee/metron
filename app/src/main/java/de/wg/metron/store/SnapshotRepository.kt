@@ -61,18 +61,24 @@ class SnapshotRepository(
     /** Nothing is written when the newest snapshot is younger than [minGapMs]; 0 always takes one. */
     suspend fun takeSnapshot(minGapMs: Long = MIN_GAP_MS): SnapshotOutcome = mutex.withLock {
         val now = clock()
+        // Before anything reads the rows, also when this call is then skipped.
+        bootId()?.let { dao.retime(it, now, elapsedRealtime(), CLOCK_TOLERANCE_MS) }
         val access = readAccess()
         val level = access.level
         // The raw export must not outlive the access it came through, nor the history.
         if (level != AccessLevel.DEEP) lastCheckinFile.delete()
         dropCheckinOlderThan(now - RETENTION_MS)
-        val previous = dao.latest()
+        val previous = dao.latestUntil(now + CLOCK_TOLERANCE_MS)
         if (previous != null && now - previous.timeMs in 0 until minGapMs) return SnapshotOutcome.Skipped
 
+        // Both clocks at once, as retiming pairs them, and after the access, which may take seconds: the dump below names
+        // the age of the statistics, and the app usage of the next snapshot begins at this time.
+        val readAt = elapsedRealtime()
+        val takenAt = clock()
         val battery = readBattery()
         val usageRows = if (level == AccessLevel.BASIC) emptyList() else {
-            val from = previous?.timeMs?.takeIf { it < now } ?: (now - FIRST_SECTION_MS)
-            usageRows(from, now)
+            val from = previous?.timeMs?.takeIf { it < takenAt } ?: (takenAt - FIRST_SECTION_MS)
+            usageRows(from, takenAt)
         }
 
         var uids = emptyList<UidTotalEntity>()
@@ -83,8 +89,6 @@ class SnapshotRepository(
         var powerSource: String? = null
         var drainMah: Double? = null
         var learnedMah: Int? = null
-        // Right before the dump, which names the age of the statistics.
-        val readAt = elapsedRealtime()
         if (level == AccessLevel.DEEP) {
             when (val dump = dumpsys.batterystatsCheckin()) {
                 is DumpResult.Failure -> failure = dump.reason.name
@@ -118,7 +122,7 @@ class SnapshotRepository(
         }
 
         val snapshot = SnapshotEntity(
-            timeMs = now,
+            timeMs = takenAt,
             levelPercent = battery.levelPercent,
             chargeCounterUah = battery.chargeCounterUah,
             currentAverageUa = battery.currentAverageUa,
@@ -231,6 +235,12 @@ class SnapshotRepository(
         /** Gap when the app comes to the front. */
         const val OPEN_GAP_MS = 60L * 1000
         const val FIRST_SECTION_MS = 30L * 60 * 1000
+        /**
+         * A stored time further than this from what the clock says now is corrected, or counts as in the future.
+         * Android keeps correcting the clock by small amounts and the two clocks are read one after the other; a
+         * screen that names minutes shows neither.
+         */
+        const val CLOCK_TOLERANCE_MS = 2_000L
         const val RETENTION_MS = 10L * 24 * 60 * 60 * 1000
         const val TOP_ROWS = 30
         const val KEPT_RUNS = 20

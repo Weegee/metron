@@ -13,7 +13,8 @@ All notable changes to Metron are listed here. The format follows
 - Battery health: measurements break off less often and can overrule a clearly higher value from the phone.
 - Raw data carries no account names any more and is deleted when deep values are gone.
 - A screen reader can step through the timeline. A Shizuku link that nothing can open no longer crashes Metron.
-- Wrong explanations are corrected, and the period since the charge holds after a clock change or restart.
+- Wrong explanations are corrected, and the period since the charge holds after a clock change or restart, as does the order of
+  the readings.
 
 ## 0.1.2 - 2026-12-22
 

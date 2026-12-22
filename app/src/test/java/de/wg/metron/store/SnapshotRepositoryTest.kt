@@ -34,6 +34,11 @@ class SnapshotRepositoryTest {
     private val lastCheckin = File(context.cacheDir, "last-checkin-test.txt").also { it.delete() }
     private val libRePods = File("../core/src/test/resources/checkin/librepods.txt").readText()
     private var now = 1_766_400_000_000L
+    private var elapsed = 5_000_000L
+    private var boot: String? = null
+    private val usageFrom = ArrayList<Long>()
+    private val usageTo = ArrayList<Long>()
+    private var accessTakesMs = 0L
     /** An Android without battery-only values: the charge comes from the checkin. */
     private var usageDump: DumpResult =
         DumpResult.Success("Estimated power use (mAh):\n  Capacity: 4000", DeepSource.ADB_GRANT, 100)
@@ -51,8 +56,12 @@ class SnapshotRepositoryTest {
         SnapshotRepository(
             db = db,
             readBattery = ::battery,
-            readAccess = { access },
-            readUsage = { _, _ -> listOf(AppUsage("org.example.player", 60_000, 1_800_000)) },
+            readAccess = { pass(accessTakesMs); access },
+            readUsage = { from, to ->
+                usageFrom += from
+                usageTo += to
+                listOf(AppUsage("org.example.player", 60_000, 1_800_000))
+            },
             readTraffic = { _, _ -> listOf(UidTraffic(10123, 5_000, 7_000, 4_000, 1_000), UidTraffic(1000, 10, 20, 0, 0)) },
             dumpsys = object : DumpsysRunner {
                 override suspend fun batterystatsCheckin() = dump
@@ -61,6 +70,8 @@ class SnapshotRepositoryTest {
             packagesForUid = { if (it == 10123) listOf("org.example.player") else emptyList() },
             lastCheckinFile = lastCheckin,
             clock = { now },
+            elapsedRealtime = { elapsed },
+            bootId = { boot },
         )
 
     @Test
@@ -117,6 +128,84 @@ class SnapshotRepositoryTest {
         now += 2 * 60 * 1000
         assertTrue(r.takeSnapshot() is SnapshotOutcome.Saved)
         assertEquals(2, db.snapshots().count())
+    }
+
+    /** Time passes: both clocks move; setting the clock moves only [now]. */
+    private fun pass(ms: Long) {
+        now += ms
+        elapsed += ms
+    }
+
+    private suspend fun times() = db.snapshots().between(0, Long.MAX_VALUE).map { it.timeMs }
+
+    @Test
+    fun aClockSetForwardAndBackLeavesTheRowsInOrder() = runTest {
+        boot = "a"
+        val r = repo(usage)
+        val start = now
+        r.takeSnapshot(0)
+        pass(TEN_MINUTES)
+        now += HOUR
+        r.takeSnapshot(0)
+        assertEquals(listOf(start + HOUR, start + HOUR + TEN_MINUTES), times())
+        pass(TEN_MINUTES)
+        now -= HOUR
+        val last = r.takeSnapshot(0) as SnapshotOutcome.Saved
+        assertEquals(listOf(start, start + TEN_MINUTES, start + 2 * TEN_MINUTES), times())
+        assertEquals(last.snapshotId, db.snapshots().latestUntil(now)!!.id)
+        // The app usage of each row begins where the row before it ends: nothing counts twice.
+        assertEquals(listOf(start + HOUR, start + TEN_MINUTES), usageFrom.drop(1))
+    }
+
+    @Test
+    fun aClockSetBackMovesTheRowsAndCapacityRunsAlong() = runTest {
+        boot = "a"
+        val r = repo(basic)
+        val start = now
+        r.takeSnapshot(0)
+        db.snapshots().keepRuns(listOf(CapacityRunEntity(start, 20, 4000)))
+        pass(TEN_MINUTES)
+        now -= HOUR
+        r.takeSnapshot(0)
+        assertEquals(listOf(start - HOUR, start + TEN_MINUTES - HOUR), times())
+        assertEquals(listOf(start - HOUR), db.snapshots().capacityRuns().map { it.endMs })
+    }
+
+    @Test
+    fun aRowOfAnotherStartInTheFutureStaysButIsNotTheNewest() = runTest {
+        val start = now
+        boot = "old"
+        now += HOUR
+        repo(basic).takeSnapshot(0)
+        boot = "a"
+        now = start
+        elapsed = 60_000
+        assertNull(db.snapshots().latestUntil(now))
+        // Nor does it hold back the next one.
+        assertTrue(repo(basic).takeSnapshot() is SnapshotOutcome.Saved)
+        assertEquals(start, db.snapshots().latestUntil(now)!!.timeMs)
+        assertEquals(listOf(start, start + HOUR), times())
+    }
+
+    @Test
+    fun theUsageOfASnapshotBeginsWhereTheOneBeforeEnded() = runTest {
+        accessTakesMs = 5_000
+        val r = repo(usage)
+        repeat(3) { r.takeSnapshot(0); pass(TEN_MINUTES) }
+        assertEquals(usageTo.dropLast(1), usageFrom.drop(1))
+        assertEquals(usageTo, times())
+    }
+
+    @Test
+    fun aSmallCorrectionOfTheClockChangesNoRow() = runTest {
+        boot = "a"
+        val r = repo(basic)
+        val start = now
+        r.takeSnapshot(0)
+        pass(TEN_MINUTES)
+        now += 1_500
+        r.takeSnapshot(0)
+        assertEquals(listOf(start, start + TEN_MINUTES + 1_500), times())
     }
 
     @Test
@@ -229,5 +318,10 @@ class SnapshotRepositoryTest {
         now += 61L * 24 * 60 * 60_000
         repo.takeSnapshot(0)
         assertEquals(listOf("android"), repo.dao.knownApps().map { it.packageName })
+    }
+
+    private companion object {
+        const val TEN_MINUTES = 10 * 60_000L
+        const val HOUR = 60 * 60_000L
     }
 }

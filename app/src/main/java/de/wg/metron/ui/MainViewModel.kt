@@ -123,7 +123,7 @@ class MainViewModel(
                 val now = withContext(Dispatchers.IO) { detector.current() }
                 access.value = now
                 withContext(Dispatchers.IO) {
-                    val newest = repository.dao.latest()
+                    val newest = newestRow()
                     // Right after an update from 0.1.1 the newest snapshot has deep access but no usable charge values.
                     val outdated = newest?.accessLevel == Level.DEEP.name && newest.powerSource == null && newest.checkinFailure == null
                     val changed = outdated || newest != null && newest.accessLevel != now.level.name
@@ -136,19 +136,26 @@ class MainViewModel(
         }
     }
 
+    /** The latest time a row can have: a later one was taken under a clock that was wrong. */
+    private fun untilMs() = clock() + SnapshotRepository.CLOCK_TOLERANCE_MS
+
+    private suspend fun newestRow() = repository.dao.latestUntil(untilMs())
+
     /** Foreground services of the current period; without usage access there is nothing to say. */
     private suspend fun readServices(): Map<String, ServiceState> {
-        val newest = repository.dao.latest() ?: return emptyMap()
+        val newest = newestRow() ?: return emptyMap()
         val from = windowStart(repository.dao.between(clock() - SnapshotRepository.RETENTION_MS, newest.timeMs), newest)
         return live.services(from, clock()).orEmpty()
     }
 
     private suspend fun build(
-        rows: List<SnapshotEntity>,
+        stored: List<SnapshotEntity>,
         accessState: AccessState?,
         selection: Pair<Long, Long>?,
         tab: ListTab,
     ): StartUiState {
+        val until = untilMs()
+        val rows = stored.filter { it.timeMs <= until }
         val latest = rows.lastOrNull() ?: return StartUiState(loading = false, nowMs = clock(), access = accessState, tab = tab)
         val from = windowStart(rows, latest)
         val data = rows.filter { it.timeMs >= from }.map { load(it) }
@@ -217,7 +224,11 @@ class MainViewModel(
     private suspend fun health(rows: List<SnapshotEntity>, latest: SnapshotEntity): HealthUi {
         val learned = (listOf(latest) + rows.asReversed())
             .firstNotNullOfOrNull { row -> row.learnedCapacityMah?.takeIf { it in Capacity.PLAUSIBLE_MAH } }
-        val runs = Capacity.newest(repository.dao.capacityRuns().map { CapacityRun(it.endMs, it.points, it.capacityMah) })
+        val until = untilMs()
+        val runs = Capacity.newest(
+            repository.dao.capacityRuns().filter { it.endMs <= until }
+                .map { CapacityRun(it.endMs, it.points, it.capacityMah) },
+        )
         val (capacity, source) = learned?.let { it to CapacitySource.LEARNED }
             ?: Capacity.median(runs)?.let { it to CapacitySource.RUNS }
             ?: latest.chargeCounterUah?.takeIf { it > 0 && latest.levelPercent in 5..100 }
