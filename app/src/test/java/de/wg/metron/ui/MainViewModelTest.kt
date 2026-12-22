@@ -363,15 +363,18 @@ class MainViewModelTest {
         job.cancel()
 
         // The runs say 80 % of 5022 mAh. A phone that reports clearly more is not believed, one that is close is.
+        // Against 8000 mAh they say half: a counter that sees one of two cells, so the phone is believed.
         var reported = 90
+        var design = 5022
         val reader = object : LiveReader {
             override fun services(fromMs: Long, toMs: Long) = emptyMap<String, ServiceState>()
             override fun backgroundRestricted(packageName: String): Boolean? = null
             override fun stateOfHealth() = reported
-            override fun designCapacityMah() = 5022
+            override fun designCapacityMah() = design
         }
-        for ((percent, expected) in listOf(90 to 80, 84 to 84)) {
+        for ((percent, whenNew, expected) in listOf(Triple(90, 5022, 80), Triple(84, 5022, 84), Triple(97, 8000, 97))) {
             reported = percent
+            design = whenNew
             val measured = MainViewModel(context as android.app.Application, SavedStateHandle(), repository, detector, reader) { now }
             var state = StartUiState()
             val collect = kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) { measured.state.collect { state = it } }

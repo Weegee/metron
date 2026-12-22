@@ -15,6 +15,9 @@ object Thresholds {
     // Audit of 0.1.2 (B3): shares need this much time on battery, a tiny base says nothing about the apps.
     const val SHARES_MIN_ON_BATTERY_MS: Long = 15L * 60 * 1000
 
+    /** Below this a rate per hour is one step of the level, stretched. */
+    const val RATE_MIN_MS: Long = 15L * 60 * 1000
+
     // Audit of 0.1.2 (B3): and this much charge, as a part of the capacity, when the capacity is known.
     const val SHARES_MIN_CAPACITY_SHARE: Double = 0.005
 

@@ -269,18 +269,25 @@ internal object Windows {
         components = merge(a.components, b.components, Double::plus),
     )
 
-    /** Level drop per hour over the time without charger between consecutive points; null without such time. */
+    /**
+     * True when the battery was charged between two readings that both saw no charger. One point up can be the gauge
+     * correcting itself.
+     */
+    fun chargedUnseen(a: SnapshotData, b: SnapshotData): Boolean =
+        !a.plugged && !b.plugged && b.levelPercent - a.levelPercent > LEVEL_WOBBLE
+
+    /** Level drop per hour over the time without charger between consecutive points; null when that is too short to tell. */
     fun drainPerHour(points: List<SnapshotData>): Double? {
         var drop = 0.0
         var time = 0L
         for (i in 1 until points.size) {
             val a = points[i - 1]
             val b = points[i]
-            if (a.plugged || b.plugged) continue
+            if (a.plugged || b.plugged || chargedUnseen(a, b)) continue
             drop += (a.levelPercent - b.levelPercent).coerceAtLeast(0)
             time += b.timeMs - a.timeMs
         }
-        return if (time > 0) drop * Thresholds.HOUR_MS / time else null
+        return if (time >= Thresholds.RATE_MIN_MS) drop * Thresholds.HOUR_MS / time else null
     }
 
     /**
@@ -295,16 +302,17 @@ internal object Windows {
             val b = points[i]
             val da = a.device ?: continue
             val db = b.device ?: continue
-            if (a.plugged || b.plugged || startsNewStatistics(a, b)) continue
+            if (a.plugged || b.plugged || chargedUnseen(a, b) || startsNewStatistics(a, b)) continue
             val step = b.timeMs - a.timeMs
             val off = db.screenOffMs - da.screenOffMs
             if (step <= 0 || off < step * SCREEN_OFF_STEP_SHARE) continue
             drop += (a.levelPercent - b.levelPercent).coerceAtLeast(0)
             time += step
         }
-        return if (time > 0) drop * Thresholds.HOUR_MS / time else null
+        return if (time >= Thresholds.RATE_MIN_MS) drop * Thresholds.HOUR_MS / time else null
     }
 
     private const val SCREEN_OFF_STEP_SHARE = 0.9
+    private const val LEVEL_WOBBLE = 1
     private const val ROUNDING_MAH = 1.0
 }

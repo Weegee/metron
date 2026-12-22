@@ -18,7 +18,7 @@
     <string name="export_finding_long_wakelocks">long wakelocks</string>
     <string name="export_finding_frequent_wakeups">frequent wake-ups</string>
     <string name="export_finding_wifi_scans">Wi-Fi scans in the background</string>
-    <string name="export_finding_frequent_jobs">frequent jobs</string>
+    <string name="export_finding_frequent_jobs">frequent background jobs</string>
     <string name="export_finding_background_gps">GPS in the background</string>
     <string name="export_finding_modem_active">mobile radio active with the screen off</string>
     <string name="export_finding_long_foreground_service">long foreground service</string>
@@ -46,7 +46,7 @@
     <string name="export_part_wifi">Wi-Fi</string>
     <string name="export_part_bluetooth">Bluetooth</string>
     <string name="export_part_gnss">GPS</string>
-    <string name="export_part_idle">Idle</string>
+    <string name="export_part_idle">Standby</string>
     <string name="export_part_android_system">Android system</string>
     <string name="export_part_other">Other</string>
     <string name="export_battery_heading">Battery</string>
@@ -133,7 +133,7 @@
     <string name="finding_wifi_scans">%1$s searches for Wi-Fi %2$s times an hour in the background.</string>
     <string name="finding_frequent_jobs">%1$s starts %2$s background jobs an hour.</string>
     <string name="finding_background_gps">%1$s uses GPS in the background: %2$s since %3$s.</string>
-    <string name="finding_modem_active">The mobile radio stayed active %2$s of the time with the screen off.</string>
+    <string name="finding_modem_active">The mobile radio stayed active for at least %2$s of the time with the screen off.</string>
     <string name="finding_long_foreground_service">%1$s keeps itself running with a notification: %2$s since %3$s.</string>
     <string name="finding_background_data">%1$s used %2$s mobile data in the background since %3$s.</string>
     <string name="access_title">Access</string>
@@ -193,7 +193,7 @@
     <string name="fact_wakelocks_value">%1$d (%2$s)</string>
     <string name="fact_longest_wakelock">Longest time kept awake</string>
     <string name="fact_alarms">Wake-up alarms</string>
-    <string name="fact_jobs">Jobs</string>
+    <string name="fact_jobs">Background jobs</string>
     <string name="fact_gps">GPS</string>
     <string name="fact_mobile_data">Mobile data</string>
     <string name="fact_wifi_data">Wi-Fi data</string>
@@ -205,7 +205,10 @@
     <string name="system_kernel_wakelocks">What kept the phone awake</string>
     <string name="system_wakeup_reasons">What woke the phone</string>
     <string name="system_raw_hint">Metron has no explanation for these names. They stand here as Android reports them.</string>
-    <string name="system_wakeup_count">%1$s times</string>
+    <plurals name="system_wakeup_count">
+        <item quantity="one">%1$s time</item>
+        <item quantity="other">%1$s times</item>
+    </plurals>
     <string name="export_sheet_title">Export</string>
     <string name="export_sheet_privacy">The export contains the names of your apps.</string>
     <string name="export_sheet_markdown">Report (Markdown)</string>
@@ -222,7 +225,7 @@
     <string name="list_caption_share">Value on the right: share of the battery use</string>
     <string name="list_caption_screen">Value on the right: time on screen. The share needs deep values.</string>
     <string name="list_caption_time">Value on the right: time on screen</string>
-    <string name="shares_pending">Not enough time on battery for shares yet</string>
+    <string name="shares_pending">Not enough battery use for shares yet</string>
     <string name="no_cpu">Android does not estimate here how much battery the apps’ computing takes.</string>
     <string name="no_cpu_unattributed">That battery use is part of “Not attributed”.</string>
     <string name="access_adb_needs">You need: USB debugging on in the developer options, the phone connected by USB, adb on the computer.</string>
@@ -239,10 +242,10 @@
     <string name="component_cpu">Processor</string>
     <string name="component_gpu">Graphics</string>
     <string name="component_tpu">AI chip</string>
-    <string name="component_mobile_radio">Mobile radio</string>
+    <string name="component_mobile_radio">Mobile network</string>
     <string name="component_wifi">Wi-Fi</string>
     <string name="component_bluetooth">Bluetooth</string>
-    <string name="component_gnss">Location</string>
+    <string name="component_gnss">GPS</string>
     <string name="component_wakelock">Kept awake</string>
     <string name="component_audio">Sound</string>
     <string name="component_video">Video</string>
@@ -281,7 +284,10 @@
     <string name="finding_notice">Worth a look</string>
     <string name="list_since">Since %1$s</string>
     <string name="list_android_services">Android services</string>
-    <string name="list_rest">%1$d more, together %2$s</string>
+    <plurals name="list_rest">
+        <item quantity="one">%1$d more, %2$s</item>
+        <item quantity="other">%1$d more, together %2$s</item>
+    </plurals>
     <string name="tab_with_share">%1$s %2$s</string>
     <string name="health_state">Health (estimate)</string>
     <string name="health_normal">%1$s, normal</string>

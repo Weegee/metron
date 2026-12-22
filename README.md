@@ -65,7 +65,7 @@ adb shell pm grant de.wg.metron android.permission.INTERACT_ACROSS_USERS
 ```
 
 Metron's access sheet shows the same commands with a **Copy** button. Open Metron again: the hint "Access missing" or
-"Deep values missing" is gone, and the app list shows the share per app once there was enough time on battery.
+"Deep values missing" is gone, and the app list shows the share per app once enough battery was used.
 
 Step by step with adb or Shizuku, and how to take it back: [Unlock deep values](docs/grant-access.md).
 

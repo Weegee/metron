@@ -11,14 +11,14 @@
     <string name="export_period">%1$s bis %2$s</string>
     <string name="export_levels">Akku %1$d %% bis %2$d %%</string>
     <string name="export_drain_per_hour">%1$s %% je Stunde</string>
-    <string name="export_findings_heading">Befunde</string>
-    <string name="export_no_findings">Keine Befunde in diesem Zeitraum.</string>
+    <string name="export_findings_heading">Hinweise</string>
+    <string name="export_no_findings">Keine Hinweise in diesem Zeitraum.</string>
     <string name="export_finding_background_cpu">CPU im Hintergrund</string>
     <string name="export_finding_stuck_wakelock">hängender Wakelock</string>
     <string name="export_finding_long_wakelocks">lange Wakelocks</string>
     <string name="export_finding_frequent_wakeups">häufiges Wecken</string>
     <string name="export_finding_wifi_scans">WLAN-Suchen im Hintergrund</string>
-    <string name="export_finding_frequent_jobs">häufige Jobs</string>
+    <string name="export_finding_frequent_jobs">häufige Hintergrundaufgaben</string>
     <string name="export_finding_background_gps">GPS im Hintergrund</string>
     <string name="export_finding_modem_active">Mobilfunk aktiv bei dunklem Bildschirm</string>
     <string name="export_finding_long_foreground_service">langer Vordergrunddienst</string>
@@ -39,14 +39,14 @@
     <string name="export_column_part">Teil</string>
     <string name="export_column_active">Aktiv</string>
     <string name="export_not_available">k. A. (braucht adb oder Shizuku)</string>
-    <string name="export_not_yet">noch n/a</string>
+    <string name="export_not_yet">noch k. A.</string>
     <string name="export_system_heading">System</string>
     <string name="export_part_screen">Bildschirm</string>
     <string name="export_part_cell">Mobilfunk</string>
     <string name="export_part_wifi">WLAN</string>
     <string name="export_part_bluetooth">Bluetooth</string>
     <string name="export_part_gnss">GPS</string>
-    <string name="export_part_idle">Leerlauf</string>
+    <string name="export_part_idle">Ruhezustand</string>
     <string name="export_part_android_system">Android-System</string>
     <string name="export_part_other">Sonstiges</string>
     <string name="export_battery_heading">Akku</string>
@@ -67,8 +67,8 @@
     <string name="export_percent">%1$s %%</string>
     <string name="export_per_hour">%1$s je Stunde</string>
     <plurals name="export_finding_count">
-        <item quantity="one">%1$d Befund</item>
-        <item quantity="other">%1$d Befunde</item>
+        <item quantity="one">%1$d Hinweis</item>
+        <item quantity="other">%1$d Hinweise</item>
     </plurals>
     <plurals name="export_cycles">
         <item quantity="one">Ladezyklen: %1$d</item>
@@ -133,7 +133,7 @@
     <string name="finding_wifi_scans">%1$s sucht im Hintergrund %2$s-mal pro Stunde nach WLAN.</string>
     <string name="finding_frequent_jobs">%1$s startet %2$s Hintergrundaufgaben pro Stunde.</string>
     <string name="finding_background_gps">%1$s nutzt GPS im Hintergrund: %2$s seit %3$s.</string>
-    <string name="finding_modem_active">Mobilfunk blieb bei Bildschirm aus %2$s der Zeit aktiv.</string>
+    <string name="finding_modem_active">Mobilfunk blieb bei Bildschirm aus mindestens %2$s der Zeit aktiv.</string>
     <string name="finding_long_foreground_service">%1$s hält sich mit einer Benachrichtigung dauerhaft am Laufen: %2$s seit %3$s.</string>
     <string name="finding_background_data">%1$s nutzte im Hintergrund %2$s mobile Daten seit %3$s.</string>
     <string name="access_title">Zugang</string>
@@ -193,7 +193,7 @@
     <string name="fact_wakelocks_value">%1$d (%2$s)</string>
     <string name="fact_longest_wakelock">Am längsten am Stück wachgehalten</string>
     <string name="fact_alarms">Weckalarme</string>
-    <string name="fact_jobs">Jobs</string>
+    <string name="fact_jobs">Hintergrundaufgaben</string>
     <string name="fact_gps">GPS</string>
     <string name="fact_mobile_data">Mobile Daten</string>
     <string name="fact_wifi_data">WLAN-Daten</string>
@@ -205,7 +205,10 @@
     <string name="system_kernel_wakelocks">Was das Handy wachhielt</string>
     <string name="system_wakeup_reasons">Was das Handy geweckt hat</string>
     <string name="system_raw_hint">Zu diesen Namen kennt Metron keine Erklärung. Sie stehen hier so, wie Android sie meldet.</string>
-    <string name="system_wakeup_count">%1$s-mal</string>
+    <plurals name="system_wakeup_count">
+        <item quantity="one">%1$s-mal</item>
+        <item quantity="other">%1$s-mal</item>
+    </plurals>
     <string name="export_sheet_title">Exportieren</string>
     <string name="export_sheet_privacy">Der Export enthält die Namen deiner Apps.</string>
     <string name="export_sheet_markdown">Bericht (Markdown)</string>
@@ -222,7 +225,7 @@
     <string name="list_caption_share">Wert rechts: Anteil am Verbrauch</string>
     <string name="list_caption_screen">Wert rechts: Zeit auf dem Bildschirm. Der Anteil braucht tiefe Werte.</string>
     <string name="list_caption_time">Wert rechts: Zeit auf dem Bildschirm</string>
-    <string name="shares_pending">Für Anteile noch zu wenig Akkubetrieb</string>
+    <string name="shares_pending">Für Anteile ist noch zu wenig verbraucht</string>
     <string name="no_cpu">Android schätzt hier nicht, wie viel Akku das Rechnen der Apps kostet.</string>
     <string name="no_cpu_unattributed">Dieser Verbrauch steckt in „Nicht zugeordnet“.</string>
     <string name="access_adb_needs">Dafür brauchst du: USB-Debugging in den Entwickleroptionen, das Handy per USB am Computer, adb auf dem Computer.</string>
@@ -242,7 +245,7 @@
     <string name="component_mobile_radio">Mobilfunk</string>
     <string name="component_wifi">WLAN</string>
     <string name="component_bluetooth">Bluetooth</string>
-    <string name="component_gnss">Standort</string>
+    <string name="component_gnss">GPS</string>
     <string name="component_wakelock">Wachhalten</string>
     <string name="component_audio">Ton</string>
     <string name="component_video">Video</string>
@@ -281,7 +284,10 @@
     <string name="finding_notice">Einen Blick wert</string>
     <string name="list_since">Seit %1$s</string>
     <string name="list_android_services">Android-Dienste</string>
-    <string name="list_rest">%1$d weitere, zusammen %2$s</string>
+    <plurals name="list_rest">
+        <item quantity="one">%1$d weitere App, %2$s</item>
+        <item quantity="other">%1$d weitere, zusammen %2$s</item>
+    </plurals>
     <string name="tab_with_share">%1$s %2$s</string>
     <string name="health_state">Zustand (Schätzung)</string>
     <string name="health_normal">%1$s, normal</string>

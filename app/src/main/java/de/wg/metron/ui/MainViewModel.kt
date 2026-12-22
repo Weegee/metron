@@ -270,7 +270,7 @@ class MainViewModel(
         val fromRuns = if (source == CapacitySource.RUNS) against(capacity) else null
         val reported = if (fromLearned != null || entered != null && capacity != null) null else {
             live.stateOfHealth()?.takeUnless { it >= 100 && (latest.cycleCount ?: 0) > WORN_CYCLES }?.let(::plausibleHealth)
-                ?.takeUnless { fromRuns != null && it - fromRuns > MEASURED_MARGIN }
+                ?.takeUnless { fromRuns != null && it - fromRuns > MEASURED_MARGIN && fromRuns !in HALF_COUNTED }
         }
         return HealthUi(
             cycleCount = latest.cycleCount,
@@ -368,6 +368,9 @@ class MainViewModel(
         /** A measurement this many points below what the phone reports is believed over it. */
         private const val MEASURED_MARGIN = 5
         private const val VARIANT_MARGIN = 1.1
+
+        /** Of two cells in a row some counters count only one: half the capacity, while the phone reports a sound battery. */
+        private val HALF_COUNTED = 45..55
 
         /** Far past its limit. A running service never is: a VPN runs all day, and that alone costs little. */
         internal fun stronglyMarked(f: Finding): Boolean = f.kind != FindingKind.LONG_FOREGROUND_SERVICE && f.value >= 2 * f.threshold

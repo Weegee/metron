@@ -75,7 +75,7 @@ class AppExporter(private val context: Context, private val viewModel: MainViewM
     private val writer = ExportWriter(context)
     override fun rawAvailable() = writer.rawAvailable()
     override fun write(format: ExportFormat): Uri =
-        writer.write(format, checkNotNull(viewModel.state.value.report), ExportWriter.facts(viewModel.latest))
+        writer.write(format, checkNotNull(viewModel.state.value.report), ExportWriter.facts(viewModel.latest, viewModel.state.value.health?.capacityMah))
     override fun share(uri: Uri, format: ExportFormat) = context.startActivity(writer.shareIntent(uri, format.mime))
 }
 

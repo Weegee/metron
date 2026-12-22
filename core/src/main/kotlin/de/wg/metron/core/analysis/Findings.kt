@@ -76,7 +76,9 @@ internal object Findings {
             }
         }
         if (level == Level.DEEP && device != null && device.screenOffMs >= T.MODEM_MIN_SCREEN_OFF_MS) {
-            val share = device.mobileRadioActiveMs.toDouble() / device.screenOffMs
+            // Android counts the radio's time as a whole. What does not fit into the time with the screen on was with
+            // the screen off, so this is the least it can have been.
+            val share = (device.mobileRadioActiveMs - device.screenOnMs).coerceIn(0, device.screenOffMs).toDouble() / device.screenOffMs
             if (share >= T.MODEM_ACTIVE_SHARE) add(FindingKind.MODEM_ACTIVE, SYSTEM_SUBJECT, share, T.MODEM_ACTIVE_SHARE)
         }
         return out.sortedByDescending { it.value / it.threshold }

@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -46,7 +47,7 @@ fun listedApps(rows: List<AppRow>): ListedApps {
 @Composable
 fun RestLine(listed: ListedApps, format: Format, modifier: Modifier = Modifier) {
     if (listed.restShare < LISTED_SHARE) return
-    Text(stringResource(R.string.list_rest, listed.rest, format.percent(listed.restShare)), style = MaterialTheme.typography.bodyMedium,
+    Text(pluralStringResource(R.plurals.list_rest, listed.rest, listed.rest, format.percent(listed.restShare)), style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier.padding(vertical = 12.dp))
 }
 

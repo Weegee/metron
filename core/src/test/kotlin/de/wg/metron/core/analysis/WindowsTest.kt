@@ -73,6 +73,33 @@ class WindowsTest {
     }
 
     @Test
+    fun aChargeNobodySawCountsNeitherAsDrainNorAsTimeOnBattery() {
+        val snaps = listOf(
+            Fixtures.plain(start, 80, plugged = false),
+            Fixtures.plain(start + HOUR, 90, plugged = false),
+            Fixtures.plain(start + 2 * HOUR, 80, plugged = false),
+        )
+        val r = Analysis.report(snaps, Range.LAST_24H, start + 2 * HOUR)
+        assertEquals(10.0, r.drainPercentPerHour!!, 0.001)
+        assertNull(r.unpluggedMs)
+    }
+
+    @Test
+    fun oneLevelUpIsTheGaugeAndNoCharge() {
+        val levels = listOf(80, 81, 70)
+        val snaps = levels.mapIndexed { i, level -> Fixtures.plain(start + i * HOUR, level, plugged = false) }
+        val r = Analysis.report(snaps, Range.LAST_24H, start + 2 * HOUR)
+        assertEquals(5.5, r.drainPercentPerHour!!, 0.001)
+        assertEquals(2 * HOUR, r.unpluggedMs)
+    }
+
+    @Test
+    fun aMinuteIsTooShortForARate() {
+        val snaps = listOf(Fixtures.plain(start, 80, plugged = false), Fixtures.plain(start + 61_000, 79, plugged = false))
+        assertNull(Analysis.report(snaps, Range.LAST_24H, start + 61_000).drainPercentPerHour)
+    }
+
+    @Test
     fun noSnapshotsGiveAnEmptyBasicReport() {
         val r = Analysis.report(emptyList(), Range.LAST_24H, start)
         assertEquals(Level.BASIC, r.level)

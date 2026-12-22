@@ -103,7 +103,7 @@ fun SystemDetailScreen(detail: SystemDetailUi, onBack: () -> Unit, onOpenAccess:
                     format::duration)
                 val resources = LocalResources.current
                 WakeList(stringResource(R.string.system_wakeup_reasons), detail.wakeupReasons, null) {
-                    resources.getString(R.string.system_wakeup_count, format.number(it.toDouble(), 0))
+                    resources.getQuantityString(R.plurals.system_wakeup_count, it.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), format.number(it.toDouble(), 0))
                 }
             }
         }

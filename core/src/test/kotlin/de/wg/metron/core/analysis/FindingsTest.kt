@@ -21,7 +21,8 @@ class FindingsTest {
     fun theModemStaysActiveWithTheScreenOff() {
         val modem = findings("modem.txt").single { it.kind == FindingKind.MODEM_ACTIVE }
         assertEquals("system", modem.subject)
-        assertEquals(0.74, modem.value, 0.005)
+        // 18 648 s active in all, less 3 600 s with the screen on, of 25 200 s with the screen off.
+        assertEquals(0.597, modem.value, 0.001)
     }
 
     @Test

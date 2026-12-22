@@ -23,7 +23,7 @@ the current one.
 | `vers` | 7889 | checkinVersion, parcelVersion, startPlatformVersion, endPlatformVersion | version check |
 | `uid` | 7932 | appId, packageName (one line per package; several packages may share one appId) | label UIDs |
 | `bt` | 4510 | startCount, batteryRealtime, batteryUptime, totalRealtime, totalUptime, startClockTime (epoch ms), screenOffRealtime, screenOffUptime, estimatedCapacity (mAh), minLearnedCapacity, maxLearnedCapacity (µAh), screenDozeTime | window length, screen-off time, start of window |
-| `gn` | 4559 | mobileRxBytes, mobileTxBytes, wifiRxBytes, wifiTxBytes, mobileRxPackets, mobileTxPackets, wifiRxPackets, wifiTxPackets, btRxBytes, btTxBytes | system part "Network" |
+| `gn` | 4559 | mobileRxBytes, mobileTxBytes, wifiRxBytes, wifiTxBytes, mobileRxPackets, mobileTxPackets, wifiRxPackets, wifiTxPackets, btRxBytes, btTxBytes | parsed, not used |
 | `m` | 4582 | screenOnTime, phoneOnTime, fullWakeLockTime, partialWakeLockTime, mobileRadioActiveTime, mobileRadioActiveAdjustedTime, interactiveTime, powerSaveModeTime, connectivityChanges, deepIdleTime, deepIdleCount, deepIdlingTime, deepIdlingCount, mobileRadioActiveCount, mobileRadioActiveUnknownTime, lightIdleTime, lightIdleCount, lightIdlingTime, lightIdlingCount, longestLightIdle, longestDeepIdle | screen-on time, modem active time, Doze times |
 | `dc` | 4669 | dischargeLow (%), dischargeHigh (%), dischargeScreenOn (%), dischargeScreenOff (%), dischargeMah, dischargeScreenOffMah, dischargeScreenDoze (%), dischargeScreenDozeMah, dischargeLightDozeMah, dischargeDeepDozeMah | drain summary |
 | `kwl` | 4683 | "name", totalTime, count, currentDuration, maxDuration | system part "Kernel wakelocks" |
@@ -42,7 +42,7 @@ the current one.
 | `fgs` | dumpTimer | totalTime, count | foreground service time |
 | `st` | 5064 | time in process states TOP, FOREGROUND_SERVICE, FOREGROUND, BACKGROUND, TOP_SLEEPING, HEAVY_WEIGHT, CACHED (lines 906 to 942) | on screen (TOP) vs background |
 | `cpu` | 5070 | userTime, systemTime, 0 | CPU per app |
-| `pr` | 5139 | "processName", userTime, systemTime, foregroundTime, starts, anrs, crashes | process list in the app detail |
+| `pr` | 5139 | "processName", userTime, systemTime, foregroundTime, starts, anrs, crashes | parsed, not used |
 | `wua` | 5154 | alarmName, count | wake-up alarms per app |
 | `dsd`, `dtr`, `csd`, `ctr`, `h`, `br`, `sgt` and the rest | | | ignored in 0.1.0 |
 

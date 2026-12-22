@@ -77,13 +77,11 @@ class ExportWriter(
         const val AUTHORITY_SUFFIX = ".exports"
         private val NAME_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm")
 
-        /** Battery facts of a snapshot; capacity is estimated from charge counter and level. */
-        fun facts(snapshot: SnapshotEntity?): ExportFacts = ExportFacts(
+        /** Battery facts of a snapshot; [capacityMah] is what the app shows as the capacity today. */
+        fun facts(snapshot: SnapshotEntity?, capacityMah: Int?): ExportFacts = ExportFacts(
             cycleCount = snapshot?.cycleCount,
             temperatureDeciC = snapshot?.temperatureDeciC,
-            capacityMah = snapshot?.let { s ->
-                s.chargeCounterUah?.takeIf { s.levelPercent > 0 && it > 0 }?.let { it * 100 / s.levelPercent / 1000 }
-            },
+            capacityMah = capacityMah?.toLong(),
             deepSource = snapshot?.deepSource,
         )
     }
