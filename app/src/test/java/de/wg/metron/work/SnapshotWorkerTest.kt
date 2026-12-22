@@ -54,6 +54,7 @@ class SnapshotWorkerTest {
             readTraffic = { _, _ -> null },
             dumpsys = object : DumpsysRunner {
                 override suspend fun batterystatsCheckin() = DumpResult.Failure(DumpFailure.NO_ACCESS, "")
+                override suspend fun batterystatsUsage() = batterystatsCheckin()
             },
             packagesForUid = { emptyList() },
             lastCheckinFile = File(context.cacheDir, "unused.txt"),

@@ -4,6 +4,7 @@ package de.wg.metron.ui
 import de.wg.metron.core.analysis.AppReport
 import de.wg.metron.core.analysis.FindingKind
 import de.wg.metron.core.analysis.Level
+import de.wg.metron.core.analysis.PowerSource
 import de.wg.metron.core.analysis.LevelPoint
 import de.wg.metron.core.analysis.Report
 import de.wg.metron.core.analysis.SystemReport
@@ -11,6 +12,9 @@ import de.wg.metron.data.AccessState
 import de.wg.metron.data.ServiceState
 
 enum class ListTab { APPS, SYSTEM }
+
+/** Rows below this share of the battery use are not listed. */
+const val LISTED_SHARE = 0.05
 
 enum class LaneKind { SCREEN, CELL, CPU, GPS, WAKELOCK, NETWORK, ALARMS }
 
@@ -83,6 +87,7 @@ data class AppDetailUi(
     val wakelockCount: Long?,
     val service: ServiceState? = null,
     val restricted: Boolean = false,
+    val powerSource: PowerSource? = null,
 )
 
 data class SystemDetailUi(
@@ -93,4 +98,5 @@ data class SystemDetailUi(
     val unpluggedMs: Long?,
     val kernelWakelocks: List<Pair<String, Long>>,
     val wakeupReasons: List<Pair<String, Long>>,
+    val powerSource: PowerSource? = null,
 )

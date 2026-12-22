@@ -5,11 +5,13 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
-/** Schema 1. A later schema needs a migration; never a destructive fallback. */
+/** Schema 2. A later schema needs a migration; never a destructive fallback. */
 @Database(
     entities = [SnapshotEntity::class, UidTotalEntity::class, AppUsageEntity::class, SystemTotalEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 abstract class MetronDatabase : RoomDatabase() {
@@ -18,7 +20,23 @@ abstract class MetronDatabase : RoomDatabase() {
     companion object {
         const val FILE_NAME = "metron.db"
 
+        /**
+         * 0.1.1 to 0.1.2. Charge values now name their source; the old ones have none and are not used. The times
+         * on screen 0.1.1 took from the usage statistics were counted several times over, so they are dropped:
+         * a wrong value is worse than none.
+         */
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE snapshot ADD COLUMN powerSource TEXT")
+                db.execSQL("ALTER TABLE snapshot ADD COLUMN usageDrainMah REAL")
+                db.execSQL("ALTER TABLE uid_total ADD COLUMN components TEXT NOT NULL DEFAULT ''")
+                db.execSQL("UPDATE app_usage SET foregroundMs = 0")
+            }
+        }
+
         fun open(context: Context): MetronDatabase =
-            Room.databaseBuilder(context.applicationContext, MetronDatabase::class.java, FILE_NAME).build()
+            Room.databaseBuilder(context.applicationContext, MetronDatabase::class.java, FILE_NAME)
+                .addMigrations(MIGRATION_1_2)
+                .build()
     }
 }

@@ -3,11 +3,17 @@ package de.wg.metron.core.analysis
 
 /** Builds the report of one range: lists per app and system part, drain and findings. */
 object Analysis {
-    /** Power components that are no app; every other component is already part of the UIDs. */
-    private val SYSTEM_COMPONENTS = linkedMapOf(
-        "scrn" to SystemPart.SCREEN, "cell" to SystemPart.CELL, "wifi" to SystemPart.WIFI,
-        "blue" to SystemPart.BLUETOOTH, "gnss" to SystemPart.GNSS, "idle" to SystemPart.IDLE,
+    /** Components of `--usage` that have a row of their own; all others are OTHER. */
+    private val USAGE_PARTS = mapOf(
+        COMPONENT_SCREEN to SystemPart.SCREEN, "ambient_display" to SystemPart.SCREEN, "mobile_radio" to SystemPart.CELL,
+        "wifi" to SystemPart.WIFI, "bluetooth" to SystemPart.BLUETOOTH, "gnss" to SystemPart.GNSS, "idle" to SystemPart.IDLE,
     )
+
+    /** The screen is a part of its own with all of it; the other parts only hold what no UID was billed for. */
+    private val WHOLE_PARTS = setOf(COMPONENT_SCREEN, "ambient_display")
+
+    /** Checkin labels whose charge is not also inside the UID values. Mobile, Wi-Fi and GPS are, mostly. */
+    private val CHECKIN_PARTS = mapOf("scrn" to SystemPart.SCREEN, "idle" to SystemPart.IDLE)
 
     fun report(snapshots: List<SnapshotData>, range: Range, nowMs: Long): Report {
         val w = Windows.window(snapshots, range, nowMs)
@@ -32,41 +38,78 @@ object Analysis {
             system = system,
             findings = findings,
             lockedFindingKinds = Findings.locked(w.level),
+            powerSource = if (deep) w.device!!.powerSource else null,
         )
     }
 
     private data class Lists(val apps: List<AppReport>, val values: List<AppValues>, val system: List<SystemReport>)
 
+    /**
+     * Shares of what the battery gave out. Nothing is counted twice: a UID has what it used itself, a part of the
+     * system what no UID was billed for (the screen: all of it). What the battery gave out beyond that is named
+     * "not attributed"; if the estimates add up to more, they are the whole. Nothing is ever scaled up.
+     */
     private fun deepLists(w: Window): Lists {
         val device = w.device!!
+        val source = device.powerSource
         val appUids = w.uids.filter { !isSystemUid(it.uid) }
-        val systemMah = w.uids.filter { isSystemUid(it.uid) }.sumOf { it.powerMah }
-        val componentMah = SYSTEM_COMPONENTS.mapNotNull { (name, part) -> device.componentMah[name]?.let { part to it } }
-        val total = w.uids.sumOf { it.powerMah } + componentMah.sumOf { it.second }
-        fun share(mah: Double) = if (total > 0) mah * 100 / total else 0.0
+        val systemUids = w.uids.filter { isSystemUid(it.uid) }
+        val systemMah = systemUids.sumOf { it.powerMah }
+        val parts = parts(device)
+        val named = w.uids.sumOf { it.powerMah } + parts.values.sumOf { it.values.sum() }
+        val unattributed = if (source == PowerSource.USAGE) ((device.drainMah ?: 0.0) - named).coerceAtLeast(0.0) else 0.0
+        val total = named + unattributed
+        fun share(mah: Double): Double? = if (source != null && total > 0) mah * 100 / total else null
         val apps = appUids.filter { it.isActive() }.map { u ->
             AppReport(
-                key = keyOf(u), packages = u.packages, sharePercent = share(u.powerMah), powerMah = u.powerMah,
+                key = keyOf(u), packages = u.packages, sharePercent = share(u.powerMah),
+                powerMah = u.powerMah.takeIf { source != null },
                 onScreenMs = u.topMs, backgroundMs = u.backgroundMs, foregroundServiceMs = u.foregroundServiceMs,
                 cpuMs = u.cpuMs, partialWakelockMs = u.partialWakelockMs, longestWakelockMs = u.longestWakelockMs,
                 wakeupAlarms = u.wakeupAlarms, jobCount = u.jobCount + u.syncCount, gpsMs = u.gpsMs,
                 wifiScansBackground = u.wifiScanCountBackground, mobileBytes = u.mobileBytes, wifiBytes = u.wifiBytes,
-                mobileBackgroundBytes = u.mobileBackgroundBytes,
+                mobileBackgroundBytes = u.mobileBackgroundBytes, components = u.components,
             )
         }
         val values = appUids.map { u ->
             AppValues(keyOf(u), u.topMs, u.cpuMs, u.longestWakelockMs, u.partialWakelockMs, u.wakeupAlarms,
                 u.wifiScanCountBackground, u.jobCount + u.syncCount, u.gpsMs, u.foregroundServiceMs, u.mobileBackgroundBytes)
         }
-        val system = componentMah.map { (part, mah) ->
+        if (source == null) return Lists(apps, values, emptyList())
+        val system = parts.map { (part, components) ->
             val active = when (part) {
                 SystemPart.SCREEN -> device.screenOnMs
                 SystemPart.CELL -> device.mobileRadioActiveMs
                 else -> null
             }
-            SystemReport(part, share(mah), mah, active)
-        } + SystemReport(SystemPart.ANDROID_SYSTEM, share(systemMah), systemMah, null)
+            val mah = components.values.sum()
+            SystemReport(part, share(mah), mah, active, if (part == SystemPart.OTHER) components else emptyMap())
+        }.toMutableList()
+        if (systemMah > 0) {
+            val own = HashMap<String, Double>()
+            for (u in systemUids) for ((name, mah) in u.components) own[name] = (own[name] ?: 0.0) + mah
+            system += SystemReport(SystemPart.ANDROID_SYSTEM, share(systemMah), systemMah, null, own)
+        }
+        if (unattributed > 0) system += SystemReport(SystemPart.UNATTRIBUTED, share(unattributed), unattributed, null)
         return Lists(apps, values, system.sortedByDescending { it.sharePercent ?: 0.0 })
+    }
+
+    /** Part of the system to its components with their charge. */
+    private fun parts(device: DeviceTotals): Map<SystemPart, Map<String, Double>> {
+        val parts = LinkedHashMap<SystemPart, LinkedHashMap<String, Double>>()
+        fun add(part: SystemPart, name: String, mah: Double) {
+            if (mah > 0) parts.getOrPut(part) { LinkedHashMap() }[name] = mah
+        }
+        when (device.powerSource) {
+            PowerSource.USAGE -> for (name in device.componentMah.keys + device.appsMah.keys) {
+                val all = device.componentMah[name] ?: 0.0
+                val billed = device.appsMah[name] ?: 0.0
+                add(USAGE_PARTS[name] ?: SystemPart.OTHER, name, if (name in WHOLE_PARTS) maxOf(all, billed) else all - billed)
+            }
+            PowerSource.CHECKIN -> for ((name, part) in CHECKIN_PARTS) add(part, name, device.componentMah[name] ?: 0.0)
+            null -> Unit
+        }
+        return parts
     }
 
     private fun usageLists(w: Window): Lists {

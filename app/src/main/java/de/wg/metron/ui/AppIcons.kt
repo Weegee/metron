@@ -80,6 +80,7 @@ val SystemPart.symbol: Int
         SystemPart.IDLE -> R.drawable.ic_part_idle
         SystemPart.ANDROID_SYSTEM -> R.drawable.ic_part_android
         SystemPart.OTHER -> R.drawable.ic_part_other
+        SystemPart.UNATTRIBUTED -> R.drawable.ic_part_unknown
     }
 
 /** The symbol of a part of the system in a circle. */

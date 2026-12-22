@@ -16,6 +16,7 @@ import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import de.wg.metron.core.checkin.CheckinParser
+import de.wg.metron.core.usage.UsageDumpParser
 import de.wg.metron.data.AndroidLiveReader
 import java.util.concurrent.TimeUnit
 import org.junit.Test
@@ -39,10 +40,10 @@ class ProbeTest {
     private fun granted(permission: String) =
         if (context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) "granted" else "denied"
 
-    private fun runDumpsys(): Triple<String?, Long, String?> {
+    private fun runDumpsys(mode: String = "--checkin"): Triple<String?, Long, String?> {
         val start = System.nanoTime()
         return try {
-            val process = ProcessBuilder("/system/bin/dumpsys", "batterystats", "--checkin").redirectErrorStream(true).start()
+            val process = ProcessBuilder("/system/bin/dumpsys", "batterystats", mode).redirectErrorStream(true).start()
             val out = StringBuilder()
             val reader = Thread { process.inputStream.bufferedReader().use { r -> out.append(r.readText()) } }
             reader.start()
@@ -90,6 +91,28 @@ class ProbeTest {
         report(
             if (uids > 0) "PASS" else "FAIL", "parse",
             "version=${block?.checkinVersion} uids=$uids packages=$packages dropped=${dump.droppedLines} blocks=${dump.blocks.size}",
+        )
+    }
+
+    /** Numbers only: which sections `--usage` has on this phone and whether they add up. */
+    @Test
+    fun usageDumpAndParse() {
+        val (text, ms, error) = runDumpsys("--usage")
+        if (text == null) {
+            report("FAIL", "usage-dump", "error=$error ms=$ms")
+            return
+        }
+        val dump = UsageDumpParser.parse(text)
+        if (dump == null) {
+            report("FAIL", "usage-dump", "no header, chars=${text.length} ms=$ms")
+            return
+        }
+        val screen = dump.deviceMah["screen"] ?: 0.0
+        val billed = dump.uidMah.values.sumOf { parts -> parts.filterKeys { it != "screen" }.values.sum() }
+        report(
+            if (dump.hasPowerStates && dump.uidMah.isNotEmpty()) "PASS" else "FAIL", "usage-dump",
+            "drain=${dump.actualDrainMah} states=${dump.hasPowerStates} screen=${screen.toInt()} uids=${dump.uidMah.size} " +
+                "billed=${billed.toInt()} dropped=${dump.droppedLines} ms=$ms",
         )
     }
 

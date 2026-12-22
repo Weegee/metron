@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package de.wg.metron.store
+
+import androidx.room.Room
+import androidx.room.testing.MigrationTestHelper
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** A database of 0.1.1 keeps its data; its charge values stay without a source and its screen times go. */
+@RunWith(RobolectricTestRunner::class)
+class MigrationTest {
+    @get:Rule
+    val helper = MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), MetronDatabase::class.java)
+
+    @Test
+    fun fromOneToTwoKeepsTheData() {
+        helper.createDatabase(NAME, 1).apply {
+            execSQL(
+                "INSERT INTO snapshot (id, timeMs, levelPercent, plugged, screenOn, accessLevel, windowStartClockMs, unpluggedMs) " +
+                    "VALUES (1, 1000, 64, 0, 1, 'DEEP', 100, 900)",
+            )
+            execSQL(
+                "INSERT INTO uid_total (snapshotId, uid, packages, powerMah, screenMah, cpuMs, topMs, backgroundMs, " +
+                    "foregroundServiceMs, partialWakelockMs, longestWakelockMs, wakelockCount, wakeupAlarms, jobCount, jobMs, " +
+                    "syncCount, gpsMs, wifiScanCountBackground, mobileBytes, wifiBytes, mobileBackgroundBytes, wifiBackgroundBytes) " +
+                    "VALUES (1, 10100, 'org.example.app', 12.5, 0, 700, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)",
+            )
+            execSQL(
+                "INSERT INTO app_usage (snapshotId, packageName, foregroundMs, foregroundServiceMs, mobileBytes, wifiBytes, " +
+                    "mobileBackgroundBytes, wifiBackgroundBytes) VALUES (1, 'org.example.app', 5000, 600, 70, 80, 0, 0)",
+            )
+            close()
+        }
+        helper.runMigrationsAndValidate(NAME, 2, true, MetronDatabase.MIGRATION_1_2).close()
+
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.databaseBuilder(context, MetronDatabase::class.java, NAME)
+            .addMigrations(MetronDatabase.MIGRATION_1_2).allowMainThreadQueries().build()
+        runBlocking {
+            val dao = db.snapshots()
+            assertNull(dao.latest()!!.powerSource)
+            assertEquals(64, dao.latest()!!.levelPercent)
+            assertEquals(700L, dao.uidTotals(1).single().cpuMs)
+            assertEquals("", dao.uidTotals(1).single().components)
+            val usage = dao.appUsage(1).single()
+            assertEquals(0L, usage.foregroundMs)
+            assertEquals(600L, usage.foregroundServiceMs)
+            assertEquals(70L, usage.mobileBytes)
+        }
+        db.close()
+    }
+
+    private companion object {
+        const val NAME = "migration-test.db"
+    }
+}

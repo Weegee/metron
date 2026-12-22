@@ -1,0 +1,30 @@
+  Estimated power use (mAh):
+    Capacity: 4000, Computed drain: 170, actual drain: 200
+    Global
+      screen: 300 apps: 300 duration: 5h 0m 0s 0ms
+      mobile_radio: 500 apps: 400
+      (on battery, screen on)
+        screen: 50.0 apps: 50.0 duration: 1h 0m 0s 0ms
+        cpu: 20.0 apps: 20.0
+      (on battery, screen off/doze)
+        mobile_radio: 80.0 apps: 70.0
+        cpu: 10.0 apps: 10.0
+        idle: 10.0 apps: 0
+      (not on battery, screen on)
+        screen: 250 apps: 250
+      (not on battery, screen off/doze)
+        mobile_radio: 420 apps: 330
+    UID u0a100: 480 bg: 480 (1h 0m 0s 0ms) cached: 0 (774ms)
+      mobile_radio=400 mobile_radio:bg=400 cpu=80 (5m 0s 0ms)
+      (on battery, screen off/doze) mobile_radio=70.0 mobile_radio:bg=70.0 cpu=10.0 cpu:bg=10.0
+      (not on battery, screen off/doze) mobile_radio=330 cpu=70
+    UID u0a102: 200 fg: 200
+      screen=200
+      (not on battery, screen on) screen=200
+    UID u0a101: 65.0 fg: 65.0 (18m 43s 307ms)
+      screen=50.0 cpu=15.0
+      (on battery, screen on) screen=50.0 cpu=15.0
+    UID 1000: 5.00
+      cpu=5.00
+      (on battery, screen on) cpu=5.00
+

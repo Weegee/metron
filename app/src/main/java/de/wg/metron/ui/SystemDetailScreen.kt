@@ -64,21 +64,27 @@ fun SystemDetailScreen(detail: SystemDetailUi, onBack: () -> Unit, onOpenAccess:
                     return@Column
                 }
                 val own = detail.parts.firstOrNull { it.part == detail.part }
+                val share = if (detail.part == SystemPart.UNATTRIBUTED) Explanations.unattributed() else Explanations.share(detail.powerSource)
                 Facts(buildList {
-                    own?.sharePercent?.let { add(stringResource(R.string.fact_share) to format.percent(it)) }
-                    own?.activeMs?.let { add(stringResource(R.string.fact_active) to format.duration(it)) }
+                    own?.sharePercent?.let { add(Fact(stringResource(R.string.fact_share), format.percent(it), share)) }
+                    own?.activeMs?.let { add(Fact(stringResource(R.string.fact_active), format.duration(it))) }
                     if (detail.part == SystemPart.CELL) {
                         val active = detail.radioActiveMs
                         val unplugged = detail.unpluggedMs
                         if (active != null && unplugged != null && unplugged > 0) {
-                            add(stringResource(R.string.fact_radio_share) to format.percent(active * 100.0 / unplugged))
+                            add(Fact(stringResource(R.string.fact_radio_share), format.percent(active * 100.0 / unplugged)))
                         }
                     }
                 })
+                val components = format.components(own?.components.orEmpty())
+                if (components.isNotEmpty()) {
+                    SectionTitle(stringResource(R.string.system_components))
+                    Facts(components)
+                }
                 val others = detail.parts.filter { it.part != detail.part }
                 if (others.isNotEmpty()) {
                     SectionTitle(stringResource(R.string.system_other_parts))
-                    Facts(others.map { stringResource(it.part.label) to (it.sharePercent?.let(format::percent) ?: "") })
+                    Facts(others.map { Fact(stringResource(it.part.label), it.sharePercent?.let(format::percent) ?: "") })
                 }
                 RawList(stringResource(R.string.system_kernel_wakelocks), detail.kernelWakelocks.map { it.first to format.duration(it.second) })
                 RawList(stringResource(R.string.system_wakeup_reasons), detail.wakeupReasons.map { it.first to format.number(it.second.toDouble(), 0) })

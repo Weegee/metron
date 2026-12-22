@@ -6,14 +6,19 @@ All notable changes to Metron are listed here. The format follows
 
 ## Unreleased
 
+### Fixed
+
+- Shares were counted twice and included time on the charger. They now cover what the battery gave out, with a row
+  "Not attributed" for what Android names no cause for. Old shares are not shown any more.
 - Values are read again when you return to Metron and every 5 minutes while it is open; pull down to read them now.
   The start screen says when they were read.
-- With usage access, time on screen is no longer counted several times.
+- With usage access, time on screen is no longer counted several times; the old, wrong times are dropped.
 - An app's details say whether it is running right now or until when it ran, and whether you have restricted its
   background use. A service that has ended is no longer listed as a finding.
 - The button in an app's details opens its battery settings, not the app info, and says what you can change there.
 - Apps show their own icon; the parts of the system have symbols.
 - Going back slides the screen away instead of shrinking it.
+- Apps and their details name the largest cause, such as mobile radio or graphics.
 
 ## 0.1.1 - 2026-12-22
 

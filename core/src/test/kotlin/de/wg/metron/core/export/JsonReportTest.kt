@@ -25,7 +25,7 @@ class JsonReportTest {
     private val zone = ZoneId.of("Europe/Berlin")
     private val appKeys = setOf("key", "packages", "sharePercent", "powerMah", "onScreenMs", "backgroundMs",
         "foregroundServiceMs", "cpuMs", "partialWakelockMs", "longestWakelockMs", "wakeupAlarms", "jobCount", "gpsMs",
-        "wifiScansBackground", "mobileBytes", "wifiBytes", "mobileBackgroundBytes")
+        "wifiScansBackground", "mobileBytes", "wifiBytes", "mobileBackgroundBytes", "components")
 
     @Test
     fun deepReportReadsBack() {

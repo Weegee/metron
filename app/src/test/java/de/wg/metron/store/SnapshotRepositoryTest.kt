@@ -14,6 +14,8 @@ import de.wg.metron.data.DumpsysRunner
 import de.wg.metron.data.UidTraffic
 import java.io.File
 import kotlinx.coroutines.test.runTest
+import de.wg.metron.core.analysis.PowerSource
+import de.wg.metron.ui.SnapshotMapping
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -29,6 +31,9 @@ class SnapshotRepositoryTest {
     private val lastCheckin = File(context.cacheDir, "last-checkin-test.txt").also { it.delete() }
     private val libRePods = File("../core/src/test/resources/checkin/librepods.txt").readText()
     private var now = 1_766_400_000_000L
+    /** An Android without battery-only values: the charge comes from the checkin. */
+    private var usageDump: DumpResult =
+        DumpResult.Success("Estimated power use (mAh):\n  Capacity: 4000", DeepSource.ADB_GRANT, 100)
 
     private val basic = AccessState(false, false, false, false, false, false, false)
     private val usage = AccessState(true, false, false, false, false, false, false)
@@ -48,6 +53,7 @@ class SnapshotRepositoryTest {
             readTraffic = { _, _ -> listOf(UidTraffic(10123, 5_000, 7_000, 4_000, 1_000), UidTraffic(1000, 10, 20, 0, 0)) },
             dumpsys = object : DumpsysRunner {
                 override suspend fun batterystatsCheckin() = dump
+                override suspend fun batterystatsUsage() = usageDump
             },
             packagesForUid = { if (it == 10123) listOf("org.example.player") else emptyList() },
             lastCheckinFile = lastCheckin,
@@ -108,5 +114,31 @@ class SnapshotRepositoryTest {
         now += 2 * 60 * 1000
         assertTrue(r.takeSnapshot() is SnapshotOutcome.Saved)
         assertEquals(2, db.snapshots().count())
+    }
+
+    @Test
+    fun theBatteryOnlyChargeIsStored() = runTest {
+        val checkin = File("../core/src/test/resources/checkin/usage-window.txt").readText()
+        usageDump = DumpResult.Success(File("../core/src/test/resources/usage/window.txt").readText(), DeepSource.ADB_GRANT, 100)
+        val outcome = repo(deep, DumpResult.Success(checkin, DeepSource.ADB_GRANT, 900)).takeSnapshot() as SnapshotOutcome.Saved
+        val dao = db.snapshots()
+        assertEquals("USAGE", dao.latest()!!.powerSource)
+        assertEquals(200.0, dao.latest()!!.usageDrainMah!!, 0.0)
+        val sync = dao.uidTotals(outcome.snapshotId).single { it.uid == 10100 }
+        assertEquals(80.0, sync.powerMah, 0.001)
+        assertEquals("mobile_radio=70.0\ncpu=10.0", sync.components)
+        val read = SnapshotMapping.toData(dao.latest()!!, dao.uidTotals(outcome.snapshotId), emptyList(), dao.systemTotals(outcome.snapshotId))
+        assertEquals(PowerSource.USAGE, read.device!!.powerSource)
+        assertEquals(70.0, read.device!!.appsMah.getValue("mobile_radio"), 0.001)
+        assertEquals(mapOf("mobile_radio" to 70.0, "cpu" to 10.0), read.uids.single { it.uid == 10100 }.components)
+    }
+
+    @Test
+    fun aFailedUsageCommandCountsAsAFailedDump() = runTest {
+        usageDump = DumpResult.Failure(DumpFailure.TIMEOUT, "test")
+        val outcome = repo(deep).takeSnapshot() as SnapshotOutcome.Saved
+        assertEquals("TIMEOUT", outcome.checkinFailure)
+        assertTrue(db.snapshots().uidTotals(outcome.snapshotId).isEmpty())
+        assertNull(db.snapshots().latest()!!.powerSource)
     }
 }

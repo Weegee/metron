@@ -20,6 +20,8 @@ enum class DumpFailure { NO_ACCESS, REFUSED, SERVICE_ERROR, TIMEOUT, TOO_LARGE, 
 
 interface DumpsysRunner {
     suspend fun batterystatsCheckin(): DumpResult
+    /** `dumpsys batterystats --usage`: the charge per component, split by power state. */
+    suspend fun batterystatsUsage(): DumpResult
 }
 
 /** Output of a command run in Metron's own process. */
@@ -81,8 +83,8 @@ object SystemProcessStarter : ProcessStarter {
 }
 
 /**
- * Gets `dumpsys batterystats --checkin`: first with the adb grant in Metron's own process, then through Shizuku.
- * Only this fixed command is ever run.
+ * Gets `dumpsys batterystats --checkin` and `--usage`: first with the adb grant in Metron's own process, then
+ * through Shizuku. Only these two fixed commands are ever run.
  */
 class DefaultDumpsysRunner(
     @Suppress("unused") private val context: Context,
@@ -92,18 +94,22 @@ class DefaultDumpsysRunner(
     private val clock: () -> Long = System::currentTimeMillis,
 ) : DumpsysRunner {
 
-    override suspend fun batterystatsCheckin(): DumpResult = withContext(Dispatchers.IO) {
+    override suspend fun batterystatsCheckin(): DumpResult = dump(CommandId.BATTERYSTATS_CHECKIN, ARGV)
+
+    override suspend fun batterystatsUsage(): DumpResult = dump(CommandId.BATTERYSTATS_USAGE, USAGE_ARGV)
+
+    private suspend fun dump(command: CommandId, argv: List<String>): DumpResult = withContext(Dispatchers.IO) {
         val state = access.current()
         when {
-            state.dumpGranted && state.batteryStatsGranted && state.crossUserGranted -> viaAdbGrant()
-            state.shizukuRunning && state.shizukuPermitted -> viaShizuku()
+            state.dumpGranted && state.batteryStatsGranted && state.crossUserGranted -> viaAdbGrant(argv)
+            state.shizukuRunning && state.shizukuPermitted -> viaShizuku(command)
             else -> DumpResult.Failure(DumpFailure.NO_ACCESS, "no adb grant and no Shizuku")
         }
     }
 
-    private fun viaAdbGrant(): DumpResult {
+    private fun viaAdbGrant(argv: List<String>): DumpResult {
         val start = clock()
-        return when (val out = starter.run(ARGV, TIMEOUT_MS, CheckinParser.MAX_TOTAL_CHARS)) {
+        return when (val out = starter.run(argv, TIMEOUT_MS, CheckinParser.MAX_TOTAL_CHARS)) {
             is ProcessOutput.Completed -> judge(out.text, DeepSource.ADB_GRANT, clock() - start)
             ProcessOutput.TimedOut -> DumpResult.Failure(DumpFailure.TIMEOUT, "no answer within ${TIMEOUT_MS / 1000} s")
             ProcessOutput.TooLarge -> DumpResult.Failure(DumpFailure.TOO_LARGE, "more than ${CheckinParser.MAX_TOTAL_CHARS} characters")
@@ -111,9 +117,9 @@ class DefaultDumpsysRunner(
         }
     }
 
-    private suspend fun viaShizuku(): DumpResult {
+    private suspend fun viaShizuku(command: CommandId): DumpResult {
         val start = clock()
-        return when (val result = shizuku.run(CommandId.BATTERYSTATS_CHECKIN, TIMEOUT_MS)) {
+        return when (val result = shizuku.run(command, TIMEOUT_MS)) {
             is ShizukuBridge.RunResult.Success -> judge(result.output, DeepSource.SHIZUKU, clock() - start)
             is ShizukuBridge.RunResult.Error -> DumpResult.Failure(
                 when (result.reason) {
@@ -137,6 +143,7 @@ class DefaultDumpsysRunner(
 
     companion object {
         val ARGV = listOf("/system/bin/dumpsys", "batterystats", "--checkin")
+        val USAGE_ARGV = listOf("/system/bin/dumpsys", "batterystats", "--usage")
         const val TIMEOUT_MS = 20_000L
     }
 }

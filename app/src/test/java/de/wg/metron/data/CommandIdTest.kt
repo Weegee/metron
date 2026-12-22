@@ -8,9 +8,13 @@ import org.junit.Test
 
 class CommandIdTest {
     @Test
-    fun onlyTheCheckinCommandIsAllowed() {
-        assertEquals(listOf(listOf("dumpsys", "batterystats", "--checkin")), CommandId.entries.map { it.argv })
+    fun onlyTheTwoBatteryCommandsAreAllowed() {
+        assertEquals(
+            listOf(listOf("dumpsys", "batterystats", "--checkin"), listOf("dumpsys", "batterystats", "--usage")),
+            CommandId.entries.map { it.argv },
+        )
         assertEquals(CommandId.BATTERYSTATS_CHECKIN, CommandId.fromOrdinal(0))
+        assertEquals(CommandId.BATTERYSTATS_USAGE, CommandId.fromOrdinal(1))
     }
 
     @Test

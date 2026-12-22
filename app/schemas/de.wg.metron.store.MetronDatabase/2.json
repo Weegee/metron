@@ -1,0 +1,470 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 2,
+    "identityHash": "7a89ec997db8baaa4376f42c9e8e7803",
+    "entities": [
+      {
+        "tableName": "snapshot",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `timeMs` INTEGER NOT NULL, `levelPercent` INTEGER NOT NULL, `chargeCounterUah` INTEGER, `currentAverageUa` INTEGER, `temperatureDeciC` INTEGER, `voltageMv` INTEGER, `plugged` INTEGER NOT NULL, `screenOn` INTEGER NOT NULL, `cycleCount` INTEGER, `accessLevel` TEXT NOT NULL, `deepSource` TEXT, `windowStartClockMs` INTEGER, `unpluggedMs` INTEGER, `screenOffMs` INTEGER, `screenOnMs` INTEGER, `mobileRadioActiveMs` INTEGER, `dischargeMah` INTEGER, `checkinFailure` TEXT, `powerSource` TEXT, `usageDrainMah` REAL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "timeMs",
+            "columnName": "timeMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "levelPercent",
+            "columnName": "levelPercent",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "chargeCounterUah",
+            "columnName": "chargeCounterUah",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "currentAverageUa",
+            "columnName": "currentAverageUa",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "temperatureDeciC",
+            "columnName": "temperatureDeciC",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "voltageMv",
+            "columnName": "voltageMv",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "plugged",
+            "columnName": "plugged",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "screenOn",
+            "columnName": "screenOn",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cycleCount",
+            "columnName": "cycleCount",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "accessLevel",
+            "columnName": "accessLevel",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deepSource",
+            "columnName": "deepSource",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "windowStartClockMs",
+            "columnName": "windowStartClockMs",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "unpluggedMs",
+            "columnName": "unpluggedMs",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "screenOffMs",
+            "columnName": "screenOffMs",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "screenOnMs",
+            "columnName": "screenOnMs",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "mobileRadioActiveMs",
+            "columnName": "mobileRadioActiveMs",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "dischargeMah",
+            "columnName": "dischargeMah",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "checkinFailure",
+            "columnName": "checkinFailure",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "powerSource",
+            "columnName": "powerSource",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "usageDrainMah",
+            "columnName": "usageDrainMah",
+            "affinity": "REAL"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_snapshot_timeMs",
+            "unique": false,
+            "columnNames": [
+              "timeMs"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_snapshot_timeMs` ON `${TABLE_NAME}` (`timeMs`)"
+          }
+        ]
+      },
+      {
+        "tableName": "uid_total",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`snapshotId` INTEGER NOT NULL, `uid` INTEGER NOT NULL, `packages` TEXT NOT NULL, `powerMah` REAL NOT NULL, `screenMah` REAL NOT NULL, `cpuMs` INTEGER NOT NULL, `topMs` INTEGER NOT NULL, `backgroundMs` INTEGER NOT NULL, `foregroundServiceMs` INTEGER NOT NULL, `partialWakelockMs` INTEGER NOT NULL, `longestWakelockMs` INTEGER NOT NULL, `wakelockCount` INTEGER NOT NULL, `wakeupAlarms` INTEGER NOT NULL, `jobCount` INTEGER NOT NULL, `jobMs` INTEGER NOT NULL, `syncCount` INTEGER NOT NULL, `gpsMs` INTEGER NOT NULL, `wifiScanCountBackground` INTEGER NOT NULL, `mobileBytes` INTEGER NOT NULL, `wifiBytes` INTEGER NOT NULL, `mobileBackgroundBytes` INTEGER NOT NULL, `wifiBackgroundBytes` INTEGER NOT NULL, `components` TEXT NOT NULL DEFAULT '', PRIMARY KEY(`snapshotId`, `uid`), FOREIGN KEY(`snapshotId`) REFERENCES `snapshot`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "snapshotId",
+            "columnName": "snapshotId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "uid",
+            "columnName": "uid",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "packages",
+            "columnName": "packages",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "powerMah",
+            "columnName": "powerMah",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "screenMah",
+            "columnName": "screenMah",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cpuMs",
+            "columnName": "cpuMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "topMs",
+            "columnName": "topMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "backgroundMs",
+            "columnName": "backgroundMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "foregroundServiceMs",
+            "columnName": "foregroundServiceMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "partialWakelockMs",
+            "columnName": "partialWakelockMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "longestWakelockMs",
+            "columnName": "longestWakelockMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "wakelockCount",
+            "columnName": "wakelockCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "wakeupAlarms",
+            "columnName": "wakeupAlarms",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "jobCount",
+            "columnName": "jobCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "jobMs",
+            "columnName": "jobMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "syncCount",
+            "columnName": "syncCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "gpsMs",
+            "columnName": "gpsMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "wifiScanCountBackground",
+            "columnName": "wifiScanCountBackground",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mobileBytes",
+            "columnName": "mobileBytes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "wifiBytes",
+            "columnName": "wifiBytes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mobileBackgroundBytes",
+            "columnName": "mobileBackgroundBytes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "wifiBackgroundBytes",
+            "columnName": "wifiBackgroundBytes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "components",
+            "columnName": "components",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "snapshotId",
+            "uid"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_uid_total_snapshotId",
+            "unique": false,
+            "columnNames": [
+              "snapshotId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_uid_total_snapshotId` ON `${TABLE_NAME}` (`snapshotId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "snapshot",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "snapshotId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "app_usage",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`snapshotId` INTEGER NOT NULL, `packageName` TEXT NOT NULL, `foregroundMs` INTEGER NOT NULL, `foregroundServiceMs` INTEGER NOT NULL, `mobileBytes` INTEGER NOT NULL, `wifiBytes` INTEGER NOT NULL, `mobileBackgroundBytes` INTEGER NOT NULL, `wifiBackgroundBytes` INTEGER NOT NULL, PRIMARY KEY(`snapshotId`, `packageName`), FOREIGN KEY(`snapshotId`) REFERENCES `snapshot`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "snapshotId",
+            "columnName": "snapshotId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "packageName",
+            "columnName": "packageName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "foregroundMs",
+            "columnName": "foregroundMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "foregroundServiceMs",
+            "columnName": "foregroundServiceMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mobileBytes",
+            "columnName": "mobileBytes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "wifiBytes",
+            "columnName": "wifiBytes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mobileBackgroundBytes",
+            "columnName": "mobileBackgroundBytes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "wifiBackgroundBytes",
+            "columnName": "wifiBackgroundBytes",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "snapshotId",
+            "packageName"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_app_usage_snapshotId",
+            "unique": false,
+            "columnNames": [
+              "snapshotId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_app_usage_snapshotId` ON `${TABLE_NAME}` (`snapshotId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "snapshot",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "snapshotId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "system_total",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`snapshotId` INTEGER NOT NULL, `kind` TEXT NOT NULL, `name` TEXT NOT NULL, `value` REAL NOT NULL, PRIMARY KEY(`snapshotId`, `kind`, `name`), FOREIGN KEY(`snapshotId`) REFERENCES `snapshot`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "snapshotId",
+            "columnName": "snapshotId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "kind",
+            "columnName": "kind",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "value",
+            "columnName": "value",
+            "affinity": "REAL",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "snapshotId",
+            "kind",
+            "name"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_system_total_snapshotId",
+            "unique": false,
+            "columnNames": [
+              "snapshotId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_system_total_snapshotId` ON `${TABLE_NAME}` (`snapshotId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "snapshot",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "snapshotId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '7a89ec997db8baaa4376f42c9e8e7803')"
+    ]
+  }
+}

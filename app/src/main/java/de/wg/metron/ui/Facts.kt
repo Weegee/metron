@@ -4,9 +4,11 @@ package de.wg.metron.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -18,20 +20,28 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
-/** Label on the left, value on the right, a thin line between rows; long values wrap under large fonts. */
+/** One line of a [Facts] table. */
+data class Fact(val label: String, val value: String, val info: Explanation? = null)
+
+/**
+ * Label on the left, value on the right, a thin line between rows; long values wrap under large fonts. A row with
+ * an explanation ends in an (i); the values of the other rows keep the same right edge.
+ */
 @Composable
-fun Facts(rows: List<Pair<String, String>>, modifier: Modifier = Modifier) {
+fun Facts(rows: List<Fact>, modifier: Modifier = Modifier) {
+    val explained = rows.any { it.info != null }
     Column(modifier.fillMaxWidth()) {
-        rows.forEachIndexed { i, (label, value) ->
+        rows.forEachIndexed { i, fact ->
             if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f, fill = false).padding(end = 16.dp))
-                Text(value, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.End, modifier = Modifier.weight(1f, fill = false))
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(fact.label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f).padding(end = 16.dp, top = 10.dp, bottom = 10.dp))
+                Text(fact.value, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.End,
+                    modifier = Modifier.weight(1f, fill = false).padding(vertical = 10.dp))
+                when {
+                    fact.info != null -> InfoButton(fact.info)
+                    explained -> Spacer(Modifier.width(48.dp))
+                }
             }
         }
     }

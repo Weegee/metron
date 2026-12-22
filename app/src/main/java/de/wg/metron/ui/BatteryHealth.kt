@@ -13,9 +13,9 @@ import de.wg.metron.R
 @Composable
 fun BatteryHealth(health: HealthUi, format: Format, modifier: Modifier = Modifier) {
     val rows = buildList {
-        health.cycleCount?.let { add(stringResource(R.string.health_cycles) to format.number(it.toDouble(), 0)) }
-        health.temperatureDeciC?.let { add(stringResource(R.string.health_temperature) to stringResource(R.string.format_celsius, format.number(it / 10.0, 1))) }
-        health.capacityMah?.let { add(stringResource(R.string.health_capacity) to stringResource(R.string.health_capacity_value, format.number(it.toDouble(), 0))) }
+        health.cycleCount?.let { add(Fact(stringResource(R.string.health_cycles), format.number(it.toDouble(), 0))) }
+        health.temperatureDeciC?.let { add(Fact(stringResource(R.string.health_temperature), stringResource(R.string.format_celsius, format.number(it / 10.0, 1)))) }
+        health.capacityMah?.let { add(Fact(stringResource(R.string.health_capacity), stringResource(R.string.health_capacity_value, format.number(it.toDouble(), 0)))) }
     }
     if (rows.isEmpty()) return
     Column(modifier) {

@@ -4,6 +4,7 @@ package de.wg.metron.ui
 import de.wg.metron.core.analysis.AppSlice
 import de.wg.metron.core.analysis.DeviceTotals
 import de.wg.metron.core.analysis.Level
+import de.wg.metron.core.analysis.PowerSource
 import de.wg.metron.core.analysis.SnapshotData
 import de.wg.metron.core.analysis.UidTotals
 import de.wg.metron.store.AppUsageEntity
@@ -31,6 +32,9 @@ object SnapshotMapping {
                 kernelWakelockMs = system.filter { it.kind == SystemTotalEntity.KERNEL_WAKELOCK }.associate { it.name to it.value.toLong() },
                 wakeupReasonCounts = system.filter { it.kind == SystemTotalEntity.WAKEUP_REASON }.associate { it.name to it.value.toLong() },
                 dischargeMah = s.dischargeMah,
+                powerSource = PowerSource.entries.firstOrNull { it.name == s.powerSource },
+                appsMah = system.filter { it.kind == SystemTotalEntity.COMPONENT_APPS }.associate { it.name to it.value },
+                drainMah = s.usageDrainMah,
             )
         } else {
             null
@@ -54,5 +58,8 @@ object SnapshotMapping {
         wakeupAlarms = wakeupAlarms, jobCount = jobCount, jobMs = jobMs, syncCount = syncCount, gpsMs = gpsMs,
         wifiScanCountBackground = wifiScanCountBackground, mobileBytes = mobileBytes, wifiBytes = wifiBytes,
         mobileBackgroundBytes = mobileBackgroundBytes, wifiBackgroundBytes = wifiBackgroundBytes,
+        components = components.lineSequence().mapNotNull { line ->
+            line.substringAfter('=', "").toDoubleOrNull()?.let { line.substringBefore('=') to it }
+        }.toMap(),
     )
 }

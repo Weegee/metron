@@ -61,6 +61,7 @@ class DetailNavigationTest {
         readTraffic = { _, _ -> null },
         dumpsys = object : DumpsysRunner {
             override suspend fun batterystatsCheckin() = DumpResult.Failure(DumpFailure.NO_ACCESS, "test")
+            override suspend fun batterystatsUsage() = batterystatsCheckin()
         },
         packagesForUid = { emptyList() },
         lastCheckinFile = File(context.cacheDir, "last-checkin-detail.txt"),

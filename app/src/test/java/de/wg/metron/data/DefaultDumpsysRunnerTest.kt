@@ -38,6 +38,13 @@ class DefaultDumpsysRunnerTest {
     }
 
     @Test
+    fun theUsageCommandIsTheOtherFixedOne() = runTest {
+        var argv: List<String>? = null
+        runner(adb) { a, _, _ -> argv = a; ProcessOutput.Completed(sample) }.batterystatsUsage()
+        assertEquals(listOf("/system/bin/dumpsys", "batterystats", "--usage"), argv)
+    }
+
+    @Test
     fun timeoutIsReported() = runTest {
         val result = runner(adb) { _, _, _ -> ProcessOutput.TimedOut }.batterystatsCheckin()
         assertEquals(DumpFailure.TIMEOUT, (result as DumpResult.Failure).reason)

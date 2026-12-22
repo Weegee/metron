@@ -5,6 +5,7 @@ import de.wg.metron.core.analysis.AppReport
 import de.wg.metron.core.analysis.FindingKind
 import de.wg.metron.core.analysis.Level
 import de.wg.metron.core.analysis.LevelPoint
+import de.wg.metron.core.analysis.PowerSource
 import de.wg.metron.core.analysis.Range
 import de.wg.metron.core.analysis.Report
 import de.wg.metron.core.analysis.SystemPart
@@ -73,8 +74,9 @@ object UiFixtures {
     )
 
     private val deepApps = listOf(
-        app("org.example.pods", 24.0, 0, 1110 * MIN),
-        app("org.example.music", 11.0, 12 * MIN, 100 * MIN, fgs = 100 * MIN, mobileBg = 283_000_000),
+        app("org.example.pods", 24.0, 0, 1110 * MIN).copy(components = mapOf("cpu" to 410.0, "bluetooth" to 220.0, "wakelock" to 90.0)),
+        app("org.example.music", 11.0, 12 * MIN, 100 * MIN, fgs = 100 * MIN, mobileBg = 283_000_000)
+            .copy(components = mapOf("mobile_radio" to 210.0, "audio" to 80.0, "cpu" to 40.0)),
         app("org.example.browser", 8.0, 48 * MIN, 5 * MIN),
         app("org.example.chat", 4.0, 9 * MIN, 20 * MIN),
         app("org.example.push", 3.0, 0, 40 * MIN),
@@ -91,14 +93,15 @@ object UiFixtures {
     private val system = listOf(
         SystemReport(SystemPart.SCREEN, 21.0, 630.0, 125 * MIN),
         SystemReport(SystemPart.CELL, 9.0, 270.0, 610 * MIN),
-        SystemReport(SystemPart.ANDROID_SYSTEM, 7.0, 210.0, null),
+        SystemReport(SystemPart.ANDROID_SYSTEM, 7.0, 210.0, null, mapOf("cpu" to 120.0, "wakelock" to 60.0, "wifi" to 30.0)),
+        SystemReport(SystemPart.UNATTRIBUTED, 6.0, 180.0, null),
         SystemReport(SystemPart.IDLE, 5.0, 150.0, 985 * MIN),
         SystemReport(SystemPart.WIFI, 2.0, 60.0, 120 * MIN),
     )
 
     private fun report(level: Level, apps: List<AppReport>, sys: List<SystemReport>) = Report(
         Range.SINCE_CHARGE, since, now, level, emptyList(), 3.8, 2.9, 1110 * MIN, 125 * MIN, 985 * MIN,
-        apps, sys, emptyList(), emptySet(),
+        apps, sys, emptyList(), emptySet(), PowerSource.USAGE.takeIf { level == Level.DEEP },
     )
 
     private fun rows(apps: List<AppReport>) = apps.map { AppRow(it, names[it.key] ?: it.key) }
@@ -126,6 +129,7 @@ object UiFixtures {
 
     val appDeep = AppDetailUi(
         key = "org.example.pods", name = "LibrePods", nowMs = now, level = Level.DEEP,
+        powerSource = PowerSource.USAGE,
         app = deepApps.first().copy(cpuMs = 142 * MIN, partialWakelockMs = 190 * MIN, longestWakelockMs = 100 * MIN, wakeupAlarms = 5, jobCount = 2, gpsMs = 0),
         findings = listOf(FindingUi(FindingKind.BACKGROUND_CPU, "org.example.pods", "LibrePods", 142.0 * MIN, since + 477 * MIN)),
         timeline = appTimeline(), wakelockCount = 2,
@@ -138,6 +142,7 @@ object UiFixtures {
     )
 
     val systemDeep = SystemDetailUi(
+        powerSource = PowerSource.USAGE,
         part = SystemPart.CELL, level = Level.DEEP, parts = system, radioActiveMs = 610 * MIN, unpluggedMs = 1110 * MIN,
         kernelWakelocks = listOf("PowerManagerService.Display" to 125 * MIN, "NETLINK" to 41 * MIN, "qcom_rx_wakelock" to 17 * MIN),
         wakeupReasons = listOf("Abort:Pending Wakeup Sources" to 212L, "unknown" to 88L, "rtc0" to 40L),

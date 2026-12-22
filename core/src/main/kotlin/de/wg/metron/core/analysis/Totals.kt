@@ -3,6 +3,7 @@ package de.wg.metron.core.analysis
 
 import de.wg.metron.core.checkin.CheckinBlock
 import de.wg.metron.core.checkin.UidStats
+import de.wg.metron.core.usage.UsageDump
 
 /** Cumulative values of one UID since the last batterystats reset, as one checkin reports them. */
 data class UidTotals(
@@ -27,7 +28,18 @@ data class UidTotals(
     val wifiBytes: Long,
     val mobileBackgroundBytes: Long,
     val wifiBackgroundBytes: Long,
+    /** Charge per component on battery, without the screen; empty unless the values come from `--usage`. */
+    val components: Map<String, Double> = emptyMap(),
 )
+
+/** Where the charge values of a snapshot come from. */
+enum class PowerSource {
+    /** `dumpsys batterystats --usage`: time on battery only. */
+    USAGE,
+
+    /** The checkin itself, on Android versions whose `--usage` has no battery-only values: charging time counts. */
+    CHECKIN,
+}
 
 /** Cumulative device values of one checkin. */
 data class DeviceTotals(
@@ -40,6 +52,12 @@ data class DeviceTotals(
     val kernelWakelockMs: Map<String, Long>,
     val wakeupReasonCounts: Map<String, Long>,
     val dischargeMah: Long?,
+    /** null for snapshots of Metron 0.1.1, whose charge values counted parts twice: they are not used. */
+    val powerSource: PowerSource? = null,
+    /** With USAGE, the part of [componentMah] that is billed to UIDs. */
+    val appsMah: Map<String, Double> = emptyMap(),
+    /** With USAGE, what the battery really gave out. */
+    val drainMah: Double? = null,
 )
 
 /** Package name used for every UID below 10000: those belong to the system, never to one app (BatStats issue #36). */
@@ -97,3 +115,35 @@ fun CheckinBlock.deviceTotals(): DeviceTotals? {
         dischargeMah = discharge?.dischargeMah,
     )
 }
+
+/** Components of `--usage` that hold the screen, and the one that only moves charge between consumers. */
+const val COMPONENT_SCREEN = "screen"
+private const val COMPONENT_REATTRIBUTED = "reattributed"
+
+/**
+ * The counters of a checkin together with their charge: the battery-only values of [usage], or without them the
+ * checkin's own. Either way a UID's charge is what it used itself, the screen is not part of it.
+ * null when the block has no `bt` line.
+ */
+fun CheckinBlock.powerTotals(usage: UsageDump): Pair<DeviceTotals, List<UidTotals>>? {
+    val device = deviceTotals() ?: return null
+    val counted = uidTotals()
+    if (!usage.hasPowerStates) {
+        val uids = counted.map { it.copy(powerMah = (it.powerMah - it.screenMah).coerceAtLeast(0.0)) }
+        return device.copy(powerSource = PowerSource.CHECKIN) to uids
+    }
+    val known = counted.associateBy { it.uid }
+    val uids = (known.keys + usage.uidMah.keys).sorted().map { uid ->
+        val totals = known[uid] ?: uncounted(uid)
+        val own = usage.uidMah[uid].orEmpty()
+        val parts = own.filterKeys { it != COMPONENT_SCREEN && it != COMPONENT_REATTRIBUTED }
+        totals.copy(powerMah = parts.values.sum(), screenMah = own[COMPONENT_SCREEN] ?: 0.0, components = parts)
+    }
+    return device.copy(
+        powerSource = PowerSource.USAGE, componentMah = usage.deviceMah - COMPONENT_REATTRIBUTED,
+        appsMah = usage.appsMah - COMPONENT_REATTRIBUTED, drainMah = usage.actualDrainMah,
+    ) to uids
+}
+
+/** A UID that has charge but no line in the checkin. */
+private fun CheckinBlock.uncounted(uid: Int): UidTotals = UidStats(uid).totals(this)

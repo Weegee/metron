@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.wg.metron.R
+import de.wg.metron.core.analysis.AppReport
 import de.wg.metron.core.analysis.Level
 import de.wg.metron.data.ServiceState
 
@@ -86,28 +87,30 @@ fun AppDetailScreen(
                 if (app == null) {
                     Text(stringResource(R.string.detail_no_values), style = MaterialTheme.typography.bodyLarge)
                 } else {
+                    ComponentsSection(app, format)
+                    val share = Explanations.share(detail.powerSource)
                     Facts(buildList {
-                        app.sharePercent?.let { add(stringResource(R.string.fact_share) to format.percent(it)) }
+                        app.sharePercent?.let { add(Fact(stringResource(R.string.fact_share), format.percent(it), share)) }
                         // Rows that would only say "0 min" are left out; the share and the data always stay.
-                        fun time(label: String, ms: Long?) { if (ms != null && ms >= 60_000) add(label to format.duration(ms)) }
+                        fun time(label: String, ms: Long?) { if (ms != null && ms >= 60_000) add(Fact(label, format.duration(ms))) }
                         time(stringResource(R.string.fact_on_screen), app.onScreenMs)
                         time(stringResource(R.string.fact_background), app.backgroundMs)
                         serviceValue(detail.service, app.foregroundServiceMs, detail.nowMs, format)?.let {
-                            add(stringResource(R.string.fact_foreground_service) to it)
+                            add(Fact(stringResource(R.string.fact_foreground_service), it))
                         }
                         time(stringResource(R.string.fact_cpu), app.cpuMs)
                         app.partialWakelockMs?.takeIf { it >= 60_000 }?.let { total ->
                             val count = detail.wakelockCount
-                            add(stringResource(R.string.fact_wakelocks) to
-                                if (count != null) stringResource(R.string.fact_wakelocks_value, count, format.duration(total)) else format.duration(total))
+                            add(Fact(stringResource(R.string.fact_wakelocks),
+                                if (count != null) stringResource(R.string.fact_wakelocks_value, count, format.duration(total)) else format.duration(total)))
                         }
                         time(stringResource(R.string.fact_longest_wakelock), app.longestWakelockMs)
-                        app.wakeupAlarms?.takeIf { it > 0 }?.let { add(stringResource(R.string.fact_alarms) to format.number(it.toDouble(), 0)) }
-                        app.jobCount?.takeIf { it > 0 }?.let { add(stringResource(R.string.fact_jobs) to format.number(it.toDouble(), 0)) }
+                        app.wakeupAlarms?.takeIf { it > 0 }?.let { add(Fact(stringResource(R.string.fact_alarms), format.number(it.toDouble(), 0))) }
+                        app.jobCount?.takeIf { it > 0 }?.let { add(Fact(stringResource(R.string.fact_jobs), format.number(it.toDouble(), 0))) }
                         time(stringResource(R.string.fact_gps), app.gpsMs)
-                        add(stringResource(R.string.fact_mobile_data) to format.megabytes(app.mobileBytes))
-                        add(stringResource(R.string.fact_wifi_data) to format.megabytes(app.wifiBytes))
-                        if (app.packages.size > 1) add(stringResource(R.string.fact_packages) to app.packages.joinToString("\n"))
+                        add(Fact(stringResource(R.string.fact_mobile_data), format.megabytes(app.mobileBytes)))
+                        add(Fact(stringResource(R.string.fact_wifi_data), format.megabytes(app.wifiBytes)))
+                        if (app.packages.size > 1) add(Fact(stringResource(R.string.fact_packages), app.packages.joinToString("\n")))
                     })
                 }
                 if (detail.level != Level.DEEP) LockedRow(stringResource(R.string.locked_app_values), onOpenAccess)
@@ -145,5 +148,19 @@ private fun SettingsButton(detail: AppDetailUi, target: SettingsTarget, onClick:
         hints.forEach {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+    }
+}
+
+/** What the app's own use was made of: the answer to "why does it use so much when I hardly used it". */
+@Composable
+private fun ComponentsSection(app: AppReport, format: Format) {
+    val rows = format.components(app.components)
+    if (rows.isEmpty() || (app.sharePercent ?: 0.0) < LISTED_SHARE) return
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        SectionTitle(stringResource(R.string.detail_components))
+        Facts(rows)
+        val screen = if (app.onScreenMs >= 60_000) stringResource(R.string.detail_components_screen, format.duration(app.onScreenMs)) else null
+        Text(listOfNotNull(stringResource(R.string.detail_components_note), screen).joinToString(" "),
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

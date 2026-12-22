@@ -1,0 +1,103 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package de.wg.metron.core.analysis
+
+import de.wg.metron.core.checkin.CheckinParser
+import de.wg.metron.core.usage.UsageDump
+import de.wg.metron.core.usage.UsageDumpParser
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Shares of what the battery gave out, from an invented checkin and its invented `--usage` output. */
+class PowerTest {
+    private val block = javaClass.getResource("/checkin/usage-window.txt")!!.readText().let { CheckinParser.parse(it).current!! }
+    private val usage = UsageDumpParser.parse(javaClass.getResource("/usage/window.txt")!!.readText())!!
+
+    private fun snapshot(of: UsageDump, timeMs: Long = 1_766_340_000_000): SnapshotData {
+        val (device, uids) = block.powerTotals(of)!!
+        return SnapshotData(timeMs, 60, false, false, Level.DEEP, device, uids, emptyList())
+    }
+
+    private fun report(vararg snapshots: SnapshotData, range: Range = Range.SINCE_CHARGE) =
+        Analysis.report(snapshots.toList(), range, snapshots.maxOf { it.timeMs })
+
+    private fun shares(r: Report) = r.apps.associate { it.key to it.sharePercent!! } +
+        r.system.associate { it.part.name to it.sharePercent!! }
+
+    @Test
+    fun everythingAddsUpToOneHundredPercent() {
+        val r = report(snapshot(usage))
+        // 200 mAh left the battery: 100 billed to UIDs, 70 parts of the system, 30 nobody was billed for.
+        val expected = mapOf(
+            "org.example.sync" to 40.0, "org.example.reader" to 7.5, "ANDROID_SYSTEM" to 2.5,
+            "SCREEN" to 25.0, "CELL" to 5.0, "IDLE" to 5.0, "UNATTRIBUTED" to 15.0,
+        )
+        val got = shares(r).filterValues { it > 0 }
+        assertEquals(expected.keys, got.keys)
+        for ((key, share) in expected) assertEquals(key, share, got.getValue(key), 0.001)
+        assertEquals(100.0, shares(r).values.sum(), 0.001)
+        assertEquals(PowerSource.USAGE, r.powerSource)
+    }
+
+    @Test
+    fun anAppUsedOnTheChargerOnlyIsNotInTheList() {
+        assertTrue(report(snapshot(usage)).apps.none { it.key == "org.example.charger" })
+    }
+
+    @Test
+    fun theScreenIsNotCountedInTheApp() {
+        val reader = report(snapshot(usage)).apps.single { it.key == "org.example.reader" }
+        assertEquals(15.0, reader.powerMah!!, 0.001)
+        assertEquals(mapOf("cpu" to 15.0), reader.components)
+    }
+
+    @Test
+    fun estimatesAboveTheDrainAreTheWholeAndNothingIsScaledUp() {
+        val r = report(snapshot(usage.copy(actualDrainMah = 100.0)))
+        assertTrue(r.system.none { it.part == SystemPart.UNATTRIBUTED })
+        assertEquals(100.0, shares(r).values.sum(), 0.001)
+        assertEquals(50.0 * 100 / 170, r.system.single { it.part == SystemPart.SCREEN }.sharePercent!!, 0.001)
+        assertEquals(80.0 * 100 / 170, r.apps.first().sharePercent!!, 0.001)
+    }
+
+    @Test
+    fun withoutPowerStatesTheCheckinIsUsedWithoutTheDoubleCount() {
+        val old = usage.copy(hasPowerStates = false, deviceMah = emptyMap(), appsMah = emptyMap(), uidMah = emptyMap())
+        val r = report(snapshot(old))
+        assertEquals(PowerSource.CHECKIN, r.powerSource)
+        // The screen part of the reader is in the screen row, and the radio in the apps: 480 + 15 + 300.
+        assertEquals(15.0, r.apps.single { it.key == "org.example.reader" }.powerMah!!, 0.001)
+        assertEquals(listOf(SystemPart.SCREEN), r.system.map { it.part })
+        assertEquals(300.0 * 100 / 795, r.system.single().sharePercent!!, 0.001)
+        assertEquals(100.0, shares(r).values.sum(), 0.001)
+    }
+
+    @Test
+    fun valuesWithoutASourceGiveNoShares() {
+        val latest = snapshot(usage)
+        val old = latest.copy(device = latest.device!!.copy(powerSource = null))
+        val r = report(old)
+        assertTrue(r.apps.isNotEmpty())
+        assertTrue(r.apps.all { it.sharePercent == null && it.powerMah == null })
+        assertTrue(r.system.isEmpty())
+        assertNull(r.powerSource)
+    }
+
+    @Test
+    fun aRangeNeverMixesSources() {
+        val now = snapshot(usage)
+        val earlier = snapshot(usage, now.timeMs - 2 * Fixtures.HOUR)
+        val older = earlier.copy(device = earlier.device!!.copy(powerSource = null), timeMs = earlier.timeMs - Fixtures.HOUR)
+        val grown = now.copy(
+            device = now.device!!.copy(drainMah = 300.0),
+            uids = now.uids.map { if (it.uid == 10100) it.copy(powerMah = it.powerMah + 50, components = it.components + ("cpu" to 60.0)) else it },
+        )
+        val r = report(older, earlier, grown, range = Range.LAST_24H)
+        assertEquals(PowerSource.USAGE, r.powerSource)
+        val sync = r.apps.single { it.key == "org.example.sync" }
+        assertEquals(50.0, sync.powerMah!!, 0.001)
+        assertEquals(mapOf("mobile_radio" to 0.0, "cpu" to 50.0), sync.components)
+        assertEquals(100.0, shares(r).values.sum(), 0.001)
+    }
+}

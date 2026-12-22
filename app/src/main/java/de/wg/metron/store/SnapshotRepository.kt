@@ -4,9 +4,9 @@ package de.wg.metron.store
 import android.content.Context
 import de.wg.metron.core.analysis.SYSTEM_PACKAGE
 import de.wg.metron.core.analysis.isSystemUid
-import de.wg.metron.core.analysis.deviceTotals
-import de.wg.metron.core.analysis.uidTotals
+import de.wg.metron.core.analysis.powerTotals
 import de.wg.metron.core.checkin.CheckinParser
+import de.wg.metron.core.usage.UsageDumpParser
 import de.wg.metron.data.AccessDetector
 import de.wg.metron.data.AccessLevel
 import de.wg.metron.data.AccessState
@@ -65,6 +65,8 @@ class SnapshotRepository(
         var failure: String? = null
         var device: de.wg.metron.core.analysis.DeviceTotals? = null
         var source: String? = null
+        var powerSource: String? = null
+        var drainMah: Double? = null
         if (level == AccessLevel.DEEP) {
             when (val dump = dumpsys.batterystatsCheckin()) {
                 is DumpResult.Failure -> failure = dump.reason.name
@@ -75,9 +77,22 @@ class SnapshotRepository(
                         failure = "PARSE"
                     } else {
                         runCatching { lastCheckinFile.writeText(dump.text) }
-                        uids = block.uidTotals().map { it.toEntity() }
-                        device = block.deviceTotals()
-                        system = device?.let { systemRows(it) }.orEmpty()
+                        // Without the charge of the second command there are no shares: it counts as a failed dump.
+                        when (val usage = dumpsys.batterystatsUsage()) {
+                            is DumpResult.Failure -> failure = usage.reason.name
+                            is DumpResult.Success -> {
+                                val totals = UsageDumpParser.parse(usage.text)?.let { block.powerTotals(it) }
+                                if (totals == null) {
+                                    failure = "PARSE"
+                                } else {
+                                    device = totals.first
+                                    uids = totals.second.map { it.toEntity() }
+                                    system = systemRows(totals.first)
+                                    powerSource = totals.first.powerSource?.name
+                                    drainMah = totals.first.drainMah
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -102,6 +117,8 @@ class SnapshotRepository(
             mobileRadioActiveMs = device?.mobileRadioActiveMs,
             dischargeMah = device?.dischargeMah,
             checkinFailure = failure,
+            powerSource = powerSource,
+            usageDrainMah = drainMah,
         )
         val id = dao.insertSnapshot(snapshot, uids, usageRows, system)
         SnapshotOutcome.Saved(id, level, failure)
@@ -132,6 +149,7 @@ class SnapshotRepository(
 
     private fun systemRows(d: de.wg.metron.core.analysis.DeviceTotals): List<SystemTotalEntity> =
         d.componentMah.map { SystemTotalEntity(0, SystemTotalEntity.COMPONENT, it.key, it.value) } +
+            d.appsMah.map { SystemTotalEntity(0, SystemTotalEntity.COMPONENT_APPS, it.key, it.value) } +
             d.kernelWakelockMs.entries.sortedByDescending { it.value }.take(TOP_ROWS)
                 .map { SystemTotalEntity(0, SystemTotalEntity.KERNEL_WAKELOCK, it.key, it.value.toDouble()) } +
             d.wakeupReasonCounts.entries.sortedByDescending { it.value }.take(TOP_ROWS)
@@ -144,6 +162,7 @@ class SnapshotRepository(
         wakeupAlarms = wakeupAlarms, jobCount = jobCount, jobMs = jobMs, syncCount = syncCount, gpsMs = gpsMs,
         wifiScanCountBackground = wifiScanCountBackground, mobileBytes = mobileBytes, wifiBytes = wifiBytes,
         mobileBackgroundBytes = mobileBackgroundBytes, wifiBackgroundBytes = wifiBackgroundBytes,
+        components = components.entries.joinToString("\n") { "${it.key}=${it.value}" },
     )
 
     companion object {

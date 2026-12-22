@@ -27,6 +27,7 @@ object MarkdownReport {
         val out = StringBuilder()
         out.append("# ").append(text.title()).append("\n\n")
         out.append(summary(report, text, f, zone)).append("\n\n")
+        report.powerSource?.let { out.append(text.powerNote(it)).append("\n\n") }
 
         out.append("## ").append(text.findingsHeading()).append("\n\n")
         if (report.findings.isEmpty()) out.append(text.noFindings()).append('\n')

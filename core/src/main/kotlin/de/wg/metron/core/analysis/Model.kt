@@ -24,9 +24,15 @@ data class AppReport(
     val cpuMs: Long?, val partialWakelockMs: Long?, val longestWakelockMs: Long?, val wakeupAlarms: Long?,
     val jobCount: Long?, val gpsMs: Long?, val wifiScansBackground: Long?,
     val mobileBytes: Long, val wifiBytes: Long, val mobileBackgroundBytes: Long,
+    /** What the app itself used, by component; empty when Android does not say. */
+    val components: Map<String, Double> = emptyMap(),
 )
-enum class SystemPart { SCREEN, CELL, WIFI, BLUETOOTH, GNSS, IDLE, ANDROID_SYSTEM, OTHER }
-data class SystemReport(val part: SystemPart, val sharePercent: Double?, val powerMah: Double?, val activeMs: Long?)
+enum class SystemPart { SCREEN, CELL, WIFI, BLUETOOTH, GNSS, IDLE, ANDROID_SYSTEM, OTHER, UNATTRIBUTED }
+data class SystemReport(
+    val part: SystemPart, val sharePercent: Double?, val powerMah: Double?, val activeMs: Long?,
+    /** The components the part is made of, for OTHER and ANDROID_SYSTEM. */
+    val components: Map<String, Double> = emptyMap(),
+)
 
 enum class FindingKind { BACKGROUND_CPU, STUCK_WAKELOCK, LONG_WAKELOCKS, FREQUENT_WAKEUPS, WIFI_SCANS,
     FREQUENT_JOBS, BACKGROUND_GPS, MODEM_ACTIVE, LONG_FOREGROUND_SERVICE, BACKGROUND_DATA }
@@ -46,4 +52,6 @@ data class Report(
     val findings: List<Finding>,     // sorted by value/threshold desc
     /** Kinds that need DEEP and were not evaluated because the level is lower. */
     val lockedFindingKinds: Set<FindingKind>,
+    /** Where the shares come from; null without shares. */
+    val powerSource: PowerSource? = null,
 )

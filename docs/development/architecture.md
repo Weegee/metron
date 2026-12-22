@@ -11,7 +11,7 @@ Metron is useful without any grant; each level adds data.
 | --- | --- | --- |
 | `BASIC` | nothing | `BatteryReader`: level, current, charge counter, temperature, voltage, cycle count |
 | `USAGE` | usage access in Settings | `UsageReader` (time on screen, foreground services), `NetworkReader` (bytes per UID) |
-| `DEEP` | adb grant or Shizuku | `DumpsysRunner`: `dumpsys batterystats --checkin`, parsed by `:core` |
+| `DEEP` | adb grant or Shizuku | `DumpsysRunner`: `dumpsys batterystats --checkin` and `--usage`, parsed by `:core` |
 
 `AccessDetector` reads the state; `AccessState.level` gives the level.
 
@@ -19,12 +19,22 @@ Metron is useful without any grant; each level adds data.
 
 1. **adb grant** (first choice: it survives restarts and needs no running service). Four grants, given once from a
    computer: `DUMP`, `BATTERY_STATS`, `PACKAGE_USAGE_STATS` and `INTERACT_ACROSS_USERS`. Metron then runs
-   `/system/bin/dumpsys batterystats --checkin` in its own process with `ProcessBuilder`, no shell.
+   `/system/bin/dumpsys batterystats --checkin` and `--usage` in its own process with `ProcessBuilder`, no shell.
 2. **Shizuku**: Metron binds `ShellUserService` as a Shizuku user service with shell rights. The service runs only
    commands from the fixed list `CommandId`; only the command number crosses the binder, never text.
 
 Both ways end in `DefaultDumpsysRunner`, which caps the output at 32 MiB, stops after 20 s and rejects outputs with
 the error markers of `DumpOutput`.
+
+## Counters and charge
+
+The checkin gives the counters (times, bytes, alarms) and the package names, `--usage` the charge, on battery only
+([usage-format.md](usage-format.md)). A failed `--usage` counts as a failed dump: no made-up shares. Each snapshot
+stores the source of its charge (`USAGE` or `CHECKIN`); a range only subtracts and adds snapshots of one source.
+
+The database is at schema 2 (`app/schemas/`). Migration 1 to 2 keeps all rows; the charge values of 0.1.1 have no
+source and are not used, and its times on screen from the usage statistics are set to 0, because they were counted
+several times over.
 
 ## Code adapted from BatStats
 

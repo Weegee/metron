@@ -59,4 +59,45 @@ class Format(private val context: Context, private val zone: ZoneId = ZoneId.sys
     fun day(ms: Long): LocalDate = Instant.ofEpochMilli(ms).atZone(zone).toLocalDate()
 
     val zoneId: ZoneId get() = zone
+
+    /** The everyday name of a power component of `--usage`; an unknown one as Android writes it. */
+    fun component(name: String): String {
+        val id = when (name.lowercase()) {
+            "screen", "display" -> R.string.component_screen
+            "ambient_display" -> R.string.component_ambient_display
+            "cpu" -> R.string.component_cpu
+            "gpu" -> R.string.component_gpu
+            "tpu" -> R.string.component_tpu
+            "mobile_radio", "modem" -> R.string.component_mobile_radio
+            "wifi" -> R.string.component_wifi
+            "bluetooth" -> R.string.component_bluetooth
+            "gnss" -> R.string.component_gnss
+            "wakelock" -> R.string.component_wakelock
+            "audio" -> R.string.component_audio
+            "video" -> R.string.component_video
+            "camera" -> R.string.component_camera
+            "flashlight" -> R.string.component_flashlight
+            "sensors" -> R.string.component_sensors
+            "memory" -> R.string.component_memory
+            "system_services" -> R.string.component_system_services
+            "phone" -> R.string.component_phone
+            "idle" -> R.string.component_idle
+            else -> return name
+        }
+        return context.getString(id)
+    }
+
+    fun milliampHours(mah: Double): String = number(mah, if (mah < 10) 1 else 0)
+
+    /** The largest components with their share of the sum and their charge; those below one percent are left out. */
+    fun components(components: Map<String, Double>): List<Fact> {
+        val total = components.values.sum()
+        return components.entries.sortedByDescending { it.value }.filter { total > 0 && it.value * 100 / total >= 1.0 }.take(5).map {
+            Fact(component(it.key), context.getString(R.string.component_value, percent(it.value * 100 / total), milliampHours(it.value)))
+        }
+    }
+
+    /** "Mostly: Mobile radio", or null without components. */
+    fun mostly(components: Map<String, Double>): String? = components.entries.filter { it.value > 0 }.maxByOrNull { it.value }
+        ?.let { context.getString(R.string.row_mostly, component(it.key)) }
 }

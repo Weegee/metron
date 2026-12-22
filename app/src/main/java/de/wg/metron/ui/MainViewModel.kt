@@ -185,6 +185,7 @@ class MainViewModel(
             findings = s.findings.filter { it.key == key },
             service = s.services[key],
             restricted = live.backgroundRestricted(key) == true,
+            powerSource = s.report?.powerSource,
             timeline = s.sinceMs?.let { TimelineBuilder.forApp(data, it, key) },
             wakelockCount = if (s.level == Level.DEEP && own.isNotEmpty()) own.sumOf { it.wakelockCount } else null,
         )
@@ -198,6 +199,7 @@ class MainViewModel(
             radioActiveMs = device?.mobileRadioActiveMs, unpluggedMs = device?.unpluggedMs,
             kernelWakelocks = device?.kernelWakelockMs.orEmpty().entries.sortedByDescending { it.value }.take(10).map { it.key to it.value },
             wakeupReasons = device?.wakeupReasonCounts.orEmpty().entries.sortedByDescending { it.value }.take(10).map { it.key to it.value },
+            powerSource = s.report?.powerSource,
         )
     }.flowOn(Dispatchers.Default)
 

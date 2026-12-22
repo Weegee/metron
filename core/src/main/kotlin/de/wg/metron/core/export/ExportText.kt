@@ -2,6 +2,7 @@
 package de.wg.metron.core.export
 
 import de.wg.metron.core.analysis.FindingKind
+import de.wg.metron.core.analysis.PowerSource
 import de.wg.metron.core.analysis.Level
 import de.wg.metron.core.analysis.Range
 import de.wg.metron.core.analysis.SystemPart
@@ -26,6 +27,8 @@ interface ExportText {
     fun drainPerHour(value: String): String
     /** "N finding(s)". */
     fun findingCount(count: Int): String
+    /** One sentence on what the shares cover. */
+    fun powerNote(source: PowerSource): String
     fun findingsHeading(): String
     fun noFindings(): String
     fun findingKind(kind: FindingKind): String

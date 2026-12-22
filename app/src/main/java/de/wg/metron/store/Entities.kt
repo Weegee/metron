@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.store
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -31,6 +32,10 @@ data class SnapshotEntity(
     val dischargeMah: Long?,
     /** Name of the DumpFailure when the dump failed. */
     val checkinFailure: String?,
+    /** Name of the PowerSource of the charge values; null in snapshots of 0.1.1, whose values are not used. */
+    val powerSource: String? = null,
+    /** What the battery really gave out, as `--usage` says. */
+    val usageDrainMah: Double? = null,
 )
 
 @Entity(
@@ -63,6 +68,8 @@ data class UidTotalEntity(
     val wifiBytes: Long,
     val mobileBackgroundBytes: Long,
     val wifiBackgroundBytes: Long,
+    /** "component=mAh" lines: the UID's charge on battery without the screen. */
+    @ColumnInfo(defaultValue = "") val components: String = "",
 )
 
 /** Usage and data of one app in the section since the previous snapshot. */
@@ -91,13 +98,14 @@ data class AppUsageEntity(
 )
 data class SystemTotalEntity(
     val snapshotId: Long,
-    /** component, kernel_wakelock or wakeup_reason. */
+    /** component, component_apps (the billed part, with `--usage`), kernel_wakelock or wakeup_reason. */
     val kind: String,
     val name: String,
     val value: Double,
 ) {
     companion object {
         const val COMPONENT = "component"
+        const val COMPONENT_APPS = "component_apps"
         const val KERNEL_WAKELOCK = "kernel_wakelock"
         const val WAKEUP_REASON = "wakeup_reason"
     }

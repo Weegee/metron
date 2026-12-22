@@ -19,7 +19,7 @@ class AnalysisTest {
     @Test
     fun appsAreSortedByShare() {
         assertEquals("me.kavishdevar.librepods", report.apps.first().key)
-        assertEquals(24.0, report.apps.first().sharePercent!!, 0.1)
+        assertEquals(28.7, report.apps.first().sharePercent!!, 0.1)
         assertEquals(report.apps.sortedByDescending { it.sharePercent }, report.apps)
     }
 

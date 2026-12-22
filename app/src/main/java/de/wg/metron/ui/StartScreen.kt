@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.wg.metron.R
+import de.wg.metron.core.analysis.AppReport
 import de.wg.metron.core.analysis.FindingKind
 import de.wg.metron.core.analysis.Level
 import de.wg.metron.core.analysis.SystemPart
@@ -199,10 +200,15 @@ private fun StartContent(
                 }
                 // What the value on the right of each row means: share with deep values, else time on screen.
                 if (state.level != Level.BASIC && !(state.tab == ListTab.SYSTEM && state.level != Level.DEEP)) {
-                    Text(
-                        stringResource(if (state.level == Level.DEEP) R.string.list_caption_share else R.string.list_caption_screen),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    val source = state.report?.powerSource
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(if (source != null) R.string.list_caption_share else R.string.list_caption_screen),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (source != null) InfoButton(Explanations.share(source))
+                    }
                 }
             }
         }
@@ -216,7 +222,8 @@ private fun StartContent(
                             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = padded.padding(top = 12.dp))
                     }
                 }
-                items(state.apps.take(30), key = { "a:${it.report.key}" }) { row ->
+                val listed = state.apps.filter { (it.report.sharePercent ?: LISTED_SHARE) >= LISTED_SHARE }
+                items(listed.take(30), key = { "a:${it.report.key}" }) { row ->
                     AppListRow(row, state.services[row.report.key], state.nowMs, format, padded) { onOpenApp(row.report.key) }
                 }
             }
@@ -362,26 +369,44 @@ private fun AppListRow(row: AppRow, service: ServiceState?, nowMs: Long, format:
         else -> stringResource(R.string.row_foreground_service, format.duration(r.foregroundServiceMs))
     }
     val parts = buildList {
+        format.mostly(r.components)?.let { add(it) }
         if (r.sharePercent != null && r.onScreenMs >= 60_000) add(stringResource(R.string.row_on_screen, format.duration(r.onScreenMs)))
         if ((r.backgroundMs ?: 0) >= 60_000) add(stringResource(R.string.row_background, format.duration(r.backgroundMs ?: 0)))
         serviceText?.let { add(it) }
         if (r.mobileBackgroundBytes >= 1_000_000) add(stringResource(R.string.row_background_data, format.megabytes(r.mobileBackgroundBytes)))
+        // Nothing of the above: the largest thing that was measured at all.
+        if (isEmpty() && r.sharePercent != null) measuredCause(r, format)?.let { add(it) }
     }.take(2)
     // With a share the value is the share; without one it is the time on screen, and the line says so.
     val secondary = when {
         parts.isNotEmpty() -> parts.joinToString(", ")
         r.packages.isEmpty() -> stringResource(R.string.row_estimate_only)
         r.sharePercent == null -> stringResource(R.string.row_on_screen_plain)
-        else -> stringResource(R.string.row_quiet)
+        else -> stringResource(R.string.row_no_reason)
     }
     val trailing = r.sharePercent?.let { format.percent(it) } ?: format.duration(r.onScreenMs)
     val pkg = r.packages.singleOrNull() ?: r.packages.firstOrNull()
     ListRow({ AppIcon(pkg, row.name) }, row.name, secondary, trailing, modifier, onClick)
 }
 
+/** For Android versions that split no charge: processor time, being kept awake, location or data. */
+@Composable
+private fun measuredCause(r: AppReport, format: Format): String? {
+    val data = r.mobileBytes + r.wifiBytes
+    return when {
+        (r.gpsMs ?: 0) >= 60_000 -> stringResource(R.string.row_location, format.duration(r.gpsMs ?: 0))
+        (r.partialWakelockMs ?: 0) >= 60_000 -> stringResource(R.string.row_awake, format.duration(r.partialWakelockMs ?: 0))
+        (r.cpuMs ?: 0) >= 1_000 -> stringResource(R.string.row_cpu, format.duration(r.cpuMs ?: 0))
+        data >= 1_000_000 -> stringResource(R.string.row_data, format.megabytes(data))
+        else -> null
+    }
+}
+
 @Composable
 private fun SystemListRow(part: SystemReport, format: Format, modifier: Modifier, onClick: () -> Unit) {
-    val secondary = part.activeMs?.let { stringResource(R.string.row_active, format.duration(it)) } ?: ""
+    val secondary = part.activeMs?.let { stringResource(R.string.row_active, format.duration(it)) }
+        ?: format.mostly(part.components)
+        ?: if (part.part == SystemPart.UNATTRIBUTED) stringResource(R.string.row_unattributed) else ""
     ListRow({ PartSymbol(part.part) }, stringResource(part.part.label), secondary, part.sharePercent?.let { format.percent(it) } ?: "",
         modifier, onClick)
 }
@@ -396,6 +421,7 @@ val SystemPart.label: Int
         SystemPart.IDLE -> R.string.export_part_idle
         SystemPart.ANDROID_SYSTEM -> R.string.export_part_android_system
         SystemPart.OTHER -> R.string.export_part_other
+        SystemPart.UNATTRIBUTED -> R.string.export_part_unattributed
     }
 
 /** One line per app or part: its icon or symbol, name, one secondary line, value on the right. */

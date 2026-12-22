@@ -46,7 +46,10 @@ internal object Windows {
         val inRange = sorted.filter { it.timeMs >= rangeFromMs }
         val from = maxOf(rangeFromMs, sorted.first().timeMs)
         if (latest.level == Level.DEEP) {
-            val deep = inRange.filter { it.level == Level.DEEP && it.device != null }
+            // Charge values from different sources measure different things and are never subtracted or added.
+            val deep = inRange.filter {
+                it.level == Level.DEEP && it.device != null && it.device.powerSource == latest.device?.powerSource
+            }
             val sum = sumOfDifferences(deep)
             if (sum != null) {
                 return Window(from, latest.timeMs, sum.first.unpluggedMs, Level.DEEP, sum.first, sum.second, emptyList(), inRange)
@@ -98,12 +101,18 @@ internal object Windows {
         return DeviceTotals(
             windowStartClockMs = b.windowStartClockMs,
             unpluggedMs = longs[0], screenOffMs = longs[1], screenOnMs = longs[2], mobileRadioActiveMs = longs[3],
-            componentMah = b.componentMah.mapValues { (k, v) -> (v - (a.componentMah[k] ?: 0.0)).coerceAtLeast(0.0) },
+            componentMah = minus(b.componentMah, a.componentMah),
             kernelWakelockMs = b.kernelWakelockMs.mapValues { (k, v) -> (v - (a.kernelWakelockMs[k] ?: 0L)).coerceAtLeast(0L) },
             wakeupReasonCounts = b.wakeupReasonCounts.mapValues { (k, v) -> (v - (a.wakeupReasonCounts[k] ?: 0L)).coerceAtLeast(0L) },
             dischargeMah = if (b.dischargeMah != null && a.dischargeMah != null) (b.dischargeMah - a.dischargeMah).coerceAtLeast(0L) else null,
+            powerSource = b.powerSource,
+            appsMah = minus(b.appsMah, a.appsMah),
+            drainMah = if (b.drainMah != null && a.drainMah != null) (b.drainMah - a.drainMah).coerceAtLeast(0.0) else null,
         )
     }
+
+    private fun minus(b: Map<String, Double>, a: Map<String, Double>): Map<String, Double> =
+        b.mapValues { (k, v) -> (v - (a[k] ?: 0.0)).coerceAtLeast(0.0) }
 
     private fun plus(a: DeviceTotals, b: DeviceTotals) = DeviceTotals(
         windowStartClockMs = b.windowStartClockMs,
@@ -113,6 +122,9 @@ internal object Windows {
         kernelWakelockMs = merge(a.kernelWakelockMs, b.kernelWakelockMs, Long::plus),
         wakeupReasonCounts = merge(a.wakeupReasonCounts, b.wakeupReasonCounts, Long::plus),
         dischargeMah = if (a.dischargeMah != null && b.dischargeMah != null) a.dischargeMah + b.dischargeMah else null,
+        powerSource = b.powerSource,
+        appsMah = merge(a.appsMah, b.appsMah, Double::plus),
+        drainMah = if (a.drainMah != null && b.drainMah != null) a.drainMah + b.drainMah else null,
     )
 
     private fun <V> merge(a: Map<String, V>, b: Map<String, V>, add: (V, V) -> V): Map<String, V> =
@@ -127,10 +139,12 @@ internal object Windows {
             b.wifiScanCountBackground - a.wifiScanCountBackground, b.mobileBytes - a.mobileBytes, b.wifiBytes - a.wifiBytes,
             b.mobileBackgroundBytes - a.mobileBackgroundBytes, b.wifiBackgroundBytes - a.wifiBackgroundBytes,
         )
-        if (counters.any { it < 0 } || b.powerMah < a.powerMah) return null
+        // Android rounds the charge values, so they may shrink a little without a reset.
+        if (counters.any { it < 0 } || b.powerMah < a.powerMah - ROUNDING_MAH) return null
         return UidTotals(
             uid = b.uid, packages = b.packages,
-            powerMah = b.powerMah - a.powerMah, screenMah = (b.screenMah - a.screenMah).coerceAtLeast(0.0),
+            components = minus(b.components, a.components),
+            powerMah = (b.powerMah - a.powerMah).coerceAtLeast(0.0), screenMah = (b.screenMah - a.screenMah).coerceAtLeast(0.0),
             cpuMs = counters[0], topMs = counters[1], backgroundMs = counters[2], foregroundServiceMs = counters[3],
             partialWakelockMs = counters[4],
             // The longest wakelock is a maximum since the charge: it belongs to this step only when it grew.
@@ -154,6 +168,7 @@ internal object Windows {
         mobileBytes = a.mobileBytes + b.mobileBytes, wifiBytes = a.wifiBytes + b.wifiBytes,
         mobileBackgroundBytes = a.mobileBackgroundBytes + b.mobileBackgroundBytes,
         wifiBackgroundBytes = a.wifiBackgroundBytes + b.wifiBackgroundBytes,
+        components = merge(a.components, b.components, Double::plus),
     )
 
     /** Level drop per hour over the time without charger between consecutive points; null without such time. */
@@ -193,4 +208,5 @@ internal object Windows {
     }
 
     private const val SCREEN_OFF_STEP_SHARE = 0.9
+    private const val ROUNDING_MAH = 1.0
 }

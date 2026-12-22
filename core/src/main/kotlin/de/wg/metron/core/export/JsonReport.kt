@@ -29,10 +29,12 @@ object JsonReport {
             apps = report.apps.map {
                 JsonApp(it.key, it.packages, it.sharePercent, it.powerMah, it.onScreenMs, it.backgroundMs,
                     it.foregroundServiceMs, it.cpuMs, it.partialWakelockMs, it.longestWakelockMs, it.wakeupAlarms,
-                    it.jobCount, it.gpsMs, it.wifiScansBackground, it.mobileBytes, it.wifiBytes, it.mobileBackgroundBytes)
+                    it.jobCount, it.gpsMs, it.wifiScansBackground, it.mobileBytes, it.wifiBytes, it.mobileBackgroundBytes,
+                    it.components)
             },
-            system = report.system.map { JsonSystem(it.part.name, it.sharePercent, it.powerMah, it.activeMs) },
+            system = report.system.map { JsonSystem(it.part.name, it.sharePercent, it.powerMah, it.activeMs, it.components) },
             levelCurve = report.levelCurve.map { JsonPoint(iso(it.timeMs), it.levelPercent, it.plugged, it.screenOn) },
+            powerSource = report.powerSource?.name,
         )
         return json.encodeToString(JsonDoc.serializer(), doc) + "\n"
     }
@@ -45,6 +47,7 @@ object JsonReport {
         val unpluggedMs: Long?, val screenOnMs: Long?, val screenOffMs: Long?,
         val lockedFindingKinds: List<String>,
         val findings: List<JsonFinding>, val apps: List<JsonApp>, val system: List<JsonSystem>, val levelCurve: List<JsonPoint>,
+        val powerSource: String?,
     )
 
     @Serializable
@@ -58,11 +61,14 @@ object JsonReport {
         val onScreenMs: Long, val backgroundMs: Long?, val foregroundServiceMs: Long, val cpuMs: Long?,
         val partialWakelockMs: Long?, val longestWakelockMs: Long?, val wakeupAlarms: Long?, val jobCount: Long?,
         val gpsMs: Long?, val wifiScansBackground: Long?, val mobileBytes: Long, val wifiBytes: Long,
-        val mobileBackgroundBytes: Long,
+        val mobileBackgroundBytes: Long, val components: Map<String, Double>,
     )
 
     @Serializable
-    private data class JsonSystem(val part: String, val sharePercent: Double?, val powerMah: Double?, val activeMs: Long?)
+    private data class JsonSystem(
+        val part: String, val sharePercent: Double?, val powerMah: Double?, val activeMs: Long?,
+        val components: Map<String, Double>,
+    )
 
     @Serializable
     private data class JsonPoint(val time: String, val levelPercent: Int, val plugged: Boolean, val screenOn: Boolean)
