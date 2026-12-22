@@ -18,6 +18,7 @@ All notable changes to Metron are listed here. The format follows
 - A picked section names the source of its own shares. Without deep values the time on battery is named only when it is known.
 - The first reading after a charge no longer shows the statistics from before it.
 - Shares were too high when the phone was charged for a while in between. They now refer to all the battery gave out.
+- An app that is installed only in another profile is no longer called removed.
 - An exported raw text is deleted together with the one it was made from.
 
 ## 0.1.2 - 2026-12-22

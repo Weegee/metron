@@ -40,10 +40,12 @@ class AppNames(
         val appId = uid % PER_USER
         return when {
             uid >= PER_USER -> {
-                val inner = packages.firstOrNull()?.let(::ofPackage)
+                // Metron sees only its own profile: an app missing here may well be installed there.
+                val inner = packages.firstOrNull()
                 AppName(
-                    inner?.let { app.getString(R.string.app_other_profile, it.name) } ?: app.getString(R.string.app_other_profile_unknown),
-                    NameKind.OTHER_PROFILE, inner?.packageName,
+                    inner?.let { app.getString(R.string.app_other_profile, installedLabel(it) ?: seenLabel(it)) }
+                        ?: app.getString(R.string.app_other_profile_unknown),
+                    NameKind.OTHER_PROFILE, inner,
                 )
             }
             appId in SANDBOX_UIDS -> {
@@ -61,10 +63,13 @@ class AppNames(
 
     private fun ofPackage(packageName: String): AppName {
         installedLabel(packageName)?.let { return AppName(it, packageName = packageName) }
-        val label = known.filter { it.packageName == packageName }.maxByOrNull { it.lastSeenMs }?.label
-            ?: KnownApps.name(packageName) ?: packageName
-        return removed(label, packageName)
+        return removed(seenLabel(packageName), packageName)
     }
+
+    /** The name of a package that is not installed in this profile. */
+    private fun seenLabel(packageName: String): String =
+        known.filter { it.packageName == packageName }.maxByOrNull { it.lastSeenMs }?.label
+            ?: KnownApps.name(packageName) ?: packageName
 
     /** Own table first, then what the system still knows about the number. */
     private fun ofUid(uid: Int): AppName? {
