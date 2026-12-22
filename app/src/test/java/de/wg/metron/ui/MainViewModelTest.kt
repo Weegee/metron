@@ -7,6 +7,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import de.wg.metron.data.AccessDetector
+import de.wg.metron.core.analysis.Finding
 import de.wg.metron.core.analysis.FindingKind
 import de.wg.metron.data.AccessState
 import de.wg.metron.data.AppUsage
@@ -116,6 +117,23 @@ class MainViewModelTest {
     }
 
     @Test
+    fun aDeepSnapshotWithoutChargeValuesIsReplacedAtOnce() {
+        val vm = restartWith(UiFixtures.accessDeep, UiFixtures.accessDeep)
+        db.openHelper.writableDatabase.execSQL("UPDATE snapshot SET checkinFailure = NULL")
+        vm.refresh()
+        settle { count() == 2 }
+        assertEquals(2, count())
+    }
+
+    @Test
+    fun aRunningServiceIsNeverMarkedStrongly() {
+        fun finding(kind: FindingKind, value: Double) = Finding(kind, "org.example.vpn", value, 10.0, 60_000, now)
+        assertEquals(false, MainViewModel.stronglyMarked(finding(FindingKind.LONG_FOREGROUND_SERVICE, 100.0)))
+        assertEquals(true, MainViewModel.stronglyMarked(finding(FindingKind.BACKGROUND_CPU, 20.0)))
+        assertEquals(false, MainViewModel.stronglyMarked(finding(FindingKind.BACKGROUND_CPU, 19.0)))
+    }
+
+    @Test
     fun pullToRefreshAlwaysTakesASnapshot() {
         val vm = restartWith(UiFixtures.accessBasic, UiFixtures.accessBasic)
         now += 1_000
@@ -189,6 +207,15 @@ class MainViewModelTest {
             settle { shown.updatedMs == now }
             assertEquals(expected, shown.health!!.healthPercent)
         }
+        // The capacity Android measured beats a phone that reports 100 % for a worn battery.
+        db.openHelper.writableDatabase.execSQL("UPDATE snapshot SET learnedCapacityMah = 4342")
+        reported = 100
+        design = 5022
+        now += 60_000
+        vm.refresh(0L)
+        settle { shown.updatedMs == now }
+        assertEquals(86, shown.health!!.healthPercent)
+        assertEquals(false, shown.health!!.reportedByBattery)
         job.cancel()
     }
 }

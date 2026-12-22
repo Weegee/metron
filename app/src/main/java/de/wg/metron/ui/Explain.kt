@@ -72,11 +72,12 @@ object Explanations {
         stringResource(if (level == Level.DEEP) R.string.info_period_meaning_deep else R.string.info_period_meaning),
     )
 
+    /** [list]: beside a list, whose rows also name their main cause. */
     @Composable
-    fun share(source: PowerSource?) = Explanation(
+    fun share(source: PowerSource?, list: Boolean = false) = Explanation(
         stringResource(R.string.info_share_title),
         stringResource(if (source == PowerSource.CHECKIN) R.string.info_share_meaning_charging else R.string.info_share_meaning) +
-            "\n\n" + stringResource(R.string.info_apps_system),
+            (if (list) "\n\n" + stringResource(R.string.info_main_cause) else "") + "\n\n" + stringResource(R.string.info_apps_system),
         stringResource(R.string.info_share_normal),
         stringResource(R.string.info_share_term),
     )

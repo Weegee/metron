@@ -15,6 +15,7 @@ All notable changes to Metron are listed here. The format follows
 - A service that has ended is no longer shown as running.
 - The button in an app's details opens its battery settings, not the app info, and says what you can change there.
 - Going back slides the screen away instead of shrinking it.
+- A swipe up that starts on the timeline scrolls the page.
 
 ### Added
 

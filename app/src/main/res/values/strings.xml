@@ -248,7 +248,6 @@
     <string name="component_phone">Phone calls</string>
     <string name="component_idle">Standby</string>
     <string name="component_value">%1$s, %2$s\u00A0mAh</string>
-    <string name="row_mostly">Mostly: %1$s</string>
     <string name="row_no_reason">Android gives no reason for this estimate</string>
     <string name="row_unattributed">Android names no cause</string>
     <string name="row_location">%1$s location</string>
@@ -265,6 +264,7 @@
     <string name="info_share_title">Share of the battery use</string>
     <string name="info_share_meaning">Of all the charge the battery gave out in this period, this much went here. Time on the charger does not count. Android estimates how the charge was split.</string>
     <string name="info_share_meaning_charging">This much of the use Android estimates for this period went here. This Android version does not separate time on the charger, so it counts too.</string>
+    <string name="info_main_cause">Below each name, the first thing named is what used the most power there, such as the mobile radio.</string>
     <string name="info_share_normal">There is no fixed value. Worth a look: an app you hardly used that still has a large share.</string>
     <string name="info_share_term">battery usage stats, “on battery”</string>
     <string name="info_unattributed_meaning">The battery gave out this charge, but Android names no app or part for it. Metron does not spread it over the others.</string>

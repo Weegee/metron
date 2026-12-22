@@ -2,7 +2,7 @@
 package de.wg.metron.ui
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,12 +60,13 @@ fun Timeline(
             }
         }
         .pointerInput(timeline) {
-            detectDragGestures(
+            // Only sideways: an upward swipe that starts here must still scroll the page.
+            detectHorizontalDragGestures(
                 onDragStart = { dragStart = timeAt(it.x, size.width.toFloat()) },
                 onDragEnd = { dragStart = null },
                 onDragCancel = { dragStart = null },
             ) { change, _ ->
-                val from = dragStart ?: return@detectDragGestures
+                val from = dragStart ?: return@detectHorizontalDragGestures
                 TimelineBuilder.snap(timeline, from, timeAt(change.position.x, size.width.toFloat()))?.let(onSelect)
             }
         }

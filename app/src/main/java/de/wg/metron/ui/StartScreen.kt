@@ -224,7 +224,7 @@ private fun StartContent(
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f),
                         )
-                        if (source != null) InfoButton(Explanations.share(source))
+                        if (source != null) InfoButton(Explanations.share(source, list = true))
                     }
                 }
             }
@@ -425,7 +425,7 @@ private fun AppListRow(
         else -> stringResource(R.string.row_foreground_service, format.duration(r.foregroundServiceMs))
     }
     val parts = buildList {
-        format.mostly(r.components)?.let { add(it) }
+        format.mainCause(r.components)?.let { add(it) }
         if (r.sharePercent != null && r.onScreenMs >= 60_000) add(stringResource(R.string.row_on_screen, format.duration(r.onScreenMs)))
         if ((r.backgroundMs ?: 0) >= 60_000) add(stringResource(R.string.row_background, format.duration(r.backgroundMs ?: 0)))
         serviceText?.let { add(it) }
@@ -460,7 +460,7 @@ private fun measuredCause(r: AppReport, format: Format): String? {
 @Composable
 private fun SystemListRow(part: SystemReport, format: Format, modifier: Modifier, bar: Float?, onClick: () -> Unit) {
     val secondary = part.activeMs?.let { stringResource(R.string.row_active, format.duration(it)) }
-        ?: format.mostly(part.components)
+        ?: format.mainCause(part.components)
         ?: if (part.part == SystemPart.UNATTRIBUTED) stringResource(R.string.row_unattributed) else ""
     ListRow({ PartSymbol(part.part) }, stringResource(part.part.label), secondary, part.sharePercent?.let { format.percent(it) } ?: "",
         modifier, bar, LocalChartColors.current.of(part.part), onClick)

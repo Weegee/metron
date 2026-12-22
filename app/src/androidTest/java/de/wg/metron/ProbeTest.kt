@@ -116,6 +116,14 @@ class ProbeTest {
         )
     }
 
+    /** The sources of the battery health: what the phone reports and the capacity the maker built in. */
+    @Test
+    fun health() {
+        val reader = AndroidLiveReader(context)
+        val design = reader.designCapacityMah()
+        report(if (design != null) "PASS" else "SKIP", "health", "design_mah=$design reported_percent=${reader.stateOfHealth()}")
+    }
+
     @Test
     fun usage() {
         val now = System.currentTimeMillis()

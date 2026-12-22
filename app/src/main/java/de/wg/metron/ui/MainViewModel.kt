@@ -12,6 +12,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import de.wg.metron.MetronApp
 import de.wg.metron.R
 import de.wg.metron.core.analysis.Analysis
+import de.wg.metron.core.analysis.Finding
 import de.wg.metron.core.analysis.FindingKind
 import de.wg.metron.core.analysis.Level
 import de.wg.metron.core.analysis.Range
@@ -109,7 +110,9 @@ class MainViewModel(
                 access.value = now
                 withContext(Dispatchers.IO) {
                     val newest = repository.dao.latest()
-                    val changed = newest != null && newest.accessLevel != now.level.name
+                    // Right after an update from 0.1.1 the newest snapshot has deep access but no usable charge values.
+                    val outdated = newest?.accessLevel == Level.DEEP.name && newest.powerSource == null && newest.checkinFailure == null
+                    val changed = outdated || newest != null && newest.accessLevel != now.level.name
                     repository.takeSnapshot(if (changed) 0L else minGapMs)
                     services.value = readServices()
                 }
@@ -163,7 +166,7 @@ class MainViewModel(
             drainScreenOffPerHour = report.drainScreenOffPercentPerHour,
             checkinFailure = latest.checkinFailure,
             findings = report.findings.map {
-                FindingUi(it.kind, it.subject, names[it.subject] ?: it.subject, it.value, it.since, it.value >= 2 * it.threshold)
+                FindingUi(it.kind, it.subject, names[it.subject] ?: it.subject, it.value, it.since, stronglyMarked(it))
             },
             timeline = timeline,
             selection = selection,
@@ -182,15 +185,16 @@ class MainViewModel(
     }
 
     /**
-     * Health from what the battery reports, else from the capacity Android learned (or, without one, the charge
-     * counter at the current level) against the capacity the maker built in.
+     * Health from the capacity Android learned against the capacity the maker built in, because that is measured.
+     * Without a learned one, what the phone reports (some report 100 % for a worn battery), else the charge counter
+     * at the current level.
      */
     private fun health(rows: List<SnapshotEntity>, latest: SnapshotEntity): HealthUi {
-        val capacity = latest.learnedCapacityMah
-            ?: rows.lastOrNull { it.learnedCapacityMah != null }?.learnedCapacityMah
+        val learned = latest.learnedCapacityMah ?: rows.lastOrNull { it.learnedCapacityMah != null }?.learnedCapacityMah
+        val capacity = learned
             ?: latest.chargeCounterUah?.takeIf { it > 0 && latest.levelPercent in 5..100 }?.let { (it / latest.levelPercent / 10).toInt() }
         val design = live.designCapacityMah()
-        val reported = live.stateOfHealth()
+        val reported = if (learned != null && design != null) null else live.stateOfHealth()
         val estimated = if (capacity != null && design != null) (capacity * 100.0 / design).roundToInt() else null
         return HealthUi(
             cycleCount = latest.cycleCount,
@@ -246,6 +250,9 @@ class MainViewModel(
     fun knownIcon(packageName: String): ByteArray? = repository.dao.knownIcon(packageName)
 
     companion object {
+        /** Far past its limit. A running service never is: a VPN runs all day, and that alone costs little. */
+        internal fun stronglyMarked(f: Finding): Boolean = f.kind != FindingKind.LONG_FOREGROUND_SERVICE && f.value >= 2 * f.threshold
+
         private const val KEY_SELECTION = "selection"
         private const val KEY_TAB = "tab"
         private const val KEY_ALL_FINDINGS = "allFindings"

@@ -248,7 +248,6 @@
     <string name="component_phone">Telefonate</string>
     <string name="component_idle">Ruhezustand</string>
     <string name="component_value">%1$s, %2$s\u00A0mAh</string>
-    <string name="row_mostly">Vor allem: %1$s</string>
     <string name="row_no_reason">Android nennt keinen Grund für diese Schätzung</string>
     <string name="row_unattributed">Android nennt keine Ursache</string>
     <string name="row_location">%1$s Standort</string>
@@ -265,6 +264,7 @@
     <string name="info_share_title">Anteil am Verbrauch</string>
     <string name="info_share_meaning">Von allem, was der Akku in diesem Zeitraum abgegeben hat, ging so viel hierhin. Zeit am Ladegerät zählt nicht. Android schätzt, wie sich der Verbrauch verteilt.</string>
     <string name="info_share_meaning_charging">So viel von dem Verbrauch, den Android für diesen Zeitraum schätzt, ging hierhin. Diese Android-Version trennt die Zeit am Ladegerät nicht ab, sie zählt also mit.</string>
+    <string name="info_main_cause">Unter jedem Namen steht zuerst, was dort am meisten Strom gebraucht hat, zum Beispiel der Mobilfunk.</string>
     <string name="info_share_normal">Es gibt keinen festen Wert. Einen Blick wert ist eine App, die du kaum genutzt hast und die trotzdem viel hat.</string>
     <string name="info_share_term">Battery Usage Stats, „on battery“</string>
     <string name="info_unattributed_meaning">Diese Ladung hat der Akku abgegeben, Android nennt dafür aber keine App und keinen Teil. Metron verteilt sie nicht auf die anderen.</string>

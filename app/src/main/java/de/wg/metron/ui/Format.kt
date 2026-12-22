@@ -103,7 +103,7 @@ class Format(private val context: Context, private val zone: ZoneId = ZoneId.sys
         }
     }
 
-    /** "Mostly: Mobile radio", or null without components. */
-    fun mostly(components: Map<String, Double>): String? = components.entries.filter { it.value > 0 }.maxByOrNull { it.value }
-        ?.let { context.getString(R.string.row_mostly, component(it.key)) }
+    /** The component that took the most, such as "Mobile radio", or null without components. */
+    fun mainCause(components: Map<String, Double>): String? = components.entries.filter { it.value > 0 }.maxByOrNull { it.value }
+        ?.let { component(it.key) }
 }

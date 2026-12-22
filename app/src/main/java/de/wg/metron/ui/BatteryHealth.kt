@@ -27,7 +27,7 @@ fun BatteryHealth(health: HealthUi, format: Format, modifier: Modifier = Modifie
         else -> stringResource(R.string.info_health_unknown)
     }
     val rows = buildList {
-        add(Fact(stringResource(R.string.health_state), state, Explanation(
+        add(Fact(stringResource(if (health.reportedByBattery) R.string.info_health_title else R.string.health_state), state, Explanation(
             stringResource(R.string.info_health_title), meaning,
             stringResource(R.string.info_health_normal), stringResource(R.string.info_health_term))))
         health.cycleCount?.let {
