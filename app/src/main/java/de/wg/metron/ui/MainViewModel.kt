@@ -77,13 +77,20 @@ class MainViewModel(
         saved[KEY_TAB] = tab.name
     }
 
-    /** Reads the access again (on every return to the app); a higher level takes a fresh snapshot at once. */
+    /**
+     * Reads the access again (on every return to the app). The start screen shows the access level of the newest
+     * snapshot, so a snapshot is taken at once, past the 5-minute gap, whenever the live level differs from it:
+     * after a grant (also one made while the app was closed) and after a revoked grant, so that the screen never
+     * claims values that are gone.
+     */
     fun refreshAccess() {
         viewModelScope.launch {
-            val before = access.value?.level
             val now = withContext(Dispatchers.IO) { detector.current() }
             access.value = now
-            if (before != null && now.level > before) withContext(Dispatchers.IO) { repository.takeSnapshot(force = true) }
+            withContext(Dispatchers.IO) {
+                val newest = repository.dao.latest()
+                if (newest != null && newest.accessLevel != now.level.name) repository.takeSnapshot(force = true)
+            }
         }
     }
 
