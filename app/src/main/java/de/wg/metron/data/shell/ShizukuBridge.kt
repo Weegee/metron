@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Adapted from BatStats (https://github.com/mlm-games/batstats), file app/src/main/java/app/batstats/battery/shizuku/ShizukuBridge.kt at commit 75f9b62,
 // licensed GPL-3.0. Changes for Metron: package, runs a CommandId instead of shell text, no inline transaction,
-// output cap 32 MiB and timeout as failures, permission result as a Flow, log tag MetronShell.
+// output cap 32 MiB and timeout as failures, permission result as a Flow, log tag MetronShell, no unbind (the helper
+// is no daemon and ends with the app process).
 package de.wg.metron.data.shell
 
 import android.content.ComponentName
@@ -366,15 +367,5 @@ class ShizukuBridge(private val context: Context) {
                 binder
             }
         }
-    }
-
-    fun unbind() {
-        try {
-            Shizuku.unbindUserService(args, connection, true)
-        } catch (t: Throwable) {
-            Log.e(TAG, "unbind failed", t)
-        }
-        binderRef.set(null)
-        pendingBind.getAndSet(null)?.complete(null)
     }
 }

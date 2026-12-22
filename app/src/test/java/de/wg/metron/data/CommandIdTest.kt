@@ -10,7 +10,10 @@ class CommandIdTest {
     @Test
     fun onlyTheTwoBatteryCommandsAreAllowed() {
         assertEquals(
-            listOf(listOf("dumpsys", "batterystats", "--checkin"), listOf("dumpsys", "batterystats", "--usage")),
+            listOf(
+                listOf("/system/bin/dumpsys", "batterystats", "--checkin"),
+                listOf("/system/bin/dumpsys", "batterystats", "--usage"),
+            ),
             CommandId.entries.map { it.argv },
         )
         assertEquals(CommandId.BATTERYSTATS_CHECKIN, CommandId.fromOrdinal(0))

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Check a release APK: no network or storage permission, the version of gradle.properties, not debuggable,
-# and a signature that is not the debug key (unless --debug-key is given). With --cert-sha256 FILE the
+# the Shizuku helper class still in the code, and a signature that is not the debug key (unless --debug-key is given). With --cert-sha256 FILE the
 # signing certificate must also match the fingerprint in FILE.
 set -euo pipefail
 
@@ -84,6 +84,22 @@ case $badging in
   *application-debuggable*) bad "the APK is debuggable: build the release type (make release)" ;;
   *) ok "not debuggable" ;;
 esac
+
+# Shizuku creates the helper by its class name, which R8 cannot see: without the keep rule it strips the class.
+helper=de.wg.metron.data.shell.ShellUserService
+if methods=$("$tools/dexdump" "$apk" 2>/dev/null | awk -v class="'L${helper//.//};'" '
+  /Class descriptor/ { inside = ($NF == class) }
+  inside && $1 == "name" { name = $NF }
+  inside && $1 == "type" { print name, $NF }'); then
+  if grep -qxF "'<init>' '()V'" <<<"$methods" &&
+    grep -qxF "'onTransact' '(ILandroid/os/Parcel;Landroid/os/Parcel;I)Z'" <<<"$methods"; then
+    ok "Shizuku helper kept with constructor and onTransact"
+  else
+    bad "${helper##*.} lost its constructor or onTransact: check app/proguard-rules.pro"
+  fi
+else
+  bad "dexdump could not read the APK (${tools##*/})"
+fi
 
 if certs=$("$tools/apksigner" verify --print-certs "$apk" 2>/dev/null); then
   if grep -qi 'Android Debug' <<<"$certs"; then

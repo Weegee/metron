@@ -142,8 +142,8 @@ class DefaultDumpsysRunner(
     }
 
     companion object {
-        val ARGV = listOf("/system/bin/dumpsys", "batterystats", "--checkin")
-        val USAGE_ARGV = listOf("/system/bin/dumpsys", "batterystats", "--usage")
+        val ARGV = CommandId.BATTERYSTATS_CHECKIN.argv
+        val USAGE_ARGV = CommandId.BATTERYSTATS_USAGE.argv
         const val TIMEOUT_MS = 20_000L
     }
 }

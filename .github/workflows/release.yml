@@ -90,8 +90,42 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # Beside the build, so the release is not slower than needed; nothing is attached until both passed.
+  test:
+    if: github.repository == 'Weegee/metron'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            17
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+        with:
+          cache-disabled: true
+      - name: Install Android SDK packages
+        run: tools/setup-android-sdk.sh --accept-licenses
+      - name: Install shellcheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+      - name: Test
+        run: make test
+        env:
+          METRON_TEST_JDK: ${{ env.JAVA_HOME_21_X64 }}
+      - name: Lint
+        run: make lint
+
   publish:
-    needs: build
+    needs: [build, test]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
