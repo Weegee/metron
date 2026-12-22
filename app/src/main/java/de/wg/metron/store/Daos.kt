@@ -6,6 +6,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
 import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
@@ -65,8 +66,16 @@ abstract class SnapshotDao {
     @Upsert
     abstract suspend fun rememberApps(apps: List<KnownAppEntity>)
 
-    @Query("SELECT * FROM known_app")
+    /** Changes name and date only: the icon stays as it is. */
+    @Update(entity = KnownAppEntity::class)
+    abstract suspend fun seenAgain(apps: List<KnownAppSeen>)
+
+    /** The known apps without their icons, which are large and asked for one by one with [knownIcon]. */
+    @Query("SELECT uid, packageName, label, lastSeenMs, NULL AS icon FROM known_app")
     abstract suspend fun knownApps(): List<KnownAppEntity>
+
+    @Query("SELECT uid, packageName, icon IS NOT NULL AS hasIcon FROM known_app")
+    abstract suspend fun knownAppIcons(): List<KnownAppIcon>
 
     /** Blocking: never call it on the main thread. */
     @Query("SELECT icon FROM known_app WHERE packageName = :packageName AND icon IS NOT NULL ORDER BY lastSeenMs DESC LIMIT 1")

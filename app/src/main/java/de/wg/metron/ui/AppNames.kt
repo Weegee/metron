@@ -4,6 +4,7 @@ package de.wg.metron.ui
 import android.content.Context
 import android.content.pm.PackageManager
 import de.wg.metron.R
+import de.wg.metron.data.PackageMemory
 import de.wg.metron.core.analysis.SYSTEM_PACKAGE
 import de.wg.metron.store.KnownAppEntity
 
@@ -17,11 +18,17 @@ data class AppName(val name: String, val kind: NameKind = NameKind.INSTALLED, va
  * Names a row of the list: the installed app, else what Metron saw installed before ([known]), else what the number
  * of the UID says. Nothing is looked up outside the phone.
  */
-class AppNames(context: Context, private val known: List<KnownAppEntity>) {
+class AppNames(
+    context: Context,
+    private val known: List<KnownAppEntity>,
+    private val memory: PackageMemory = PackageMemory(context.applicationContext),
+) {
     private val app = context.applicationContext
     private val pm = app.packageManager
     private val uninstalledKept by lazy {
-        pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(PackageManager.MATCH_UNINSTALLED_PACKAGES.toLong()))
+        memory.of("uninstalled") {
+            pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(PackageManager.MATCH_UNINSTALLED_PACKAGES.toLong()))
+        }
     }
 
     /** [key] is the key of the row: a package name, "uid:N", or one of the two system keys. */
@@ -65,7 +72,7 @@ class AppNames(context: Context, private val known: List<KnownAppEntity>) {
             return installedLabel(it.packageName)?.let { label -> AppName(label, packageName = it.packageName) }
                 ?: removed(it.label, it.packageName)
         }
-        pm.getPackagesForUid(uid)?.firstOrNull()?.let { return ofPackage(it) }
+        memory.of("uid:$uid") { pm.getPackagesForUid(uid)?.firstOrNull() }?.let { return ofPackage(it) }
         val kept = uninstalledKept.firstOrNull { it.uid == uid } ?: return null
         return removed(pm.getApplicationLabel(kept).toString(), kept.packageName)
     }
@@ -73,10 +80,12 @@ class AppNames(context: Context, private val known: List<KnownAppEntity>) {
     private fun removed(label: String, packageName: String) =
         AppName(app.getString(R.string.app_removed, label), NameKind.REMOVED, packageName)
 
-    private fun installedLabel(packageName: String): String? = try {
-        pm.getApplicationLabel(pm.getApplicationInfo(packageName, PackageManager.ApplicationInfoFlags.of(0))).toString()
-    } catch (_: PackageManager.NameNotFoundException) {
-        null
+    private fun installedLabel(packageName: String): String? = memory.of("label:$packageName") {
+        try {
+            pm.getApplicationLabel(pm.getApplicationInfo(packageName, PackageManager.ApplicationInfoFlags.of(0))).toString()
+        } catch (_: PackageManager.NameNotFoundException) {
+            null
+        }
     }
 
     private companion object {

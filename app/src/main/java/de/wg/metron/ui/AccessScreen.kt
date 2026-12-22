@@ -19,11 +19,17 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -47,7 +53,8 @@ fun AccessContent(
     onClose: () -> Unit,
     onUsageSettings: () -> Unit,
     onCopy: () -> Unit,
-    onShizukuLink: () -> Unit,
+    /** False when no app can open the page. */
+    onShizukuLink: () -> Boolean,
     onShizukuConnect: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -93,7 +100,16 @@ fun AccessContent(
                         when {
                             access?.shizukuInstalled != true -> {
                                 Text(stringResource(R.string.access_shizuku_missing), style = MaterialTheme.typography.bodyMedium)
-                                OutlinedButton(onClick = onShizukuLink) { Text(stringResource(R.string.access_shizuku_link)) }
+                                var noBrowser by rememberSaveable { mutableStateOf(false) }
+                                OutlinedButton(onClick = { noBrowser = !onShizukuLink() }) {
+                                    Text(stringResource(R.string.access_shizuku_link))
+                                }
+                                if (noBrowser) {
+                                    Text(stringResource(R.string.access_shizuku_no_browser,
+                                        ShizukuUrl.removePrefix("https://").removeSuffix("/")),
+                                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error,
+                                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                                }
                             }
                             !access.shizukuRunning ->
                                 Text(stringResource(R.string.access_shizuku_stopped), style = MaterialTheme.typography.bodyMedium)

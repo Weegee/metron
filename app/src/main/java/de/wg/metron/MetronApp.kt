@@ -11,6 +11,7 @@ open class MetronApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        SnapshotRepository.dropOldCheckin(filesDir, cacheDir)
         Scheduling.ensureScheduled(this)
     }
 }

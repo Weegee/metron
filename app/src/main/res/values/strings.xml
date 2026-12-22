@@ -118,9 +118,9 @@
     <string name="row_active">%1$s active</string>
     <string name="list_empty">No app was active in this section.</string>
     <string name="locked_deep_title">Deep values missing</string>
-    <string name="locked_deep_text">CPU, wakelocks and share per app: unlock with adb or Shizuku</string>
+    <string name="locked_deep_text">Computing time, time kept awake and share per app: unlock with adb or Shizuku</string>
     <string name="locked_usage_title">Access missing</string>
-    <string name="locked_usage_text">Time per app with usage access, CPU and wakelocks with adb or Shizuku</string>
+    <string name="locked_usage_text">Time per app with usage access, computing and awake time with adb or Shizuku</string>
     <string name="locked_system">Share of screen, mobile network and system: unlock with adb or Shizuku</string>
     <string name="locked_open">Open access</string>
     <string name="finding_background_cpu">%1$s is active in the background: %2$s CPU since %3$s.</string>
@@ -143,7 +143,7 @@
     <string name="access_usage_text">Time in the foreground, data per app.</string>
     <string name="access_usage_allow">Allow in Settings</string>
     <string name="access_deep_title">Deep values</string>
-    <string name="access_deep_text">CPU, wakelocks, wake-up alarms, jobs and mobile radio per app. You need one of two ways.</string>
+    <string name="access_deep_text">Computing time, time kept awake, alarms, background jobs and mobile radio per app. You need one of two ways.</string>
     <string name="access_deep_via_adb">Granted with adb.</string>
     <string name="access_deep_via_shizuku">Connected through Shizuku.</string>
     <string name="access_adb_title">With adb from a computer</string>
@@ -153,6 +153,7 @@
     <string name="access_shizuku_title">With Shizuku</string>
     <string name="access_shizuku_missing">Shizuku gives apps rights like adb, right on the phone. It is not installed.</string>
     <string name="access_shizuku_link">Open the Shizuku website</string>
+    <string name="access_shizuku_no_browser">No app here opens web pages. Install a browser, then open %1$s.</string>
     <string name="access_shizuku_stopped">Shizuku is installed but not running. Start it in the Shizuku app.</string>
     <string name="access_shizuku_running">Shizuku is running: connect again after each restart</string>
     <string name="access_shizuku_connect">Connect with Shizuku</string>
@@ -197,7 +198,7 @@
     <string name="fact_packages">Packages</string>
     <string name="fact_active">Active</string>
     <string name="fact_radio_share">Radio busy, of the time on battery</string>
-    <string name="locked_app_values">CPU, wakelocks, wake-up alarms, jobs and GPS: unlock with adb or Shizuku</string>
+    <string name="locked_app_values">Computing time, time kept awake, alarms, background jobs and GPS: unlock with adb or Shizuku</string>
     <string name="system_other_parts">Other parts</string>
     <string name="system_kernel_wakelocks">Kernel wakelocks</string>
     <string name="system_wakeup_reasons">Wakeup reasons</string>
@@ -211,7 +212,7 @@
     <string name="export_sheet_raw">Raw data (batterystats)</string>
     <string name="export_sheet_raw_text">The last raw values as Android writes them</string>
     <string name="export_sheet_raw_locked">Needs deep values: unlock with adb or Shizuku</string>
-    <string name="export_failed">Export failed: %1$s</string>
+    <string name="export_failed">The export did not work.\nCause: %1$s</string>
     <string name="export_retry">Try again</string>
     <string name="app_unknown">Unknown app (ID %1$s)</string>
     <string name="row_estimate_only">only Android\'s estimate, no activity measured</string>
@@ -250,7 +251,7 @@
     <string name="component_flashlight">Torch</string>
     <string name="component_sensors">Sensors</string>
     <string name="component_memory">Memory</string>
-    <string name="component_system_services">Android services</string>
+    <string name="component_system_services">Android working for apps</string>
     <string name="component_phone">Phone calls</string>
     <string name="component_idle">Standby</string>
     <string name="component_value">%1$s, %2$s\u00A0mAh</string>

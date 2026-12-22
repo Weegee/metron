@@ -22,6 +22,7 @@ import de.wg.metron.core.analysis.SnapshotData
 import de.wg.metron.core.analysis.SystemPart
 import de.wg.metron.core.analysis.SYSTEM_PACKAGE
 import de.wg.metron.core.analysis.startsNewStatistics
+import de.wg.metron.data.PackageMemory
 import de.wg.metron.data.AccessDetector
 import de.wg.metron.data.AccessState
 import de.wg.metron.data.AndroidLiveReader
@@ -55,6 +56,7 @@ class MainViewModel(
     private val detector: AccessDetector,
     private val live: LiveReader = LiveReader.None,
     private val whenNew: CapacityWhenNew = CapacityWhenNew(app),
+    private val packages: PackageMemory = PackageMemory(app),
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
     private val access = MutableStateFlow<AccessState?>(null)
@@ -64,7 +66,7 @@ class MainViewModel(
     private val services = MutableStateFlow<Map<String, ServiceState>>(emptyMap())
     private val cache = ConcurrentHashMap<Long, SnapshotData>()
     /** Rebuilt with every state, so that a removed app is named as such at once. */
-    @Volatile private var appNames = AppNames(app, emptyList())
+    @Volatile private var appNames = AppNames(app, emptyList(), packages)
 
     /** Snapshots of the period since the charge and the newest row, kept for the detail views and the export. */
     @Volatile private var data: List<SnapshotData> = emptyList()
@@ -149,17 +151,19 @@ class MainViewModel(
         this.latest = latest
         val health = health(rows, latest)
         val whole = Analysis.report(data, Range.SINCE_CHARGE, latest.timeMs, health.capacityMah)
+        // Names and kinds of apps are asked for again only after a package changed.
+        packages.refresh()
         // A VPN has to keep running: that it does is no finding.
         val packagesOf = whole.apps.associate { it.key to it.packages }
         val report = whole.copy(findings = whole.findings.filterNot { f ->
-            f.kind == FindingKind.LONG_FOREGROUND_SERVICE && (packagesOf[f.subject] ?: listOf(f.subject)).any(live::isVpnApp)
+            f.kind == FindingKind.LONG_FOREGROUND_SERVICE && (packagesOf[f.subject] ?: listOf(f.subject)).any(::isVpnApp)
         })
         val timeline = TimelineBuilder.build(data, report.fromMs)
         val section = selection?.let { (a, b) ->
             Analysis.report(data.filter { it.timeMs in a..b }, Range.LAST_10_DAYS, b, health.capacityMah)
         }
         val shown = section ?: report
-        val resolver = AppNames(app, repository.dao.knownApps())
+        val resolver = AppNames(app, repository.dao.knownApps(), packages)
         appNames = resolver
         val keys = shown.apps.map { it.key to it.packages } + report.apps.map { it.key to it.packages } +
             report.findings.map { it.subject to emptyList() }
@@ -186,7 +190,7 @@ class MainViewModel(
             tab = tab,
             apps = shown.apps.map { app ->
                 AppRow(
-                    app, names[app.key] ?: app.key, app.packages.isNotEmpty() && app.packages.all(live::isAndroidService),
+                    app, names[app.key] ?: app.key, app.packages.isNotEmpty() && app.packages.all(::isAndroidService),
                     resolved[app.key]?.packageName,
                 )
             },
@@ -266,7 +270,9 @@ class MainViewModel(
         SystemDetailUi(
             part = part, level = s.level, parts = s.report?.system.orEmpty(),
             radioActiveMs = device?.mobileRadioActiveMs, unpluggedMs = device?.unpluggedMs,
-            kernelWakelocks = device?.kernelWakelockMs.orEmpty().entries.sortedByDescending { it.value }.take(10).map { it.key to it.value },
+            // Below a minute a row would read "0 min".
+            kernelWakelocks = device?.kernelWakelockMs.orEmpty().entries.filter { it.value >= MINUTE_MS }
+                .sortedByDescending { it.value }.take(10).map { it.key to it.value },
             wakeupReasons = device?.wakeupReasonCounts.orEmpty().entries.sortedByDescending { it.value }.take(10).map { it.key to it.value },
             powerSource = s.report?.powerSource,
             sharesPending = s.report?.sharesPending == true,
@@ -274,6 +280,11 @@ class MainViewModel(
             cpuUnattributed = s.report?.cpuUnattributed == true,
         )
     }.flowOn(Dispatchers.Default)
+
+    private fun isVpnApp(packageName: String) = packages.of("vpn:$packageName") { live.isVpnApp(packageName) }
+
+    private fun isAndroidService(packageName: String) =
+        packages.of("service:$packageName") { live.isAndroidService(packageName) }
 
     /**
      * Start of the period since the charge: with deep values the start named by the first snapshot of the same
@@ -304,6 +315,8 @@ class MainViewModel(
     fun knownIcon(packageName: String): ByteArray? = repository.dao.knownIcon(packageName)
 
     companion object {
+        private const val MINUTE_MS = 60_000L
+
         /** After this many charge cycles no battery holds all of its first capacity. */
         private const val WORN_CYCLES = 300
         private const val MIN_HEALTH = 30

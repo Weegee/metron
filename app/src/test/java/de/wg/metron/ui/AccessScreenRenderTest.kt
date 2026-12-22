@@ -22,7 +22,7 @@ class AccessScreenRenderTest(private val look: Look) {
 
     private fun access(name: String, state: AccessState) = compose.render("access-$name", look) {
         Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-            AccessContent(state, {}, {}, {}, {}, {})
+            AccessContent(state, {}, {}, {}, { true }, {})
         }
     }
 

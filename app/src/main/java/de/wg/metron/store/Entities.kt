@@ -132,3 +132,9 @@ class KnownAppEntity(
     /** A small PNG. */
     val icon: ByteArray? = null,
 )
+
+/** The part of a [KnownAppEntity] that a new snapshot changes. */
+class KnownAppSeen(val uid: Int, val packageName: String, val label: String, val lastSeenMs: Long)
+
+/** Whether the icon of a known app is stored. */
+class KnownAppIcon(val uid: Int, val packageName: String, val hasIcon: Boolean)

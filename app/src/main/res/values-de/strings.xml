@@ -118,9 +118,9 @@
     <string name="row_active">%1$s aktiv</string>
     <string name="list_empty">In diesem Abschnitt war keine App aktiv.</string>
     <string name="locked_deep_title">Tiefe Werte fehlen</string>
-    <string name="locked_deep_text">CPU, Wakelocks und Anteil je App: mit adb oder Shizuku freischalten</string>
+    <string name="locked_deep_text">Rechenzeit, Wachhalten und Anteil je App: mit adb oder Shizuku freischalten</string>
     <string name="locked_usage_title">Zugang fehlt</string>
-    <string name="locked_usage_text">Zeit je App mit dem Nutzungszugriff, CPU und Wakelocks mit adb oder Shizuku freischalten</string>
+    <string name="locked_usage_text">Zeit je App mit dem Nutzungszugriff, Rechen- und Wachzeit mit adb oder Shizuku freischalten</string>
     <string name="locked_system">Anteil von Bildschirm, Mobilfunk und System: mit adb oder Shizuku freischalten</string>
     <string name="locked_open">Zugang öffnen</string>
     <string name="finding_background_cpu">%1$s ist im Hintergrund aktiv: %2$s CPU seit %3$s.</string>
@@ -143,7 +143,7 @@
     <string name="access_usage_text">Zeit im Vordergrund, Daten je App.</string>
     <string name="access_usage_allow">In Einstellungen erlauben</string>
     <string name="access_deep_title">Tiefe Werte</string>
-    <string name="access_deep_text">CPU, Wakelocks, Weckalarme, Jobs und Mobilfunk je App. Du brauchst einen von zwei Wegen.</string>
+    <string name="access_deep_text">Rechenzeit, Wachhalten, Weckalarme, Hintergrundaufgaben und Mobilfunk je App. Dafür brauchst du einen von zwei Wegen.</string>
     <string name="access_deep_via_adb">Freigegeben mit adb.</string>
     <string name="access_deep_via_shizuku">Verbunden über Shizuku.</string>
     <string name="access_adb_title">Mit adb vom Computer</string>
@@ -153,6 +153,7 @@
     <string name="access_shizuku_title">Mit Shizuku</string>
     <string name="access_shizuku_missing">Shizuku gibt Apps Rechte wie adb, direkt auf dem Handy. Es ist nicht installiert.</string>
     <string name="access_shizuku_link">Shizuku-Seite öffnen</string>
+    <string name="access_shizuku_no_browser">Hier öffnet keine App Webseiten. Installier einen Browser und öffne %1$s.</string>
     <string name="access_shizuku_stopped">Shizuku ist installiert, läuft aber nicht. Starte es in der Shizuku-App.</string>
     <string name="access_shizuku_running">Shizuku läuft: nach jedem Neustart neu verbinden</string>
     <string name="access_shizuku_connect">Mit Shizuku verbinden</string>
@@ -197,7 +198,7 @@
     <string name="fact_packages">Pakete</string>
     <string name="fact_active">Aktiv</string>
     <string name="fact_radio_share">Funk aktiv, von der Zeit am Akku</string>
-    <string name="locked_app_values">CPU, Wakelocks, Weckalarme, Jobs und GPS: mit adb oder Shizuku freischalten</string>
+    <string name="locked_app_values">Rechenzeit, Wachhalten, Weckalarme, Hintergrundaufgaben und GPS: mit adb oder Shizuku freischalten</string>
     <string name="system_other_parts">Weitere Teile</string>
     <string name="system_kernel_wakelocks">Kernel-Wakelocks</string>
     <string name="system_wakeup_reasons">Weckgründe</string>
@@ -211,7 +212,7 @@
     <string name="export_sheet_raw">Rohdaten (batterystats)</string>
     <string name="export_sheet_raw_text">Die letzten Rohwerte, wie Android sie schreibt</string>
     <string name="export_sheet_raw_locked">Braucht tiefe Werte: mit adb oder Shizuku freischalten</string>
-    <string name="export_failed">Export fehlgeschlagen: %1$s</string>
+    <string name="export_failed">Der Export hat nicht geklappt.\nUrsache: %1$s</string>
     <string name="export_retry">Erneut versuchen</string>
     <string name="app_unknown">Unbekannte App (ID %1$s)</string>
     <string name="row_estimate_only">nur Schätzung von Android, keine Aktivität gemessen</string>
@@ -250,7 +251,7 @@
     <string name="component_flashlight">Taschenlampe</string>
     <string name="component_sensors">Sensoren</string>
     <string name="component_memory">Arbeitsspeicher</string>
-    <string name="component_system_services">Android-Dienste</string>
+    <string name="component_system_services">Arbeit von Android für Apps</string>
     <string name="component_phone">Telefonate</string>
     <string name="component_idle">Ruhezustand</string>
     <string name="component_value">%1$s, %2$s\u00A0mAh</string>

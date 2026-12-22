@@ -9,6 +9,7 @@ import de.wg.metron.core.analysis.SYSTEM_PACKAGE
 import de.wg.metron.core.analysis.isSystemUid
 import de.wg.metron.core.analysis.powerTotals
 import de.wg.metron.core.checkin.CheckinParser
+import de.wg.metron.core.checkin.withoutAccountNames
 import de.wg.metron.core.usage.UsageDumpParser
 import de.wg.metron.data.AccessDetector
 import de.wg.metron.data.AccessLevel
@@ -24,6 +25,7 @@ import de.wg.metron.data.DumpsysRunner
 import de.wg.metron.data.NetworkReader
 import de.wg.metron.data.UidTraffic
 import de.wg.metron.data.UsageReader
+import de.wg.metron.export.ExportWriter
 import de.wg.metron.data.shell.ShizukuBridge
 import java.io.File
 import kotlinx.coroutines.sync.Mutex
@@ -56,12 +58,15 @@ class SnapshotRepository(
     /** Nothing is written when the newest snapshot is younger than [minGapMs]; 0 always takes one. */
     suspend fun takeSnapshot(minGapMs: Long = MIN_GAP_MS): SnapshotOutcome = mutex.withLock {
         val now = clock()
+        val access = readAccess()
+        val level = access.level
+        // The raw export must not outlive the access it came through, nor the history.
+        if (level != AccessLevel.DEEP) lastCheckinFile.delete()
+        dropCheckinOlderThan(now - RETENTION_MS)
         val previous = dao.latest()
         if (previous != null && now - previous.timeMs in 0 until minGapMs) return SnapshotOutcome.Skipped
 
         val battery = readBattery()
-        val access = readAccess()
-        val level = access.level
         val usageRows = if (level == AccessLevel.BASIC) emptyList() else {
             val from = previous?.timeMs?.takeIf { it < now } ?: (now - FIRST_SECTION_MS)
             usageRows(from, now)
@@ -84,7 +89,7 @@ class SnapshotRepository(
                     if (block == null) {
                         failure = "PARSE"
                     } else {
-                        runCatching { lastCheckinFile.writeText(dump.text) }
+                        runCatching { lastCheckinFile.writeText(withoutAccountNames(dump.text)) }
                         learnedMah = block.battery?.maxLearnedCapacityUah?.takeIf { it > 0 }?.let { (it / 1000).toInt() }
                         // Without the charge of the second command there are no shares: it counts as a failed dump.
                         when (val usage = dumpsys.batterystatsUsage()) {
@@ -150,16 +155,28 @@ class SnapshotRepository(
     /** Names and icons of what is installed now; a failure here never costs the snapshot. */
     private suspend fun rememberApps(now: Long) {
         runCatching {
-            val icons = dao.knownApps().filter { it.icon != null }.associate { (it.uid to it.packageName) to it.icon }
-            dao.rememberApps(installedApps().map { app ->
-                val icon = icons[app.uid to app.packageName] ?: if (app.removable) appIcon(app.packageName) else null
-                KnownAppEntity(app.uid, app.packageName, app.label, now, icon)
+            // Icons are large: a row that has what it needs gets its name and date, and its icon is not touched.
+            val hasIcon = dao.knownAppIcons().associate { (it.uid to it.packageName) to it.hasIcon }
+            val (kept, new) = installedApps().partition { app ->
+                val icon = hasIcon[app.uid to app.packageName]
+                icon != null && (icon || !app.removable)
+            }
+            dao.seenAgain(kept.map { KnownAppSeen(it.uid, it.packageName, it.label, now) })
+            dao.rememberApps(new.map {
+                KnownAppEntity(it.uid, it.packageName, it.label, now, if (it.removable) appIcon(it.packageName) else null)
             })
             dao.forgetAppsUnseenSince(now - KNOWN_APPS_MS)
         }.onFailure { if (it is CancellationException) throw it }
     }
 
-    suspend fun deleteOlderThan(ms: Long): Int = dao.deleteOlderThan(ms)
+    suspend fun deleteOlderThan(ms: Long): Int {
+        dropCheckinOlderThan(ms)
+        return dao.deleteOlderThan(ms)
+    }
+
+    private fun dropCheckinOlderThan(ms: Long) {
+        if (lastCheckinFile.lastModified() < ms) lastCheckinFile.delete()
+    }
 
     private fun usageRows(fromMs: Long, toMs: Long): List<AppUsageEntity> {
         val rows = HashMap<String, LongArray>() // foreground, fgs, mobile, wifi, mobile bg, wifi bg
@@ -210,7 +227,17 @@ class SnapshotRepository(
         const val TOP_ROWS = 30
         const val KEPT_RUNS = 20
         const val KNOWN_APPS_MS = 60L * 24 * 60 * 60_000
-        const val LAST_CHECKIN_FILE = "last-checkin.txt"
+        const val LAST_CHECKIN_FILE = "checkin.txt"
+        /** Written by 0.1.2 and older, account names and all. */
+        private const val OLD_CHECKIN_FILE = "last-checkin.txt"
+
+        /** Once after the update: the old checkin text goes, and with it any export copied from it. */
+        fun dropOldCheckin(filesDir: File, cacheDir: File) {
+            val old = File(filesDir, OLD_CHECKIN_FILE)
+            if (!old.exists()) return
+            File(cacheDir, ExportWriter.DIRECTORY).deleteRecursively()
+            old.delete()
+        }
 
         fun create(context: Context): SnapshotRepository {
             val app = context.applicationContext

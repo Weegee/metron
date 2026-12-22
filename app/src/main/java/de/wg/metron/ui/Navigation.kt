@@ -4,6 +4,7 @@ package de.wg.metron.ui
 import androidx.compose.ui.graphics.asImageBitmap
 import android.graphics.BitmapFactory
 import android.animation.ValueAnimator
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -164,7 +165,7 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
                     copyCommands(context)
                     scope.launch { snackbar.showSnackbar(copied) }
                 },
-                onShizukuLink = { context.startActivity(Intent(Intent.ACTION_VIEW, ShizukuUrl.toUri())) },
+                onShizukuLink = { openPage(context, ShizukuUrl) },
                 onShizukuConnect = {
                     scope.launch { ShizukuBridge(context).requestPermission().collect { viewModel.refresh() } }
                 },
@@ -195,6 +196,14 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
             )
         }
     }
+}
+
+/** Opens [url] in another app; false when none can, instead of a crash. */
+fun openPage(context: Context, url: String): Boolean = try {
+    context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+    true
+} catch (_: ActivityNotFoundException) {
+    false
 }
 
 fun copyCommands(context: Context) {

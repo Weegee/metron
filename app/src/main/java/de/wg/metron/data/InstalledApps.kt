@@ -12,11 +12,18 @@ import java.io.ByteArrayOutputStream
 data class InstalledApp(val uid: Int, val packageName: String, val label: String, val removable: Boolean)
 
 /** What is installed now, so that an app keeps its name and icon after it is removed. */
-class InstalledApps(context: Context) {
+class InstalledApps(context: Context, private val memory: PackageMemory = PackageMemory(context.applicationContext)) {
     private val pm = context.applicationContext.packageManager
 
-    fun read(): List<InstalledApp> = pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(0)).map {
-        InstalledApp(it.uid, it.packageName, pm.getApplicationLabel(it).toString(), it.flags and ApplicationInfo.FLAG_SYSTEM == 0)
+    /** Read from the package service only after a change: every label costs a look into another app. */
+    fun read(): List<InstalledApp> {
+        memory.refresh()
+        return memory.of("installed") {
+            pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(0)).map {
+                InstalledApp(it.uid, it.packageName, pm.getApplicationLabel(it).toString(),
+                    it.flags and ApplicationInfo.FLAG_SYSTEM == 0)
+            }
+        }
     }
 
     /** The icon as a small PNG; null when the package is gone. */

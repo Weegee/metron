@@ -20,6 +20,7 @@ import de.wg.metron.data.InstalledApp
 import org.junit.Assert.assertArrayEquals
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -145,6 +146,52 @@ class SnapshotRepositoryTest {
     }
 
     @Test
+    fun theRawTextLosesAccountNamesBeforeItIsWritten() = runTest {
+        val sync = """9,10150,l,sy,"com.example.provider/com.example/person@example.org",12,1,-1,-1"""
+        repo(deep, DumpResult.Success(libRePods + sync, DeepSource.ADB_GRANT, 900)).takeSnapshot()
+        val written = lastCheckin.readText()
+        assertTrue(""""com.example.provider/com.example",12""" in written)
+        assertFalse("person@example.org" in written)
+    }
+
+    @Test
+    fun theRawTextGoesWithTheAccessAndWithTheHistory() = runTest {
+        repo(deep).takeSnapshot(0)
+        assertTrue(lastCheckin.isFile)
+        // Also when no snapshot is due yet: the access is gone now.
+        repo(basic).takeSnapshot()
+        assertFalse(lastCheckin.exists())
+
+        val failing = repo(deep, DumpResult.Failure(DumpFailure.TIMEOUT, "test"))
+        repo(deep).takeSnapshot(0)
+        failing.takeSnapshot(0)
+        assertTrue(lastCheckin.isFile)
+        lastCheckin.setLastModified(now - SnapshotRepository.RETENTION_MS - 1)
+        failing.takeSnapshot(0)
+        assertFalse(lastCheckin.exists())
+
+        repo(deep).takeSnapshot(0)
+        lastCheckin.setLastModified(now - SnapshotRepository.RETENTION_MS - 1)
+        failing.deleteOlderThan(now - SnapshotRepository.RETENTION_MS)
+        assertFalse(lastCheckin.exists())
+    }
+
+    @Test
+    fun theCheckinTextOfAnOlderVersionGoesOnceWithItsExport() {
+        val files = File(context.cacheDir, "old-files").apply { mkdirs() }
+        val cache = File(context.cacheDir, "old-cache")
+        val old = File(files, "last-checkin.txt").apply { writeText("old") }
+        val export = File(cache, "exports/metron-checkin.txt").apply { parentFile!!.mkdirs(); writeText("old") }
+        SnapshotRepository.dropOldCheckin(files, cache)
+        assertFalse(old.exists())
+        assertFalse(export.exists())
+        // Without the old file an export of this version stays.
+        export.apply { parentFile!!.mkdirs(); writeText("new") }
+        SnapshotRepository.dropOldCheckin(files, cache)
+        assertTrue(export.exists())
+    }
+
+    @Test
     fun installedAppsAreRememberedFor60Days() = runTest {
         var installed = listOf(
             InstalledApp(10101, "org.example.notes", "Notes", removable = true),
@@ -168,9 +215,18 @@ class SnapshotRepositoryTest {
         assertEquals("Notes", kept.getValue("org.example.notes").label)
         assertEquals(now - 30L * 24 * 60 * 60_000, kept.getValue("org.example.notes").lastSeenMs)
         assertArrayEquals(byteArrayOf(1, 2), repo.dao.knownIcon("org.example.notes"))
-        assertNull(kept.getValue("android").icon)
+        assertNull(repo.dao.knownIcon("android"))
         assertEquals(listOf("org.example.notes"), icons)
-        now += 31L * 24 * 60 * 60_000
+        // A new name is written without reading the icon again, and the stored icon stays.
+        installed = installed.map { it.copy(label = "Android system") } +
+            InstalledApp(10101, "org.example.notes", "Notes 2", removable = true)
+        repo.takeSnapshot(0)
+        val renamed = repo.dao.knownApps().associate { it.packageName to it.label }
+        assertEquals(mapOf("android" to "Android system", "org.example.notes" to "Notes 2"), renamed)
+        assertArrayEquals(byteArrayOf(1, 2), repo.dao.knownIcon("org.example.notes"))
+        assertEquals(listOf("org.example.notes"), icons)
+        installed = installed.dropLast(1)
+        now += 61L * 24 * 60 * 60_000
         repo.takeSnapshot(0)
         assertEquals(listOf("android"), repo.dao.knownApps().map { it.packageName })
     }
