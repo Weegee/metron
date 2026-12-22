@@ -48,8 +48,8 @@ process (90000 to 99999). Nothing is looked up outside the phone.
 
 Health compares the capacity the battery has now with the capacity it had when new.
 
-- Now, first that exists: what Android has learned (`bt`, deep access, stored per snapshot); the median of the last five
-  runs; the charge counter at the current level, which reads a few percent high.
+- Now, first that exists: the learned capacity of `bt` (what the battery reports as full; deep access, stored per
+  snapshot); the median of the last five runs; the charge counter at the current level, which reads a few percent high.
 - A run is worked out from snapshots alone (`core/.../analysis/Capacity.kt`): charging or discharging over at least 20
   points of level. Finished runs stay in the table `capacity_run` (newest 20), longer than the snapshots.
 - When new: what the person entered (preferences), else `battery.capacity` of the framework's `power_profile`, where a

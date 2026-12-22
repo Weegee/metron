@@ -30,7 +30,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import de.wg.metron.R
-import de.wg.metron.core.analysis.PowerSource
 
 /** What one thing means: its plain name, the explanation, what is normal and the technical term. */
 data class Explanation(
@@ -79,11 +78,10 @@ fun ExplanationBody(explanation: Explanation) {
 /** The (i) texts that more than one screen shows. */
 object Explanations {
     @Composable
-    fun period(level: Level, source: PowerSource?) = Explanation(
+    fun period(level: Level) = Explanation(
         stringResource(R.string.info_period_title),
         if (level != Level.DEEP) stringResource(R.string.info_period_meaning)
-        else stringResource(R.string.info_period_meaning_deep) +
-            (if (chargerLeftOut(level, source)) " " + stringResource(R.string.info_period_charger) else ""),
+        else stringResource(R.string.info_period_meaning_deep) + " " + stringResource(R.string.info_period_charger),
     )
 
     /** [inUnattributed]: there is a "Not attributed" which the computing power is therefore part of. */
@@ -91,17 +89,14 @@ object Explanations {
     fun noCpuText(inUnattributed: Boolean): String = stringResource(R.string.no_cpu) +
         if (inUnattributed) " " + stringResource(R.string.no_cpu_unattributed) else ""
 
-    /**
-     * Only Android's own statistics leave out the time on the charger: screen times from usage events count it, and
-     * so do the charge values of the checkin dump.
-     */
-    fun chargerLeftOut(level: Level, source: PowerSource?) = level == Level.DEEP && source != PowerSource.CHECKIN
+    /** Android's statistics leave out the time on the charger; screen times from usage events count it. */
+    fun chargerLeftOut(level: Level) = level == Level.DEEP
 
     /** [list]: beside a list, whose rows also name their main cause. */
     @Composable
-    fun share(source: PowerSource?, list: Boolean = false, noCpu: Boolean = false, cpuUnattributed: Boolean = false) = Explanation(
+    fun share(list: Boolean = false, noCpu: Boolean = false, cpuUnattributed: Boolean = false) = Explanation(
         stringResource(R.string.info_share_title),
-        stringResource(if (source == PowerSource.CHECKIN) R.string.info_share_meaning_charging else R.string.info_share_meaning) +
+        stringResource(R.string.info_share_meaning) +
             (if (noCpu) "\n\n" + noCpuText(cpuUnattributed) else "") +
             (if (list) "\n\n" + stringResource(R.string.info_main_cause) else "") + "\n\n" + stringResource(R.string.info_apps_system),
         stringResource(R.string.info_share_normal),

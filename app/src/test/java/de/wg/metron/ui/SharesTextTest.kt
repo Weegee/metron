@@ -51,13 +51,14 @@ class SharesTextTest {
     }
 
     @Test
-    fun onTheChargerTheTimeIsOnlyLeftOutWhereAndroidLeavesItOut() {
+    fun onTheChargerTheTimeIsLeftOutOfAndroidsStatisticsOnly() {
         val both = context.getString(R.string.start_charging) + " " + context.getString(R.string.start_charging_not_counted)
         var state by mutableStateOf(UiFixtures.charging)
         compose.setContent { MetronTheme { StartScreen(state, {}, {}, {}, {}, {}, {}) } }
         compose.onNodeWithText(both).assertExists()
+        // The same with the values of the checkin: they count the time on battery too.
         state = UiFixtures.charging.copy(report = UiFixtures.charging.report!!.copy(powerSource = PowerSource.CHECKIN))
-        compose.onNodeWithText(context.getString(R.string.start_charging)).assertExists()
+        compose.onNodeWithText(both).assertExists()
         state = UiFixtures.usage.copy(plugged = true)
         compose.onNodeWithText(context.getString(R.string.start_charging)).assertExists()
     }

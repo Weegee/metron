@@ -15,7 +15,7 @@ to send it. The file goes through the Android share sheet; Metron has no network
 
 - The period is the one the export sheet shows, with date and time.
 - Shares are of what the battery gave out, time on the charger not counted; what Android names no cause for is
-  "Not attributed". The report says when an older Android version does not allow this.
+  "Not attributed".
 - JSON names the source in `powerSource` (`USAGE` or `CHECKIN`) and lists the `components` of each app.
 - The JSON field names are English; missing values are `null` and never left out. Later versions only add fields.
 - Without deep values the app values that need them read "n/a (needs adb or Shizuku)", and **Raw data** shows "Needs deep values"

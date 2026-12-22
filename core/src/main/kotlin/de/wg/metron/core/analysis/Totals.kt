@@ -37,7 +37,7 @@ enum class PowerSource {
     /** `dumpsys batterystats --usage`: time on battery only. */
     USAGE,
 
-    /** The checkin itself, on Android versions whose `--usage` has no battery-only values: charging time counts. */
+    /** The checkin itself, where `--usage` has no values per power state (Android 14 and 15): time on battery too. */
     CHECKIN,
 }
 

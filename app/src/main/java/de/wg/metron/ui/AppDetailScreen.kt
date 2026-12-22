@@ -91,7 +91,7 @@ fun AppDetailScreen(
                     Text(stringResource(R.string.detail_no_values), style = MaterialTheme.typography.bodyLarge)
                 } else {
                     ComponentsSection(app, format)
-                    val share = Explanations.share(detail.powerSource, noCpu = detail.noCpu, cpuUnattributed = detail.cpuUnattributed)
+                    val share = Explanations.share(noCpu = detail.noCpu, cpuUnattributed = detail.cpuUnattributed)
                     val chart = LocalChartColors.current
                     val context = LocalContext.current
                     val explain = FactExplanations(context, detail.level)

@@ -5,7 +5,6 @@ import android.content.Context
 import de.wg.metron.R
 import de.wg.metron.core.analysis.FindingKind
 import de.wg.metron.core.analysis.Level
-import de.wg.metron.core.analysis.PowerSource
 import de.wg.metron.core.analysis.Range
 import de.wg.metron.core.analysis.SystemPart
 import de.wg.metron.core.export.Column
@@ -27,8 +26,7 @@ class AndroidExportText(private val context: Context) : ExportText {
     override fun levels(from: Int, to: Int) = s(R.string.export_levels, from, to)
     override fun drainPerHour(value: String) = s(R.string.export_drain_per_hour, value)
     override fun findingCount(count: Int) = context.resources.getQuantityString(R.plurals.export_finding_count, count, count)
-    override fun powerNote(source: PowerSource) =
-        s(if (source == PowerSource.USAGE) R.string.export_power_on_battery else R.string.export_power_with_charging)
+    override fun powerNote() = s(R.string.export_power_on_battery)
     override fun findingsHeading() = s(R.string.export_findings_heading)
     override fun noFindings() = s(R.string.export_no_findings)
     override fun findingKind(kind: FindingKind) = s(when (kind) {

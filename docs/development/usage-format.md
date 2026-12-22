@@ -42,15 +42,15 @@ were taken, no code. The test dump in `core/src/test/resources/usage/` is invent
 - "Not attributed": `actual drain` minus all of the above, when positive. The base is the larger of the two, so the
   shares add up to 100 % and nothing is scaled up.
 
-An output without any `on battery` section (older Android) makes Metron use the checkin's `pwi` values: an app without
-its screen part, plus `scrn` and `idle`. `cell`, `wifi`, `blue` and `gnss` are left out, because their charge is inside
-the app values already. These values include charging time, and the app says so.
+An output without any `on battery` section (Android 14 and 15) makes Metron use the checkin's `pwi` values: an app
+without its screen part, plus `scrn` and `idle`. `cell`, `wifi`, `blue` and `gnss` are left out, because their charge
+is inside the app values already. On these versions the `pwi` values count time on battery only.
 
 ## What the checkin counters cover
 
 In `BatteryStatsImpl` (same branch) the counters run on on-battery time bases: CPU time, foreground service time,
 process states, network bytes, screen and mobile radio times only on battery; partial wakelocks and wake-up alarms
-only on battery with the screen off. Only the `pwi` charge values include time on the charger.
+only on battery with the screen off.
 
 ## Limits of the parser
 

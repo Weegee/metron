@@ -213,7 +213,7 @@ private fun StartContent(
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.weight(1f).semantics { heading() },
                     )
-                    InfoButton(Explanations.period(state.level, state.report?.powerSource))
+                    InfoButton(Explanations.period(state.level))
                 }
                 val sums = listSums(state)
                 // Both segments as high as the higher one, when a large font wraps one of them.
@@ -246,7 +246,7 @@ private fun StartContent(
                             else -> R.string.list_caption_screen
                         }
                         Note(stringResource(caption), Modifier.weight(1f))
-                        if (source != null) InfoButton(Explanations.share(source, list = true, noCpu = noCpu, cpuUnattributed = cpuUnattributed))
+                        if (source != null) InfoButton(Explanations.share(list = true, noCpu = noCpu, cpuUnattributed = cpuUnattributed))
                     }
                     if (noCpu) Note(Explanations.noCpuText(cpuUnattributed))
                 }
@@ -348,7 +348,7 @@ private fun Hero(state: StartUiState, format: Format, modifier: Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(format.wholePercent(state.levelPercent ?: 0), style = MaterialTheme.typography.displayMedium)
         if (state.plugged) {
-            val left = Explanations.chargerLeftOut(state.level, state.report?.powerSource)
+            val left = Explanations.chargerLeftOut(state.level)
             Text(
                 stringResource(R.string.start_charging) +
                     (if (left) " " + stringResource(R.string.start_charging_not_counted) else ""),

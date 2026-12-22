@@ -4,7 +4,6 @@ package de.wg.metron.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.junit4.createComposeRule
-import de.wg.metron.core.analysis.PowerSource
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -21,7 +20,7 @@ class ExplainRenderTest(private val look: Look) {
     private fun sheet(name: String, explanation: @Composable () -> Explanation) =
         compose.render("explain-$name", look) { Sheet { ExplanationBody(explanation()) } }
 
-    @Test fun share() = sheet("share") { Explanations.share(PowerSource.USAGE) }
+    @Test fun share() = sheet("share") { Explanations.share() }
 
     @Test fun health() = sheet("health") {
         healthExplanation(UiFixtures.deep.health!!, Format(LocalContext.current)) {}
