@@ -51,7 +51,7 @@ abstract class MetronDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE snapshot ADD COLUMN statsAgeMs INTEGER")
                 db.execSQL("ALTER TABLE snapshot ADD COLUMN elapsedRealtimeMs INTEGER")
-                db.execSQL("ALTER TABLE snapshot ADD COLUMN bootCount INTEGER")
+                db.execSQL("ALTER TABLE snapshot ADD COLUMN bootId TEXT")
             }
         }
 

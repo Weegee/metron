@@ -83,7 +83,7 @@ class MigrationTest {
             assertEquals(900L, row.unpluggedMs)
             assertNull(row.statsAgeMs)
             assertNull(row.elapsedRealtimeMs)
-            assertNull(row.bootCount)
+            assertNull(row.bootId)
         }
         db.close()
     }

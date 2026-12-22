@@ -45,7 +45,7 @@ object SnapshotMapping {
         return SnapshotData(
             timeMs = s.timeMs, levelPercent = s.levelPercent, plugged = s.plugged, screenOn = s.screenOn,
             level = effective, device = device, uids = uids.map { it.toTotals() },
-            elapsedMs = s.elapsedRealtimeMs, bootCount = s.bootCount,
+            elapsedMs = s.elapsedRealtimeMs, bootId = s.bootId,
             appUsage = usage.map {
                 AppSlice(it.packageName, it.foregroundMs, it.foregroundServiceMs, it.mobileBytes, it.wifiBytes,
                     it.mobileBackgroundBytes, it.wifiBackgroundBytes)

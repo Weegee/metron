@@ -130,7 +130,7 @@ class WindowsTest {
     /** A snapshot that knows the age of its statistics, the time since the phone started and which start that is. */
     private fun aged(time: Long, age: Long, up: Long, boot: Int, unplugged: Long, cpu: Long, windowStart: Long = start) =
         deep(time, windowStart, unplugged, cpu).let {
-            it.copy(device = it.device!!.copy(statsAgeMs = age), elapsedMs = up, bootCount = boot)
+            it.copy(device = it.device!!.copy(statsAgeMs = age), elapsedMs = up, bootId = "start $boot")
         }
 
     @Test
@@ -163,7 +163,8 @@ class WindowsTest {
     fun timeSwitchedOffIsNotInTheAge() {
         val first = aged(start + 2 * HOUR, 2 * HOUR, 5 * HOUR, 3, HOUR, 1_000)
         // Off for 8 hours, 10 minutes after the snapshot; read 20 minutes after the start.
-        val next = aged(start + 10 * HOUR + 30 * minute, 2 * HOUR + 30 * minute, 20 * minute, 4, HOUR + 30 * minute, 2_000)
+        val next = aged(start + 10 * HOUR + 30 * minute, 2 * HOUR + 30 * minute, 20 * minute, 4, HOUR + 30 * minute, 2_000,
+            start + 10 * HOUR + 10 * minute)
         assertEquals(false, startsNewStatistics(first, next))
     }
 
@@ -172,13 +173,13 @@ class WindowsTest {
         val first = aged(start + 3 * HOUR, 3 * HOUR, 4 * HOUR, 3, 2 * HOUR, 40_000)
         // Android saved last 10 minutes before the snapshot and loads that.
         val back = aged(start + 3 * HOUR + 15 * minute, 2 * HOUR + 55 * minute - 30_000, 5 * minute, 4,
-            HOUR + 50 * minute, 38_000)
+            HOUR + 50 * minute, 38_000, start + 3 * HOUR + 10 * minute)
         assertEquals(false, startsNewStatistics(first, back))
         val lost = Windows.sumOfDifferences(listOf(first, back))!!
         assertEquals(0L, lost.first.unpluggedMs)
         assertEquals(0L, lost.second.single().cpuMs)
         val later = aged(start + 4 * HOUR + 15 * minute, 3 * HOUR + 55 * minute - 30_000, HOUR + 5 * minute, 4,
-            2 * HOUR + 50 * minute, 45_000)
+            2 * HOUR + 50 * minute, 45_000, start + 3 * HOUR + 10 * minute)
         val sum = Windows.sumOfDifferences(listOf(first, back, later))!!
         assertEquals(HOUR, sum.first.unpluggedMs)
         assertEquals(7_000L, sum.second.single().cpuMs)
@@ -188,7 +189,8 @@ class WindowsTest {
     fun aHardSwitchOffThatLosesHoursKeepsTheStatistics() {
         // 20 hours old, off 5 minutes after the snapshot, 2 hours of them never saved; started again 5 minutes later.
         val first = aged(start + 20 * HOUR, 20 * HOUR, 30 * HOUR, 3, 10 * HOUR, 40_000)
-        val back = aged(start + 20 * HOUR + 15 * minute, 18 * HOUR + 5 * minute - 30_000, 5 * minute, 4, 9 * HOUR, 36_000)
+        val back = aged(start + 20 * HOUR + 15 * minute, 18 * HOUR + 5 * minute - 30_000, 5 * minute, 4, 9 * HOUR, 36_000,
+            start + 20 * HOUR + 10 * minute)
         assertEquals(false, startsNewStatistics(first, back))
     }
 
@@ -196,7 +198,8 @@ class WindowsTest {
     fun statisticsStartedShortlyBeforeARestartAreNew() {
         // New 10 minutes after the snapshot, restarted 20 minutes later, read 5 minutes after that.
         val first = aged(start + 3 * HOUR, 3 * HOUR, 4 * HOUR, 3, 2 * HOUR, 40_000)
-        val next = aged(start + 3 * HOUR + 35 * minute, 25 * minute - 30_000, 5 * minute, 4, 15 * minute, 1_000)
+        val next = aged(start + 3 * HOUR + 35 * minute, 25 * minute - 30_000, 5 * minute, 4, 15 * minute, 1_000,
+            start + 3 * HOUR + 10 * minute)
         assertTrue(startsNewStatistics(first, next))
     }
 
@@ -204,8 +207,39 @@ class WindowsTest {
     fun statisticsStartedAfterARestartAreNew() {
         val first = aged(start + 3 * HOUR, 3 * HOUR, 4 * HOUR, 3, 2 * HOUR, 40_000)
         // Charged after the restart: younger than the time since the phone started, however large the counters.
-        val after = aged(start + 8 * HOUR, HOUR, 2 * HOUR, 4, 30 * minute, 90_000)
+        val after = aged(start + 8 * HOUR, HOUR, 2 * HOUR, 4, 30 * minute, 90_000, start + 7 * HOUR)
         assertTrue(startsNewStatistics(first, after))
+    }
+
+    @Test
+    fun aRestartOfTheSystemServiceKeepsTheStatistics() {
+        // The kernel runs on, 120 hours already; the statistics lack the minute since Android last saved them.
+        val first = aged(start + 20 * HOUR, 20 * HOUR, 120 * HOUR, 3, 10 * HOUR, 40_000)
+        for (named in listOf(start, start + 2_000)) {
+            val next = aged(start + 20 * HOUR + 15 * minute, 20 * HOUR + 14 * minute, 120 * HOUR + 15 * minute, 3,
+                10 * HOUR + 14 * minute, 39_000, named)
+            assertEquals("named start $named", false, startsNewStatistics(first, next))
+            assertEquals(0L, Windows.sumOfDifferences(listOf(first, next))!!.second.single().cpuMs)
+        }
+    }
+
+    @Test
+    fun statisticsStartedRightAfterASnapshotAreNew() {
+        val first = aged(start + 3 * HOUR, 3 * HOUR, 4 * HOUR, 3, 2 * HOUR, 40_000)
+        val next = aged(start + 3 * HOUR + 30 * minute, 30 * minute - 5_000, 4 * HOUR + 30 * minute, 3, 30 * minute, 90_000,
+            start + 3 * HOUR + 5_000)
+        assertTrue(startsNewStatistics(first, next))
+    }
+
+    @Test
+    fun aLongTimeSwitchedOffLeavesTheNamedStartToDecide() {
+        // A hard switch-off lost 10 minutes and the phone was off longer than the statistics are old.
+        val first = aged(start + 3 * HOUR, 3 * HOUR, 30 * HOUR, 3, 2 * HOUR, 40_000)
+        fun back(named: Long) = aged(start + 11 * HOUR + 5 * minute, 2 * HOUR + 54 * minute, 5 * minute, 4,
+            HOUR + 55 * minute, 39_000, named)
+        assertEquals(false, startsNewStatistics(first, back(start)))
+        // With another start they cannot be told from new ones.
+        assertTrue(startsNewStatistics(first, back(start + 11 * HOUR)))
     }
 
     @Test

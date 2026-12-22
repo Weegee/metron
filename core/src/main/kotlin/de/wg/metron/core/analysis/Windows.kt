@@ -18,13 +18,10 @@ internal data class Window(
     val points: List<SnapshotData>,
 )
 
-/** The statistics' age and the time since the phone started are read a few seconds apart. */
+/** The age of the statistics and the time since the phone started are read shortly after each other. */
 private const val READ_TOLERANCE_MS = 10_000L
 
-/** The seconds from the start of the kernel to the creation of the statistics: across a restart their age lags that much. */
-private const val BOOT_TOLERANCE_MS = 60_000L
-
-/** What happened to the statistics between two snapshots; RESTORED after a hard switch-off, which loads older ones. */
+/** What happened to the statistics between two snapshots; RESTORED: Android loaded them again and may lack the last minutes. */
 private enum class Change { NONE, NEW, RESTORED }
 
 /**
@@ -56,22 +53,28 @@ private fun changeByAge(previous: SnapshotData, next: SnapshotData): Change? {
     val age = b.statsAgeMs ?: return null
     val upBefore = previous.elapsedMs ?: return null
     val up = next.elapsedMs ?: return null
-    val bootBefore = previous.bootCount ?: return null
-    val boot = next.bootCount ?: return null
-    // Within one start of the phone: statistics younger than the time between the snapshots began in between.
-    if (boot == bootBefore) return if (age < up - upBefore - READ_TOLERANCE_MS) Change.NEW else Change.NONE
+    val bootBefore = previous.bootId ?: return null
+    val boot = next.bootId ?: return null
+    // New statistics name a new start. The other way round proves nothing: a corrected clock moves the start too.
+    val sameStart = a.windowStartClockMs == b.windowStartClockMs
+    if (boot == bootBefore) {
+        val between = up - upBefore
+        return when {
+            age >= ageBefore + between - READ_TOLERANCE_MS -> Change.NONE
+            // Begun in between. Older than that, only Android's system service restarted and loaded what it had saved.
+            !sameStart && age <= between + READ_TOLERANCE_MS -> Change.NEW
+            else -> Change.RESTORED
+        }
+    }
     // What the statistics already held when the phone started this time.
     val saved = age - up
     return when {
+        sameStart -> Change.RESTORED
         saved < 0 -> Change.NEW
-        // As much as before: the same statistics. A fall of seconds is what a hard switch-off takes.
-        saved >= ageBefore - BOOT_TOLERANCE_MS -> when {
-            b.unpluggedMs >= a.unpluggedMs -> Change.NONE
-            a.unpluggedMs - b.unpluggedMs > BOOT_TOLERANCE_MS -> Change.NEW
-            else -> Change.RESTORED
-        }
-        // Statistics begun after [previous] are at most as old as the time from there to this start of the phone.
-        saved <= next.timeMs - up - previous.timeMs -> Change.NEW
+        // Older than anything that began between [previous] and this start of the phone.
+        saved > next.timeMs - up - previous.timeMs -> Change.RESTORED
+        // Here the age fits both; statistics that lost their last minutes look like new ones and count as such.
+        aCounterFell(previous, next, a, b) -> Change.NEW
         else -> Change.RESTORED
     }
 }
@@ -80,15 +83,19 @@ private fun changeByAge(previous: SnapshotData, next: SnapshotData): Change? {
  * The rule without the age: a counter fell, or the new start lies after [previous] and the time on battery fits
  * between it and [next].
  */
-private fun countersStartAnew(previous: SnapshotData, next: SnapshotData, a: DeviceTotals, b: DeviceTotals): Boolean {
-    if (b.unpluggedMs < a.unpluggedMs || fell(a.dischargeMah?.toDouble(), b.dischargeMah?.toDouble())) return true
+private fun countersStartAnew(previous: SnapshotData, next: SnapshotData, a: DeviceTotals, b: DeviceTotals): Boolean =
+    aCounterFell(previous, next, a, b) ||
+        b.windowStartClockMs > previous.timeMs && b.unpluggedMs <= next.timeMs - b.windowStartClockMs
+
+private fun aCounterFell(previous: SnapshotData, next: SnapshotData, a: DeviceTotals, b: DeviceTotals): Boolean {
+    if (b.unpluggedMs < a.unpluggedMs || b.screenOffMs < a.screenOffMs || b.screenOnMs < a.screenOnMs) return true
+    if (fell(a.dischargeMah?.toDouble(), b.dischargeMah?.toDouble())) return true
     // Drain from different sources measures different things.
     if (a.powerSource == b.powerSource && fell(a.drainMah, b.drainMah)) return true
     // Only UIDs in both: an app that was removed takes its counters with it.
     val before = previous.uids.associateBy { it.uid }
     val common = next.uids.filter { it.uid in before }
-    if (common.sumOf { it.cpuMs } < common.sumOf { before.getValue(it.uid).cpuMs }) return true
-    return b.windowStartClockMs > previous.timeMs && b.unpluggedMs <= next.timeMs - b.windowStartClockMs
+    return common.sumOf { it.cpuMs } < common.sumOf { before.getValue(it.uid).cpuMs }
 }
 
 private fun fell(before: Double?, after: Double?) = before != null && after != null && after < before
@@ -152,8 +159,8 @@ internal object Windows {
 
     /**
      * Sum of the differences of consecutive DEEP snapshots, or null when there is no usable pair.
-     * In new statistics (see [startsNewStatistics]) the later snapshot counts in full. After a hard switch-off the
-     * statistics lack what they counted last: a counter that went down counts as nothing. Else a single counter that
+     * In new statistics (see [startsNewStatistics]) the later snapshot counts in full. Statistics that
+     * Android loaded again may lack what they counted last: a counter that went down counts as nothing. Else a single counter that
      * goes down drops that difference.
      */
     fun sumOfDifferences(deep: List<SnapshotData>): Pair<DeviceTotals, List<UidTotals>>? {

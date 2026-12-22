@@ -9,9 +9,9 @@ data class SnapshotData(
     val timeMs: Long, val levelPercent: Int, val plugged: Boolean, val screenOn: Boolean,
     val level: Level, val device: DeviceTotals?, val uids: List<UidTotals>,
     val appUsage: List<AppSlice>,     // per package, for the slice since the previous snapshot
-    /** Time since the phone started and how often it has started, when the snapshot was read. */
+    /** When the snapshot was read: the time since the phone started, and the kernel's name for that start. */
     val elapsedMs: Long? = null,
-    val bootCount: Int? = null,
+    val bootId: String? = null,
 )
 data class AppSlice(val packageName: String, val foregroundMs: Long, val foregroundServiceMs: Long,
     val mobileBytes: Long, val wifiBytes: Long, val mobileBackgroundBytes: Long, val wifiBackgroundBytes: Long)

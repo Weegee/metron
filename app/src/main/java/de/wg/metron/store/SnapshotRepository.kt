@@ -6,7 +6,6 @@ import de.wg.metron.data.InstalledApps
 import de.wg.metron.data.InstalledApp
 import android.content.Context
 import android.os.SystemClock
-import android.provider.Settings
 import de.wg.metron.core.analysis.SYSTEM_PACKAGE
 import de.wg.metron.core.analysis.isSystemUid
 import de.wg.metron.core.analysis.powerTotals
@@ -54,7 +53,7 @@ class SnapshotRepository(
     private val installedApps: () -> List<InstalledApp> = { emptyList() },
     private val appIcon: (String) -> ByteArray? = { null },
     private val elapsedRealtime: () -> Long = SystemClock::elapsedRealtime,
-    private val bootCount: () -> Int? = { null },
+    private val bootId: () -> String? = { null },
 ) {
     private val mutex = Mutex()
     val dao: SnapshotDao get() = db.snapshots()
@@ -142,7 +141,7 @@ class SnapshotRepository(
             learnedCapacityMah = learnedMah,
             statsAgeMs = device?.statsAgeMs,
             elapsedRealtimeMs = readAt,
-            bootCount = bootCount(),
+            bootId = bootId(),
         )
         // Before the snapshot, so that whoever watches the snapshots finds the sessions already there.
         keepCapacityRuns(snapshot)
@@ -237,6 +236,7 @@ class SnapshotRepository(
         const val KEPT_RUNS = 20
         const val KNOWN_APPS_MS = 60L * 24 * 60 * 60_000
         const val LAST_CHECKIN_FILE = "checkin.txt"
+        private const val BOOT_ID = "/proc/sys/kernel/random/boot_id"
         /** Written by 0.1.2 and older, account names and all. */
         private const val OLD_CHECKIN_FILE = "last-checkin.txt"
 
@@ -267,9 +267,7 @@ class SnapshotRepository(
                 lastCheckinFile = File(app.filesDir, LAST_CHECKIN_FILE),
                 installedApps = installed::read,
                 appIcon = installed::icon,
-                bootCount = {
-                    runCatching { Settings.Global.getInt(app.contentResolver, Settings.Global.BOOT_COUNT) }.getOrNull()
-                },
+                bootId = { runCatching { File(BOOT_ID).readText().trim() }.getOrNull()?.ifEmpty { null } },
             )
         }
     }

@@ -48,8 +48,11 @@ data class SnapshotEntity(
     val statsAgeMs: Long? = null,
     /** `SystemClock.elapsedRealtime` when the statistics were read; null before schema 3. */
     val elapsedRealtimeMs: Long? = null,
-    /** `Settings.Global.BOOT_COUNT`; null before schema 3 or when Android does not say. */
-    val bootCount: Int? = null,
+    /**
+     * The kernel's random id of this start of the phone; null before schema 3 or when it cannot be read. Not
+     * `Settings.Global.BOOT_COUNT`: that also counts restarts of Android's system service alone.
+     */
+    val bootId: String? = null,
 )
 
 @Entity(

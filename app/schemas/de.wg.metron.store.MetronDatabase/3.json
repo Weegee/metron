@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 3,
-    "identityHash": "bff2982fb0f882e3c8e89800121646e2",
+    "identityHash": "0a47be4caf1e9807adb89abe53e6d66b",
     "entities": [
       {
         "tableName": "snapshot",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `timeMs` INTEGER NOT NULL, `levelPercent` INTEGER NOT NULL, `chargeCounterUah` INTEGER, `currentAverageUa` INTEGER, `temperatureDeciC` INTEGER, `voltageMv` INTEGER, `plugged` INTEGER NOT NULL, `screenOn` INTEGER NOT NULL, `cycleCount` INTEGER, `accessLevel` TEXT NOT NULL, `deepSource` TEXT, `windowStartClockMs` INTEGER, `unpluggedMs` INTEGER, `screenOffMs` INTEGER, `screenOnMs` INTEGER, `mobileRadioActiveMs` INTEGER, `dischargeMah` INTEGER, `checkinFailure` TEXT, `powerSource` TEXT, `usageDrainMah` REAL, `learnedCapacityMah` INTEGER, `statsAgeMs` INTEGER, `elapsedRealtimeMs` INTEGER, `bootCount` INTEGER)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `timeMs` INTEGER NOT NULL, `levelPercent` INTEGER NOT NULL, `chargeCounterUah` INTEGER, `currentAverageUa` INTEGER, `temperatureDeciC` INTEGER, `voltageMv` INTEGER, `plugged` INTEGER NOT NULL, `screenOn` INTEGER NOT NULL, `cycleCount` INTEGER, `accessLevel` TEXT NOT NULL, `deepSource` TEXT, `windowStartClockMs` INTEGER, `unpluggedMs` INTEGER, `screenOffMs` INTEGER, `screenOnMs` INTEGER, `mobileRadioActiveMs` INTEGER, `dischargeMah` INTEGER, `checkinFailure` TEXT, `powerSource` TEXT, `usageDrainMah` REAL, `learnedCapacityMah` INTEGER, `statsAgeMs` INTEGER, `elapsedRealtimeMs` INTEGER, `bootId` TEXT)",
         "fields": [
           {
             "fieldPath": "id",
@@ -135,9 +135,9 @@
             "affinity": "INTEGER"
           },
           {
-            "fieldPath": "bootCount",
-            "columnName": "bootCount",
-            "affinity": "INTEGER"
+            "fieldPath": "bootId",
+            "columnName": "bootId",
+            "affinity": "TEXT"
           }
         ],
         "primaryKey": {
@@ -556,7 +556,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'bff2982fb0f882e3c8e89800121646e2')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '0a47be4caf1e9807adb89abe53e6d66b')"
     ]
   }
 }
