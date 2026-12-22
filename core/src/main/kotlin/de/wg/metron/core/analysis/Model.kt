@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package de.wg.metron.core.analysis
+
+enum class Level { BASIC, USAGE, DEEP }
+enum class Range { SINCE_CHARGE, LAST_24H, LAST_10_DAYS }
+
+/** Input built by the app from Room rows; core never sees Android types. */
+data class SnapshotData(
+    val timeMs: Long, val levelPercent: Int, val plugged: Boolean, val screenOn: Boolean,
+    val level: Level, val device: DeviceTotals?, val uids: List<UidTotals>,
+    val appUsage: List<AppSlice>,     // per package, for the slice since the previous snapshot
+)
+data class AppSlice(val packageName: String, val foregroundMs: Long, val foregroundServiceMs: Long,
+    val mobileBytes: Long, val wifiBytes: Long, val mobileBackgroundBytes: Long, val wifiBackgroundBytes: Long)
+
+data class LevelPoint(val timeMs: Long, val levelPercent: Int, val plugged: Boolean, val screenOn: Boolean)
+
+data class AppReport(
+    val key: String,                  // package name, or "uid:N" for a shared UID, or "android"
+    val packages: List<String>,
+    val sharePercent: Double?,        // null below DEEP
+    val powerMah: Double?,
+    val onScreenMs: Long, val backgroundMs: Long?, val foregroundServiceMs: Long,
+    val cpuMs: Long?, val partialWakelockMs: Long?, val longestWakelockMs: Long?, val wakeupAlarms: Long?,
+    val jobCount: Long?, val gpsMs: Long?, val wifiScansBackground: Long?,
+    val mobileBytes: Long, val wifiBytes: Long, val mobileBackgroundBytes: Long,
+)
+enum class SystemPart { SCREEN, CELL, WIFI, BLUETOOTH, GNSS, IDLE, ANDROID_SYSTEM, OTHER }
+data class SystemReport(val part: SystemPart, val sharePercent: Double?, val powerMah: Double?, val activeMs: Long?)
+
+enum class FindingKind { BACKGROUND_CPU, STUCK_WAKELOCK, LONG_WAKELOCKS, FREQUENT_WAKEUPS, WIFI_SCANS,
+    FREQUENT_JOBS, BACKGROUND_GPS, MODEM_ACTIVE, LONG_FOREGROUND_SERVICE, BACKGROUND_DATA }
+data class Finding(
+    val kind: FindingKind, val subject: String,   // AppReport.key, or "system" for MODEM_ACTIVE
+    val value: Double, val threshold: Double,     // unit per kind, see Thresholds.kt
+    val windowMs: Long, val since: Long,          // window start (epoch ms)
+)
+
+data class Report(
+    val range: Range, val fromMs: Long, val toMs: Long, val level: Level,
+    val levelCurve: List<LevelPoint>,
+    val drainPercentPerHour: Double?, val drainScreenOffPercentPerHour: Double?,
+    val unpluggedMs: Long?, val screenOnMs: Long?, val screenOffMs: Long?,
+    val apps: List<AppReport>,       // sorted: sharePercent desc, else onScreenMs + foregroundServiceMs desc
+    val system: List<SystemReport>,
+    val findings: List<Finding>,     // sorted by value/threshold desc
+    /** Kinds that need DEEP and were not evaluated because the level is lower. */
+    val lockedFindingKinds: Set<FindingKind>,
+)

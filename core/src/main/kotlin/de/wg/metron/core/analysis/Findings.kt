@@ -1,0 +1,86 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package de.wg.metron.core.analysis
+
+import de.wg.metron.core.analysis.Thresholds as T
+
+/** The values of one app that the findings read; syncs count with jobs. */
+internal data class AppValues(
+    val key: String,
+    val onScreenMs: Long,
+    val cpuMs: Long?,
+    val longestWakelockMs: Long?,
+    val partialWakelockMs: Long?,
+    val wakeupAlarms: Long?,
+    val wifiScansBackground: Long?,
+    val jobsAndSyncs: Long?,
+    val gpsMs: Long?,
+    val foregroundServiceMs: Long,
+    val mobileBackgroundBytes: Long,
+)
+
+internal object Findings {
+    val deepKinds: Set<FindingKind> = setOf(
+        FindingKind.BACKGROUND_CPU, FindingKind.STUCK_WAKELOCK, FindingKind.LONG_WAKELOCKS, FindingKind.FREQUENT_WAKEUPS,
+        FindingKind.WIFI_SCANS, FindingKind.FREQUENT_JOBS, FindingKind.BACKGROUND_GPS, FindingKind.MODEM_ACTIVE,
+    )
+
+    fun locked(level: Level): Set<FindingKind> = if (level == Level.DEEP) emptySet() else deepKinds
+
+    fun evaluate(apps: List<AppValues>, device: DeviceTotals?, level: Level, windowMs: Long, since: Long): List<Finding> {
+        if (level == Level.BASIC || windowMs < T.MIN_WINDOW_MS) return emptyList()
+        val hours = windowMs.toDouble() / T.HOUR_MS
+        val perDay = windowMs.toDouble() / T.DAY_MS
+        val out = ArrayList<Finding>()
+        fun add(kind: FindingKind, subject: String, value: Double, threshold: Double) {
+            out += Finding(kind, subject, value, threshold, windowMs, since)
+        }
+        for (app in apps) {
+            val screen = app.onScreenMs.toDouble()
+            if (level == Level.DEEP) {
+                app.cpuMs?.let { cpu ->
+                    val limit = maxOf(T.BACKGROUND_CPU_MIN_MS.toDouble(), T.BACKGROUND_CPU_WINDOW_SHARE * windowMs)
+                    if (cpu >= limit && cpu > T.SCREEN_FACTOR * screen) add(FindingKind.BACKGROUND_CPU, app.key, cpu.toDouble(), limit)
+                }
+                app.longestWakelockMs?.let {
+                    if (it >= T.STUCK_WAKELOCK_MS) add(FindingKind.STUCK_WAKELOCK, app.key, it.toDouble(), T.STUCK_WAKELOCK_MS.toDouble())
+                }
+                app.partialWakelockMs?.let {
+                    val limit = T.LONG_WAKELOCKS_MS_PER_DAY * perDay
+                    if (it >= limit) add(FindingKind.LONG_WAKELOCKS, app.key, it.toDouble(), limit)
+                }
+                app.wakeupAlarms?.let {
+                    val rate = it / hours
+                    if (rate > T.WAKEUPS_PER_HOUR) add(FindingKind.FREQUENT_WAKEUPS, app.key, rate, T.WAKEUPS_PER_HOUR)
+                }
+                app.wifiScansBackground?.let {
+                    val rate = it / hours
+                    if (rate > T.WIFI_SCANS_PER_HOUR) add(FindingKind.WIFI_SCANS, app.key, rate, T.WIFI_SCANS_PER_HOUR)
+                }
+                app.jobsAndSyncs?.let {
+                    val rate = it / hours
+                    if (rate >= T.JOBS_PER_HOUR) add(FindingKind.FREQUENT_JOBS, app.key, rate, T.JOBS_PER_HOUR)
+                }
+                app.gpsMs?.let {
+                    if (it >= T.BACKGROUND_GPS_MIN_MS && it > T.SCREEN_FACTOR * screen) {
+                        add(FindingKind.BACKGROUND_GPS, app.key, it.toDouble(), T.BACKGROUND_GPS_MIN_MS.toDouble())
+                    }
+                }
+            }
+            val fgsLimit = T.FOREGROUND_SERVICE_MS_PER_DAY * perDay
+            if (app.foregroundServiceMs >= fgsLimit && app.foregroundServiceMs > T.SCREEN_FACTOR * screen) {
+                add(FindingKind.LONG_FOREGROUND_SERVICE, app.key, app.foregroundServiceMs.toDouble(), fgsLimit)
+            }
+            val dataLimit = T.BACKGROUND_DATA_BYTES_PER_DAY * perDay
+            if (app.mobileBackgroundBytes >= dataLimit) {
+                add(FindingKind.BACKGROUND_DATA, app.key, app.mobileBackgroundBytes.toDouble(), dataLimit)
+            }
+        }
+        if (level == Level.DEEP && device != null && device.screenOffMs >= T.MODEM_MIN_SCREEN_OFF_MS) {
+            val share = device.mobileRadioActiveMs.toDouble() / device.screenOffMs
+            if (share >= T.MODEM_ACTIVE_SHARE) add(FindingKind.MODEM_ACTIVE, SYSTEM_SUBJECT, share, T.MODEM_ACTIVE_SHARE)
+        }
+        return out.sortedByDescending { it.value / it.threshold }
+    }
+
+    const val SYSTEM_SUBJECT = "system"
+}

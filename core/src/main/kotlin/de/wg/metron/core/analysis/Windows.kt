@@ -1,0 +1,196 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package de.wg.metron.core.analysis
+
+/**
+ * Turns snapshots into the values of one range. With DEEP the checkin counters are cumulative since the last
+ * full charge, so a range is either the newest snapshot (since charge) or the sum of differences of
+ * consecutive snapshots. Below DEEP the per-slice usage values are added up.
+ */
+internal data class Window(
+    val fromMs: Long,
+    val toMs: Long,
+    /** Length the rates and per-day limits use: time on battery with DEEP, clock time below. */
+    val lengthMs: Long,
+    val level: Level,
+    val device: DeviceTotals?,
+    val uids: List<UidTotals>,
+    val slices: List<AppSlice>,
+    val points: List<SnapshotData>,
+)
+
+internal object Windows {
+    fun window(snapshots: List<SnapshotData>, range: Range, nowMs: Long): Window? {
+        val sorted = snapshots.filter { it.timeMs <= nowMs }.sortedBy { it.timeMs }
+        val latest = sorted.lastOrNull() ?: return null
+        return when (range) {
+            Range.SINCE_CHARGE -> sinceCharge(sorted, latest)
+            Range.LAST_24H -> between(sorted, latest, nowMs - Thresholds.DAY_MS)
+            Range.LAST_10_DAYS -> between(sorted, latest, nowMs - 10 * Thresholds.DAY_MS)
+        }
+    }
+
+    private fun sinceCharge(sorted: List<SnapshotData>, latest: SnapshotData): Window {
+        val device = latest.device
+        if (latest.level == Level.DEEP && device != null) {
+            val from = device.windowStartClockMs
+            return Window(from, latest.timeMs, device.unpluggedMs, Level.DEEP, device, latest.uids, emptyList(),
+                sorted.filter { it.timeMs >= from })
+        }
+        // Without the checkin the start is the last snapshot on the charger that came before one off it.
+        val unplugIndex = sorted.indices.lastOrNull { i -> i > 0 && sorted[i - 1].plugged && !sorted[i].plugged }
+        val from = if (unplugIndex != null) sorted[unplugIndex - 1].timeMs else sorted.first().timeMs
+        return usageWindow(sorted, latest, from)
+    }
+
+    private fun between(sorted: List<SnapshotData>, latest: SnapshotData, rangeFromMs: Long): Window {
+        val inRange = sorted.filter { it.timeMs >= rangeFromMs }
+        val from = maxOf(rangeFromMs, sorted.first().timeMs)
+        if (latest.level == Level.DEEP) {
+            val deep = inRange.filter { it.level == Level.DEEP && it.device != null }
+            val sum = sumOfDifferences(deep)
+            if (sum != null) {
+                return Window(from, latest.timeMs, sum.first.unpluggedMs, Level.DEEP, sum.first, sum.second, emptyList(), inRange)
+            }
+        }
+        return usageWindow(sorted, latest, from)
+    }
+
+    private fun usageWindow(sorted: List<SnapshotData>, latest: SnapshotData, from: Long): Window {
+        val after = sorted.filter { it.timeMs > from }
+        val level = if (latest.level == Level.BASIC) Level.BASIC else Level.USAGE
+        val slices = if (level == Level.BASIC) emptyList() else after.flatMap { it.appUsage }
+        return Window(from, latest.timeMs, latest.timeMs - from, level, null, emptyList(), slices,
+            sorted.filter { it.timeMs >= from })
+    }
+
+    /**
+     * Sum of the differences of consecutive DEEP snapshots, or null when there is no usable pair.
+     * After a batterystats reset (new window start) the later snapshot counts in full when its window began
+     * after the earlier snapshot; a counter that goes down without a new window drops that difference.
+     */
+    fun sumOfDifferences(deep: List<SnapshotData>): Pair<DeviceTotals, List<UidTotals>>? {
+        var device: DeviceTotals? = null
+        val uids = LinkedHashMap<Int, UidTotals>()
+        for (i in 1 until deep.size) {
+            val a = deep[i - 1]
+            val b = deep[i]
+            val da = a.device!!
+            val db = b.device!!
+            val step: Pair<DeviceTotals, List<UidTotals>> = when {
+                da.windowStartClockMs != db.windowStartClockMs ->
+                    if (db.windowStartClockMs >= a.timeMs) db to b.uids else continue
+                else -> {
+                    val d = minus(db, da) ?: continue
+                    val before = a.uids.associateBy { it.uid }
+                    d to b.uids.mapNotNull { u -> before[u.uid]?.let { minus(u, it) } ?: u.takeIf { before[u.uid] == null } }
+                }
+            }
+            device = device?.let { plus(it, step.first) } ?: step.first
+            for (u in step.second) uids[u.uid] = uids[u.uid]?.let { plus(it, u) } ?: u
+        }
+        return device?.let { it to uids.values.toList() }
+    }
+
+    private fun minus(b: DeviceTotals, a: DeviceTotals): DeviceTotals? {
+        val longs = listOf(b.unpluggedMs - a.unpluggedMs, b.screenOffMs - a.screenOffMs, b.screenOnMs - a.screenOnMs,
+            b.mobileRadioActiveMs - a.mobileRadioActiveMs)
+        if (longs.any { it < 0 }) return null
+        return DeviceTotals(
+            windowStartClockMs = b.windowStartClockMs,
+            unpluggedMs = longs[0], screenOffMs = longs[1], screenOnMs = longs[2], mobileRadioActiveMs = longs[3],
+            componentMah = b.componentMah.mapValues { (k, v) -> (v - (a.componentMah[k] ?: 0.0)).coerceAtLeast(0.0) },
+            kernelWakelockMs = b.kernelWakelockMs.mapValues { (k, v) -> (v - (a.kernelWakelockMs[k] ?: 0L)).coerceAtLeast(0L) },
+            wakeupReasonCounts = b.wakeupReasonCounts.mapValues { (k, v) -> (v - (a.wakeupReasonCounts[k] ?: 0L)).coerceAtLeast(0L) },
+            dischargeMah = if (b.dischargeMah != null && a.dischargeMah != null) (b.dischargeMah - a.dischargeMah).coerceAtLeast(0L) else null,
+        )
+    }
+
+    private fun plus(a: DeviceTotals, b: DeviceTotals) = DeviceTotals(
+        windowStartClockMs = b.windowStartClockMs,
+        unpluggedMs = a.unpluggedMs + b.unpluggedMs, screenOffMs = a.screenOffMs + b.screenOffMs,
+        screenOnMs = a.screenOnMs + b.screenOnMs, mobileRadioActiveMs = a.mobileRadioActiveMs + b.mobileRadioActiveMs,
+        componentMah = merge(a.componentMah, b.componentMah, Double::plus),
+        kernelWakelockMs = merge(a.kernelWakelockMs, b.kernelWakelockMs, Long::plus),
+        wakeupReasonCounts = merge(a.wakeupReasonCounts, b.wakeupReasonCounts, Long::plus),
+        dischargeMah = if (a.dischargeMah != null && b.dischargeMah != null) a.dischargeMah + b.dischargeMah else null,
+    )
+
+    private fun <V> merge(a: Map<String, V>, b: Map<String, V>, add: (V, V) -> V): Map<String, V> =
+        (a.keys + b.keys).associateWith { k -> a[k]?.let { x -> b[k]?.let { add(x, it) } ?: x } ?: b.getValue(k) }
+
+    /** Difference of one UID, or null when a counter went down (the UID was reset). */
+    private fun minus(b: UidTotals, a: UidTotals): UidTotals? {
+        val counters = listOf(
+            b.cpuMs - a.cpuMs, b.topMs - a.topMs, b.backgroundMs - a.backgroundMs, b.foregroundServiceMs - a.foregroundServiceMs,
+            b.partialWakelockMs - a.partialWakelockMs, b.wakelockCount - a.wakelockCount, b.wakeupAlarms - a.wakeupAlarms,
+            b.jobCount - a.jobCount, b.jobMs - a.jobMs, b.syncCount - a.syncCount, b.gpsMs - a.gpsMs,
+            b.wifiScanCountBackground - a.wifiScanCountBackground, b.mobileBytes - a.mobileBytes, b.wifiBytes - a.wifiBytes,
+            b.mobileBackgroundBytes - a.mobileBackgroundBytes, b.wifiBackgroundBytes - a.wifiBackgroundBytes,
+        )
+        if (counters.any { it < 0 } || b.powerMah < a.powerMah) return null
+        return UidTotals(
+            uid = b.uid, packages = b.packages,
+            powerMah = b.powerMah - a.powerMah, screenMah = (b.screenMah - a.screenMah).coerceAtLeast(0.0),
+            cpuMs = counters[0], topMs = counters[1], backgroundMs = counters[2], foregroundServiceMs = counters[3],
+            partialWakelockMs = counters[4],
+            // The longest wakelock is a maximum since the charge: it belongs to this step only when it grew.
+            longestWakelockMs = if (b.longestWakelockMs > a.longestWakelockMs) b.longestWakelockMs else 0L,
+            wakelockCount = counters[5], wakeupAlarms = counters[6], jobCount = counters[7], jobMs = counters[8],
+            syncCount = counters[9], gpsMs = counters[10], wifiScanCountBackground = counters[11],
+            mobileBytes = counters[12], wifiBytes = counters[13], mobileBackgroundBytes = counters[14],
+            wifiBackgroundBytes = counters[15],
+        )
+    }
+
+    private fun plus(a: UidTotals, b: UidTotals) = UidTotals(
+        uid = b.uid, packages = b.packages, powerMah = a.powerMah + b.powerMah, screenMah = a.screenMah + b.screenMah,
+        cpuMs = a.cpuMs + b.cpuMs, topMs = a.topMs + b.topMs, backgroundMs = a.backgroundMs + b.backgroundMs,
+        foregroundServiceMs = a.foregroundServiceMs + b.foregroundServiceMs,
+        partialWakelockMs = a.partialWakelockMs + b.partialWakelockMs,
+        longestWakelockMs = maxOf(a.longestWakelockMs, b.longestWakelockMs),
+        wakelockCount = a.wakelockCount + b.wakelockCount, wakeupAlarms = a.wakeupAlarms + b.wakeupAlarms,
+        jobCount = a.jobCount + b.jobCount, jobMs = a.jobMs + b.jobMs, syncCount = a.syncCount + b.syncCount,
+        gpsMs = a.gpsMs + b.gpsMs, wifiScanCountBackground = a.wifiScanCountBackground + b.wifiScanCountBackground,
+        mobileBytes = a.mobileBytes + b.mobileBytes, wifiBytes = a.wifiBytes + b.wifiBytes,
+        mobileBackgroundBytes = a.mobileBackgroundBytes + b.mobileBackgroundBytes,
+        wifiBackgroundBytes = a.wifiBackgroundBytes + b.wifiBackgroundBytes,
+    )
+
+    /** Level drop per hour over the time without charger between consecutive points; null without such time. */
+    fun drainPerHour(points: List<SnapshotData>): Double? {
+        var drop = 0.0
+        var time = 0L
+        for (i in 1 until points.size) {
+            val a = points[i - 1]
+            val b = points[i]
+            if (a.plugged || b.plugged) continue
+            drop += (a.levelPercent - b.levelPercent).coerceAtLeast(0)
+            time += b.timeMs - a.timeMs
+        }
+        return if (time > 0) drop * Thresholds.HOUR_MS / time else null
+    }
+
+    /**
+     * Level drop per hour with the screen off, DEEP only: steps between DEEP snapshots of one batterystats
+     * window that were at least 90 % screen off by the checkin's screenOffMs.
+     */
+    fun drainScreenOffPerHour(points: List<SnapshotData>): Double? {
+        var drop = 0.0
+        var time = 0L
+        for (i in 1 until points.size) {
+            val a = points[i - 1]
+            val b = points[i]
+            val da = a.device ?: continue
+            val db = b.device ?: continue
+            if (a.plugged || b.plugged || da.windowStartClockMs != db.windowStartClockMs) continue
+            val step = b.timeMs - a.timeMs
+            val off = db.screenOffMs - da.screenOffMs
+            if (step <= 0 || off < step * SCREEN_OFF_STEP_SHARE) continue
+            drop += (a.levelPercent - b.levelPercent).coerceAtLeast(0)
+            time += step
+        }
+        return if (time > 0) drop * Thresholds.HOUR_MS / time else null
+    }
+
+    private const val SCREEN_OFF_STEP_SHARE = 0.9
+}
