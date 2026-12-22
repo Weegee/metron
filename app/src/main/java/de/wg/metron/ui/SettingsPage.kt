@@ -1,0 +1,112 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package de.wg.metron.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import de.wg.metron.R
+import de.wg.metron.data.DeepSource
+
+/** What can be set or taken along: the access, the capacity when new and the export. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsPage(
+    state: StartUiState,
+    onBack: () -> Unit,
+    onOpenAccess: () -> Unit,
+    onCapacityWhenNew: () -> Unit,
+    onExport: () -> Unit,
+    snackbar: SnackbarHostState? = null,
+) {
+    val context = LocalContext.current
+    val format = remember(context) { Format(context) }
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.settings_title)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.action_back)) }
+                },
+            )
+        },
+        snackbarHost = { snackbar?.let { SnackbarHost(it) } },
+    ) { inner ->
+        Column(
+            Modifier.fillMaxSize().padding(inner).verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Column(Modifier.widthIn(max = MaxContentWidth).fillMaxWidth()) {
+                SettingRow(stringResource(R.string.access_title), accessText(state), onOpenAccess)
+                state.health?.let { health ->
+                    val value = health.designMah?.let { format.number(it.toDouble(), 0) }
+                    SettingRow(
+                        stringResource(R.string.capacity_dialog_title),
+                        when {
+                            value == null -> stringResource(R.string.health_unknown)
+                            health.enteredMah != null -> stringResource(R.string.settings_capacity_entered, value)
+                            else -> stringResource(R.string.settings_capacity_phone, value)
+                        },
+                        onCapacityWhenNew,
+                    )
+                }
+                if (state.report != null) {
+                    SettingRow(stringResource(R.string.export_sheet_title), stringResource(R.string.settings_export_text), onExport)
+                }
+            }
+        }
+    }
+}
+
+/** The level of access now, and for the deep values the way they come. */
+@Composable
+private fun accessText(state: StartUiState): String {
+    val access = state.access
+    return when {
+        access?.deepSource != null -> stringResource(R.string.export_access_line, stringResource(R.string.export_level_deep),
+            stringResource(if (access.deepSource == DeepSource.ADB_GRANT) R.string.export_source_adb else R.string.export_source_shizuku))
+        access?.usageAccess == true -> stringResource(R.string.export_level_usage)
+        else -> stringResource(R.string.export_level_basic)
+    }
+}
+
+@Composable
+private fun SettingRow(title: String, value: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 72.dp).clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Icon(painterResource(R.drawable.ic_chevron), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}

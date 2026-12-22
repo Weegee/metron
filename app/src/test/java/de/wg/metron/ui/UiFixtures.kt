@@ -223,4 +223,12 @@ object UiFixtures {
         findings = emptyList(), sharesPending = true, app = appDeep.app!!.copy(sharePercent = null),
         timeline = appDeep.timeline!!.copy(points = timeline(true).points, share = false, yMax = 100),
     )
+
+    val noFindings get() = deep.copy(findings = emptyList())
+    val fineFindings get() = noFindings.copy(
+        fine = listOf(
+            FineUi("app:org.example.pods", null, "LibrePods", "org.example.pods"),
+            FineUi("rule:MODEM_ACTIVE", de.wg.metron.core.analysis.FindingKind.MODEM_ACTIVE),
+        ),
+    )
 }

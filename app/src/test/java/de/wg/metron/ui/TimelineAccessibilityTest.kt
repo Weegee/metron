@@ -8,12 +8,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import de.wg.metron.R
@@ -85,10 +88,33 @@ class TimelineAccessibilityTest {
     }
 
     @Test
+    fun withDetailsTheNamesAreButtonsAndTheBodyStaysOneStop() {
+        val opened = ArrayList<LaneKind?>()
+        compose.setContent { MetronTheme { Timeline(timeline, selection, { selection = it }, description = "curve", onOpen = { opened += it }) } }
+        for (name in listOf(R.string.lane_screen, R.string.lane_cell, R.string.lane_cpu, R.string.lane_gps)) {
+            compose.onNodeWithText(context.getString(name)).assertHasClickAction().assertHeightIsAtLeast(48.dp).performClick()
+        }
+        assertEquals(listOf(LaneKind.SCREEN, LaneKind.CELL, LaneKind.CPU, LaneKind.GPS), opened.toList())
+        act(R.string.timeline_next)
+        assertEquals(steps[0] to steps[1], selection)
+        val open = node()[SemanticsActions.OnClick]
+        assertEquals(context.getString(R.string.timeline_open_level), open.label)
+        compose.runOnUiThread { open.action!!.invoke() }
+        assertNull(opened.last())
+        assertEquals(5, opened.size)
+    }
+
+    @Test
     @Config(qualifiers = "w411dp-h2000dp")
-    fun aRowIsReadAsOneAndAppsComeBeforeSystem() {
-        compose.setContent { MetronTheme { StartScreen(UiFixtures.deep, {}, {}, {}, {}, {}, {}) } }
+    fun aRowIsReadAsOne() {
+        compose.setContent { MetronTheme { Battery(UiFixtures.deep) } }
         compose.onNode(hasText(context.getString(R.string.health_cycles)) and hasText(UiFixtures.deep.health!!.cycleCount.toString())).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h2000dp")
+    fun appsComeBeforeSystem() {
+        compose.setContent { MetronTheme { History(UiFixtures.deep) } }
         fun index(id: Int) = compose.onNode(hasText(context.getString(id), substring = true) and isSelectable())
             .fetchSemanticsNode().config[SemanticsProperties.TraversalIndex]
         assertTrue(index(R.string.tab_apps) < index(R.string.tab_system))

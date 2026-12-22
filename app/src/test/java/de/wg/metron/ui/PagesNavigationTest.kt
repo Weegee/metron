@@ -1,0 +1,148 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package de.wg.metron.ui
+
+import android.content.Context
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.lifecycle.SavedStateHandle
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso
+import de.wg.metron.R
+import de.wg.metron.data.AccessDetector
+import de.wg.metron.data.AppUsage
+import de.wg.metron.data.BatteryReading
+import de.wg.metron.data.DumpFailure
+import de.wg.metron.data.DumpResult
+import de.wg.metron.data.DumpsysRunner
+import de.wg.metron.store.MetronDatabase
+import de.wg.metron.store.SnapshotRepository
+import java.io.File
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertFalse
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** The bar at the bottom, Back, the gear and the undo of a hidden finding. */
+@RunWith(RobolectricTestRunner::class)
+class PagesNavigationTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val db = Room.inMemoryDatabaseBuilder(context, MetronDatabase::class.java).allowMainThreadQueries().build()
+    private var now = 1_766_400_000_000L
+
+    private val repository = SnapshotRepository(
+        db = db,
+        readBattery = { BatteryReading(now, 64, 3_000_000, -200_000, -180_000, 300, 3900, false, 3, 2, 582, false) },
+        readAccess = { UiFixtures.accessUsage },
+        readUsage = { _, _ ->
+            listOf(AppUsage("org.example.music", 0, 12 * 60 * 60_000L)) +
+                (1..25).map { AppUsage("org.example.app%02d".format(it), (30 - it) * 60_000L, 0) }
+        },
+        readTraffic = { _, _ -> null },
+        dumpsys = object : DumpsysRunner {
+            override suspend fun batterystatsCheckin() = DumpResult.Failure(DumpFailure.NO_ACCESS, "test")
+            override suspend fun batterystatsUsage() = batterystatsCheckin()
+        },
+        packagesForUid = { emptyList() },
+        lastCheckinFile = File(context.cacheDir, "last-checkin-pages.txt"),
+        clock = { now },
+    )
+
+    @Before
+    fun start() {
+        runBlocking {
+            repository.takeSnapshot()
+            now += 2 * 60 * 60_000L
+            repository.takeSnapshot()
+        }
+        val detector = object : AccessDetector(context) {
+            override fun current() = UiFixtures.accessUsage
+        }
+        val vm = MainViewModel(context as android.app.Application, SavedStateHandle(), repository, detector) { now }
+        compose.setContent { MetronTheme { MetronNavHost(vm) } }
+        waitFor(text(R.string.ring_title))
+    }
+
+    @After
+    fun close() = db.close()
+
+    private fun text(id: Int) = context.getString(id)
+
+    private fun shown(text: String) = compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
+
+    private fun waitFor(text: String) = compose.waitUntil(5_000) { shown(text) }
+
+    /** The item of the bar at the bottom. */
+    private fun page(id: Int) = compose.onNode(hasText(text(id)) and isSelectable())
+
+    @Test
+    fun backLeadsToTheOverviewFirstAndThenOut() {
+        page(R.string.page_battery).performClick()
+        page(R.string.page_history).performClick()
+        Espresso.pressBack()
+        compose.waitForIdle()
+        page(R.string.page_overview).assertIsSelected()
+        compose.onNodeWithText(text(R.string.ring_title)).assertIsDisplayed()
+        assertFalse(compose.activity.onBackPressedDispatcher.hasEnabledCallbacks())
+    }
+
+    @Test
+    fun aPageIsFoundAsItWasLeft() {
+        val app = "org.example.app20 (removed)"
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText(app))
+        page(R.string.page_battery).performClick()
+        page(R.string.page_overview).performClick()
+        compose.onNodeWithText(app).assertIsDisplayed()
+    }
+
+    @Test
+    fun theGearLeadsToTheSettingsAndBackReturns() {
+        for (id in listOf(R.string.page_overview, R.string.page_history, R.string.page_findings, R.string.page_battery)) {
+            page(id).performClick()
+            compose.onNodeWithContentDescription(text(R.string.settings_title)).performClick()
+            compose.onNode(hasText(text(R.string.access_title)) and hasClickAction()).assertIsDisplayed()
+            Espresso.pressBack()
+            compose.waitForIdle()
+            page(id).assertIsSelected()
+        }
+    }
+
+    @Test
+    fun aHiddenFindingLeavesTheCountAndUndoBringsItBack() {
+        val one = context.resources.getQuantityString(R.plurals.findings_open, 1, 1)
+        compose.onNodeWithContentDescription(one).assertExists()
+        page(R.string.page_findings).performClick()
+        compose.onNodeWithText(text(R.string.findings_hide)).performClick()
+        waitFor(text(R.string.findings_none))
+        compose.onNodeWithContentDescription(one).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.action_undo)).performClick()
+        waitFor(text(R.string.findings_hide))
+        compose.onNodeWithContentDescription(one).assertExists()
+    }
+
+    @Test
+    fun fineCanBeTakenBackOnItsPage() {
+        page(R.string.page_findings).performClick()
+        compose.onNodeWithText(text(R.string.findings_fine)).performClick()
+        waitFor(text(R.string.findings_report_again))
+        compose.onNodeWithText(text(R.string.findings_report_again)).performClick()
+        waitFor(text(R.string.findings_hide))
+    }
+}

@@ -2,12 +2,25 @@
 package de.wg.metron.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -51,6 +64,9 @@ import kotlin.math.max
  * While the finger moves only the marked range follows it and [onDrag] names the range it would pick; [onSelect]
  * comes once, when the finger lifts, because all values below are then worked out anew. Null in [onDrag] means that
  * nothing will be picked.
+ *
+ * With [onOpen] the name of each lane is a button, and a tap on the curve opens too: it is called with the lane, or
+ * with null for the battery level. Lanes and curve still pick by dragging, the lanes by a tap as well.
  */
 @Composable
 fun Timeline(
@@ -61,10 +77,14 @@ fun Timeline(
     description: String = stringResource(R.string.timeline_label),
     plotHeight: androidx.compose.ui.unit.Dp = 120.dp,
     onDrag: (Pair<Long, Long>?) -> Unit = {},
+    onOpen: ((LaneKind?) -> Unit)? = null,
 ) {
     val span = (timeline.endMs - timeline.startMs).coerceAtLeast(1)
     // Where the chart and the lanes begin, right of the labels; known after layout.
     val bodyLeft = remember { IntArray(1) }
+    // Where the curve ends, from the top.
+    val curveBottom = remember { IntArray(1) }
+    val open by rememberUpdatedState(onOpen)
     fun timeAt(x: Float, width: Int) =
         timeline.startMs + ((x - bodyLeft[0]) / (width - bodyLeft[0]) * span).toLong().coerceIn(0, span)
     fun fractions(range: Pair<Long, Long>) =
@@ -81,7 +101,9 @@ fun Timeline(
     val gestures = Modifier
         .pointerInput(timeline) {
             detectTapGestures { offset ->
-                if (offset.x >= bodyLeft[0]) pick(TimelineBuilder.stepAt(timeline, timeAt(offset.x, size.width)))
+                if (offset.x < bodyLeft[0]) return@detectTapGestures
+                val level = open?.takeIf { offset.y < curveBottom[0] }
+                if (level != null) level(null) else pick(TimelineBuilder.stepAt(timeline, timeAt(offset.x, size.width)))
             }
         }
         .pointerInput(timeline) {
@@ -116,11 +138,9 @@ fun Timeline(
         })
     val colors = MaterialTheme.colorScheme
     val chart = LocalChartColors.current
-    val curve = if (timeline.share) colors.primary else chart.battery
-    // Steps of the level curve on the charger: the level rose, or it was plugged in at both ends.
-    val charging = if (timeline.share) emptyList() else timeline.points.zipWithNext().filter { (a, b) ->
-        b.levelPercent > a.levelPercent || (a.plugged && b.plugged)
-    }
+    val charging = chargingSteps(timeline)
+    // With buttons inside, the parts that only show are hidden one by one, and a box over the body is the one stop.
+    val quiet = if (onOpen == null) Modifier else Modifier.clearAndSetSemantics {}
     val picked = selection?.let(::fractions)
     // A layer of its own that reads the range only while drawing: a moving finger redraws nothing else.
     val overlay: @Composable BoxScope.() -> Unit = {
@@ -134,46 +154,22 @@ fun Timeline(
         }
     }
     val rows = ArrayList<Pair<@Composable () -> Unit, @Composable () -> Unit>>()
-    rows += Pair({
-        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
-            listOf(timeline.yMax, timeline.yMax / 2, 0).forEach {
-                Text(Format(LocalContext.current).wholePercent(it), style = MaterialTheme.typography.labelSmall,
-                    color = colors.onSurfaceVariant, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
-            }
-        }
-    }, {
-        Box {
-        Canvas(Modifier.fillMaxWidth().height(plotHeight)) {
-            val grid = colors.outlineVariant
-            for (f in listOf(0f, 0.5f, 1f)) drawLine(grid, Offset(0f, size.height * f), Offset(size.width, size.height * f), 1.dp.toPx())
-            val pts = timeline.points.map {
-                Offset((it.timeMs - timeline.startMs).toFloat() / span * size.width, (1f - it.levelPercent / timeline.yMax.toFloat()) * size.height)
-            }
-            fun x(timeMs: Long) = (timeMs - timeline.startMs).toFloat() / span * size.width
-            fun y(percent: Int) = (1f - percent / timeline.yMax.toFloat()) * size.height
-            for ((a, b) in charging) {
-                drawRect(chart.charging.copy(alpha = 0.18f), Offset(x(a.timeMs), 0f), Size(x(b.timeMs) - x(a.timeMs), size.height))
-            }
-            if (pts.size >= 2) {
-                val line = Path().apply { moveTo(pts[0].x, pts[0].y); pts.drop(1).forEach { lineTo(it.x, it.y) } }
-                val fill = Path().apply { addPath(line); lineTo(pts.last().x, size.height); lineTo(pts[0].x, size.height); close() }
-                drawPath(fill, curve.copy(alpha = 0.12f))
-                drawPath(line, curve, style = Stroke(2.dp.toPx(), join = StrokeJoin.Round))
-            }
-            for ((a, b) in charging) {
-                drawLine(chart.charging, Offset(x(a.timeMs), y(a.levelPercent)), Offset(x(b.timeMs), y(b.levelPercent)), 4.dp.toPx())
-            }
-            pts.lastOrNull()?.let { drawCircle(curve, 4.dp.toPx(), it) }
-        }
-        overlay()
+    rows += Pair({ LevelLabels(timeline.yMax, quiet.fillMaxSize()) }, {
+        Box(quiet) {
+            LevelPlot(timeline, Modifier.fillMaxWidth().height(plotHeight))
+            overlay()
         }
     })
     for (lane in timeline.lanes) {
         val name = stringResource(lane.kind.label)
         rows += Pair({
-            Text(name, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+            if (onOpen == null) {
+                Text(name, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+            } else {
+                LaneButton(name) { onOpen(lane.kind) }
+            }
         }, {
-            Box {
+            Box(quiet) {
             Canvas(Modifier.fillMaxWidth().height(20.dp)) {
                 drawRoundRect(colors.surfaceContainerHighest, cornerRadius = CornerRadius(4.dp.toPx()))
                 for (seg in lane.segments) {
@@ -188,21 +184,107 @@ fun Timeline(
             }
         })
     }
-    rows += Pair({ Box(Modifier) }, { AxisLabels(timeline) })
+    rows += Pair({ Box(Modifier) }, { Box(quiet) { AxisLabels(timeline) } })
     if (charging.isNotEmpty()) {
         rows += Pair({ Box(Modifier) }, {
-            Text(stringResource(R.string.timeline_charging), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+            Text(stringResource(R.string.timeline_charging), style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceVariant, modifier = quiet)
         })
     }
-    // One stop for a screen reader: the axis and the names of the lanes say nothing without the picture.
-    LabeledRows(rows, modifier.then(gestures).clearAndSetSemantics {
+    val stop: SemanticsPropertyReceiver.() -> Unit = {
         contentDescription = description
         stateDescription = spoken
         customActions = actions
-    }, onBody = { bodyLeft[0] = it })
+    }
+    val onBody = { left: Int, bottom: Int -> bodyLeft[0] = left; curveBottom[0] = bottom }
+    if (onOpen == null) {
+        // One stop for a screen reader: the axis and the names of the lanes say nothing without the picture.
+        LabeledRows(rows, modifier.then(gestures).clearAndSetSemantics(stop), onBody)
+    } else {
+        val level = stringResource(R.string.timeline_open_level)
+        LabeledRows(rows, modifier.then(gestures).semantics { isTraversalGroup = true }, onBody, rowGap = 0.dp) {
+            Box(Modifier.semantics {
+                stop()
+                onClick(level) { onOpen(null); true }
+            })
+        }
+    }
 }
 
-private val LaneKind.label: Int
+/** The heading of a timeline with the (i) that says how to read it. */
+@Composable
+fun TimelineTitle(title: String, explanation: Explanation) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) { SectionTitle(title) }
+        InfoButton(explanation)
+    }
+}
+
+/** The name of a lane as the button that opens its chart. */
+@Composable
+private fun LaneButton(name: String, onClick: () -> Unit) {
+    val details = stringResource(R.string.timeline_open_lane)
+    Row(
+        Modifier.clickable(onClickLabel = details, role = Role.Button, onClick = onClick).heightIn(min = 48.dp).widthIn(min = 48.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+        Icon(painterResource(R.drawable.ic_chevron), contentDescription = null, tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(16.dp))
+    }
+}
+
+/** Steps of the level curve on the charger: the level rose, or it was plugged in at both ends. */
+private fun chargingSteps(timeline: TimelineUi) = if (timeline.share) emptyList() else timeline.points.zipWithNext()
+    .filter { (a, b) -> b.levelPercent > a.levelPercent || (a.plugged && b.plugged) }
+
+/** The three marks of the value axis. */
+@Composable
+internal fun LevelLabels(yMax: Int, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val format = remember(context) { Format(context) }
+    Column(modifier, verticalArrangement = Arrangement.SpaceBetween) {
+        listOf(yMax, yMax / 2, 0).forEach {
+            Text(format.wholePercent(it), style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
+        }
+    }
+}
+
+/** The curve of the battery level or of an app's share over the grid, with the time on the charger marked. */
+@Composable
+internal fun LevelPlot(timeline: TimelineUi, modifier: Modifier) {
+    val span = (timeline.endMs - timeline.startMs).coerceAtLeast(1)
+    val colors = MaterialTheme.colorScheme
+    val chart = LocalChartColors.current
+    val curve = if (timeline.share) colors.primary else chart.battery
+    val charging = chargingSteps(timeline)
+    Canvas(modifier) {
+        val grid = colors.outlineVariant
+        for (f in listOf(0f, 0.5f, 1f)) drawLine(grid, Offset(0f, size.height * f), Offset(size.width, size.height * f), 1.dp.toPx())
+        val pts = timeline.points.map {
+            Offset((it.timeMs - timeline.startMs).toFloat() / span * size.width, (1f - it.levelPercent / timeline.yMax.toFloat()) * size.height)
+        }
+        fun x(timeMs: Long) = (timeMs - timeline.startMs).toFloat() / span * size.width
+        fun y(percent: Int) = (1f - percent / timeline.yMax.toFloat()) * size.height
+        for ((a, b) in charging) {
+            drawRect(chart.charging.copy(alpha = 0.18f), Offset(x(a.timeMs), 0f), Size(x(b.timeMs) - x(a.timeMs), size.height))
+        }
+        if (pts.size >= 2) {
+            val line = Path().apply { moveTo(pts[0].x, pts[0].y); pts.drop(1).forEach { lineTo(it.x, it.y) } }
+            val fill = Path().apply { addPath(line); lineTo(pts.last().x, size.height); lineTo(pts[0].x, size.height); close() }
+            drawPath(fill, curve.copy(alpha = 0.12f))
+            drawPath(line, curve, style = Stroke(2.dp.toPx(), join = StrokeJoin.Round))
+        }
+        for ((a, b) in charging) {
+            drawLine(chart.charging, Offset(x(a.timeMs), y(a.levelPercent)), Offset(x(b.timeMs), y(b.levelPercent)), 4.dp.toPx())
+        }
+        pts.lastOrNull()?.let { drawCircle(curve, 4.dp.toPx(), it) }
+    }
+}
+
+internal val LaneKind.label: Int
     get() = when (this) {
         LaneKind.SCREEN -> R.string.lane_screen
         LaneKind.CELL -> R.string.lane_cell
@@ -215,7 +297,7 @@ private val LaneKind.label: Int
 
 /** Start, full six hours in between and the end, without overlap. */
 @Composable
-private fun AxisLabels(timeline: TimelineUi) {
+internal fun AxisLabels(timeline: TimelineUi) {
     val context = LocalContext.current
     val format = remember(context) { Format(context) }
     val span = (timeline.endMs - timeline.startMs).coerceAtLeast(1)
@@ -259,20 +341,30 @@ private fun AxisLabels(timeline: TimelineUi) {
 /**
  * Label column on the left as wide as its widest label, body on the right. When a lane name needs more than a
  * third of the width (large fonts), the lane names move above their lanes and only the axis labels stay left.
+ * [onBody] learns where the bodies begin and where the first one ends; [cover] lies over all of them.
  */
 @Composable
-private fun LabeledRows(rows: List<Pair<@Composable () -> Unit, @Composable () -> Unit>>, modifier: Modifier, onBody: (Int) -> Unit) {
-    Layout(content = { rows.forEach { (label, body) -> Box(propagateMinConstraints = true) { label() }; Box { body() } } }, modifier = modifier.fillMaxWidth()) { m, c ->
+private fun LabeledRows(
+    rows: List<Pair<@Composable () -> Unit, @Composable () -> Unit>>,
+    modifier: Modifier,
+    onBody: (left: Int, firstBottom: Int) -> Unit,
+    rowGap: androidx.compose.ui.unit.Dp = 6.dp,
+    cover: (@Composable () -> Unit)? = null,
+) {
+    Layout(content = {
+        rows.forEach { (label, body) -> Box(propagateMinConstraints = true) { label() }; Box { body() } }
+        if (cover != null) Box(propagateMinConstraints = true) { cover() }
+    }, modifier = modifier.fillMaxWidth()) { m, c ->
         val width = c.maxWidth
         val gap = 12.dp.roundToPx()
-        val rowGap = 6.dp.roundToPx()
-        val labels = m.filterIndexed { i, _ -> i % 2 == 0 }
-        val bodies = m.filterIndexed { i, _ -> i % 2 == 1 }
+        val between = rowGap.roundToPx()
+        val cells = m.take(rows.size * 2)
+        val labels = cells.filterIndexed { i, _ -> i % 2 == 0 }
+        val bodies = cells.filterIndexed { i, _ -> i % 2 == 1 }
         val natural = labels.map { it.maxIntrinsicWidth(Constraints.Infinity) }
         val stacked = natural.max() > width / 3
         val labelWidth = if (stacked) natural.first() else natural.max()
         val bodyWidth = width - labelWidth - gap
-        onBody(labelWidth + gap)
         val bodyPlaceables = bodies.map { it.measure(Constraints(minWidth = bodyWidth, maxWidth = bodyWidth)) }
         val labelPlaceables = labels.mapIndexed { i, l ->
             if (i == 0) {
@@ -289,8 +381,12 @@ private fun LabeledRows(rows: List<Pair<@Composable () -> Unit, @Composable () -
             if (above(it)) labelPlaceables[it].height + bodyPlaceables[it].height
             else max(bodyPlaceables[it].height, labelPlaceables[it].height)
         }
-        val total = heights.sum() + rowGap * (heights.size - 1).coerceAtLeast(0)
+        val total = heights.sum() + between * (heights.size - 1).coerceAtLeast(0)
+        onBody(labelWidth + gap, heights.first())
+        val covering = m.drop(rows.size * 2).firstOrNull()?.measure(Constraints.fixed(bodyWidth, total))
         layout(width, total) {
+            // First, so that the names above their lanes (large fonts) lie over it for a finger exploring the screen.
+            covering?.place(labelWidth + gap, 0)
             var y = 0
             for (i in heights.indices) {
                 val h = heights[i]
@@ -301,7 +397,7 @@ private fun LabeledRows(rows: List<Pair<@Composable () -> Unit, @Composable () -
                     labelPlaceables[i].place(0, y + (h - labelPlaceables[i].height) / 2)
                     bodyPlaceables[i].place(labelWidth + gap, y + (h - bodyPlaceables[i].height) / 2)
                 }
-                y += h + rowGap
+                y += h + between
             }
         }
     }

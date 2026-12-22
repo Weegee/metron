@@ -97,6 +97,7 @@ class DetailNavigationTest {
 
     @Test
     fun reportWritesMarkdown() {
+        compose.onNodeWithText(context.getString(R.string.page_history)).performClick()
         compose.onNodeWithContentDescription(context.getString(R.string.action_export)).performClick()
         compose.onNodeWithText(context.getString(R.string.export_sheet_markdown)).performClick()
         compose.waitForIdle()

@@ -50,6 +50,9 @@ data class FindingUi(
     val packageName: String? get() = key.takeUnless { it.startsWith("uid:") }
 }
 
+/** Something called fine: an app, or with [rule] a rule that is about no app. */
+data class FineUi(val id: String, val rule: FindingKind?, val name: String = "", val packageName: String? = null)
+
 /** [androidService]: part of Android with an app ID, listed under System. */
 data class AppRow(
     val report: AppReport,
@@ -59,7 +62,7 @@ data class AppRow(
     val iconPackage: String? = report.packages.firstOrNull(),
 )
 
-/** Everything the start screen shows; built by [MainViewModel], drawn by [StartScreen]. */
+/** Everything the four pages show; built by [MainViewModel]. */
 data class StartUiState(
     val loading: Boolean = true,
     val nowMs: Long = 0,
@@ -74,25 +77,31 @@ data class StartUiState(
     val drainPerHour: Double? = null,
     val drainScreenOffPerHour: Double? = null,
     val checkinFailure: String? = null,
+    /** The open findings: neither hidden nor called fine. */
     val findings: List<FindingUi> = emptyList(),
+    val fine: List<FineUi> = emptyList(),
     val timeline: TimelineUi? = null,
     val selection: Pair<Long, Long>? = null,
     val tab: ListTab = ListTab.APPS,
+    /** The apps and system parts of the whole period since the charge. */
     val apps: List<AppRow> = emptyList(),
     val system: List<SystemReport> = emptyList(),
+    /** The apps of the picked section, null without one. */
+    val sectionApps: List<AppRow>? = null,
     /** The report of the whole period since the charge, for the detail views and the export. */
     val report: Report? = null,
     /** The report of the picked section, null without one. */
     val sectionReport: Report? = null,
     val names: Map<String, String> = emptyMap(),
     val health: HealthUi? = null,
-    val allFindings: Boolean = false,
     /** Foreground services that run or have ended, by package; an absent package is unknown. */
     val services: Map<String, ServiceState> = emptyMap(),
 ) {
     val hasData: Boolean get() = levelPercent != null
-    /** The report behind [apps] and [system]. */
+    /** The report behind [listApps] and [listSystem]: of the picked section, else of the whole period. */
     val listReport: Report? get() = sectionReport ?: report
+    val listApps: List<AppRow> get() = sectionApps ?: apps
+    val listSystem: List<SystemReport> get() = sectionReport?.system ?: system
 }
 
 /** Where the capacity the battery has now comes from. */

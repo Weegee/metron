@@ -18,6 +18,7 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -39,10 +40,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import de.wg.metron.R
+import de.wg.metron.core.analysis.FindingKind
 import de.wg.metron.core.analysis.SystemPart
 import de.wg.metron.data.shell.ShizukuBridge
 import de.wg.metron.export.ExportFormat
@@ -57,8 +61,9 @@ private const val REFRESH_EVERY_MS = 5L * 60 * 1000
 private const val PARALLAX = 4
 private val SlideSpec = tween<IntOffset>(durationMillis = 300)
 
+/** The routes below the four pages of [Page]. */
 object Routes {
-    const val START = "start"
+    const val SETTINGS = "settings"
     const val APP = "app/{key}"
     const val SYSTEM = "system/{part}"
     fun app(key: String) = "app/${Uri.encode(key)}"
@@ -75,8 +80,9 @@ class AppExporter(private val context: Context, private val viewModel: MainViewM
 }
 
 /**
- * Navigation of the app: start, app detail and system detail. Access and export open as sheets over the current
- * view, as in structure C; Back closes a sheet first.
+ * Navigation of the app: the four pages of the bar at the bottom, and a level below them the settings, the app detail
+ * and the system detail. Changing pages keeps what each had; Back leads to the overview first and then out. Access,
+ * export and the capacity when new open over the current view; Back closes these first.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -87,6 +93,8 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var accessOpen by rememberSaveable { mutableStateOf(false) }
     var exportOpen by rememberSaveable { mutableStateOf(false) }
+    // Here and not on a page, so that the dialog is still open after a trip to the browser.
+    var capacityOpen by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     // Fresh values on every return to the app and then every 5 minutes while it is in front; no alarm, no service.
@@ -99,23 +107,55 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
             }
         }
     }
-    // Full screens slide sideways, the start screen moving a little with them; the back gesture drags the same slide.
-    // Without this, navigation-compose shrinks the screen on the back gesture. No slide with animations turned off.
+    // A level up or down slides sideways, the screen below moving a little with it; the back gesture drags the same
+    // slide. Without this, navigation-compose shrinks the screen on the back gesture. No slide with animations turned
+    // off, and none between the pages of the bar, which lie side by side.
     val slide = ValueAnimator.areAnimatorsEnabled()
-    fun <S> AnimatedContentTransitionScope<S>.forwardIn() = if (slide) slideIntoContainer(SlideDirection.Start, SlideSpec) else EnterTransition.None
-    fun <S> AnimatedContentTransitionScope<S>.forwardOut() =
-        if (slide) slideOutOfContainer(SlideDirection.Start, SlideSpec) { it / PARALLAX } else ExitTransition.None
-    fun <S> AnimatedContentTransitionScope<S>.backIn() =
-        if (slide) slideIntoContainer(SlideDirection.End, SlideSpec) { it / PARALLAX } else EnterTransition.None
-    fun <S> AnimatedContentTransitionScope<S>.backOut() = if (slide) slideOutOfContainer(SlideDirection.End, SlideSpec) else ExitTransition.None
+    val pages = remember { Page.entries.map { it.route }.toSet() }
+    fun AnimatedContentTransitionScope<NavBackStackEntry>.moves() =
+        slide && !(initialState.destination.route in pages && targetState.destination.route in pages)
+    fun AnimatedContentTransitionScope<NavBackStackEntry>.forwardIn() =
+        if (moves()) slideIntoContainer(SlideDirection.Start, SlideSpec) else EnterTransition.None
+    fun AnimatedContentTransitionScope<NavBackStackEntry>.forwardOut() =
+        if (moves()) slideOutOfContainer(SlideDirection.Start, SlideSpec) { it / PARALLAX } else ExitTransition.None
+    fun AnimatedContentTransitionScope<NavBackStackEntry>.backIn() =
+        if (moves()) slideIntoContainer(SlideDirection.End, SlideSpec) { it / PARALLAX } else EnterTransition.None
+    fun AnimatedContentTransitionScope<NavBackStackEntry>.backOut() =
+        if (moves()) slideOutOfContainer(SlideDirection.End, SlideSpec) else ExitTransition.None
     val icons = remember(context) {
         PackageIcons(context) { name ->
             viewModel.knownIcon(name)?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }?.asImageBitmap()
         }
     }
+    val actions = PageActions(
+        onPage = { page ->
+            nav.navigate(page.route) {
+                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+        },
+        onSettings = { nav.navigate(Routes.SETTINGS) { launchSingleTop = true } },
+        onRefresh = { viewModel.refresh(0L) },
+        snackbar = snackbar,
+    )
+    val undo = stringResource(R.string.action_undo)
+    val hidden = stringResource(R.string.findings_hidden)
+    val fineApp = stringResource(R.string.findings_fine_app_done)
+    val fineRule = stringResource(R.string.findings_fine_rule_done)
+    fun offerUndo(message: String, takeBack: () -> Unit) {
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            val result = snackbar.showSnackbar(message, undo, duration = SnackbarDuration.Long)
+            if (result == SnackbarResult.ActionPerformed) takeBack()
+        }
+    }
+    val openAccess = { accessOpen = true }
+    val openApp = { key: String -> nav.navigate(Routes.app(key)) }
+    val openSystem = { part: SystemPart -> nav.navigate(Routes.system(part)) }
     CompositionLocalProvider(LocalAppIcons provides icons) { NavHost(
         nav,
-        startDestination = Routes.START,
+        startDestination = Page.OVERVIEW.route,
         enterTransition = { forwardIn() },
         exitTransition = { forwardOut() },
         popEnterTransition = { backIn() },
@@ -123,20 +163,34 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
         predictivePopEnterTransition = { backIn() },
         predictivePopExitTransition = { backOut() },
     ) {
-        composable(Routes.START) {
-            StartScreen(
-                state = state,
-                onSelect = viewModel::select,
-                onTab = viewModel::showTab,
-                onOpenAccess = { accessOpen = true },
-                onOpenApp = { nav.navigate(Routes.app(it)) },
-                onOpenSystem = { nav.navigate(Routes.system(it)) },
-                onExport = { exportOpen = true },
-                snackbar = snackbar,
-                onShowAllFindings = viewModel::showAllFindings,
-                onRefresh = { viewModel.refresh(0L) },
-                onCapacityWhenNew = viewModel::enterCapacityWhenNew,
+        composable(Page.OVERVIEW.route) {
+            OverviewPage(state, actions, openAccess, openApp, openSystem)
+        }
+        composable(Page.HISTORY.route) {
+            HistoryPage(state, actions, viewModel::select, viewModel::showTab, openAccess, openApp, openSystem) { exportOpen = true }
+        }
+        composable(Page.FINDINGS.route) {
+            FindingsPage(
+                state, actions, openAccess,
+                onOpen = { if (it.kind != FindingKind.MODEM_ACTIVE) openApp(it.key) else openSystem(SystemPart.CELL) },
+                onHide = { finding ->
+                    viewModel.hide(finding)
+                    offerUndo(hidden) { viewModel.unhide(finding) }
+                },
+                onFine = { finding ->
+                    viewModel.markFine(finding)
+                    val id = FindingMarks.fineId(finding.kind, finding.key)
+                    val message = if (FindingMarks.appOf(id) != null) String.format(fineApp, finding.name) else fineRule
+                    offerUndo(message) { viewModel.unmarkFine(id) }
+                },
+                onReportAgain = { viewModel.unmarkFine(it.id) },
             )
+        }
+        composable(Page.BATTERY.route) {
+            BatteryPage(state, actions) { capacityOpen = true }
+        }
+        composable(Routes.SETTINGS) {
+            SettingsPage(state, { nav.popBackStack() }, openAccess, { capacityOpen = true }, { exportOpen = true }, snackbar)
         }
         composable(Routes.APP) { entry ->
             val key = Uri.decode(entry.arguments?.getString("key").orEmpty())
@@ -152,6 +206,14 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
             detail?.let { SystemDetailScreen(it, { nav.popBackStack() }, { accessOpen = true }) }
         }
     }
+    }
+    val health = state.health
+    if (capacityOpen && health != null) {
+        CapacityEntry(
+            health,
+            onSave = { capacityOpen = false; viewModel.enterCapacityWhenNew(it) },
+            onDismiss = { capacityOpen = false },
+        )
     }
     if (accessOpen) {
         val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)

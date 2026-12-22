@@ -18,6 +18,7 @@ import de.wg.metron.core.analysis.Finding
 import de.wg.metron.core.analysis.FindingKind
 import de.wg.metron.core.analysis.Level
 import de.wg.metron.core.analysis.Range
+import de.wg.metron.core.analysis.Report
 import de.wg.metron.core.analysis.SnapshotData
 import de.wg.metron.core.analysis.SystemPart
 import de.wg.metron.core.analysis.SYSTEM_PACKAGE
@@ -54,8 +55,8 @@ internal fun largestKernelWakelocks(all: Map<String, Long>): List<WakeGroup> =
     WakeNames.wakelocks(all.filterValues { it >= 60_000 }).take(10)
 
 /**
- * Watches the snapshots and the access, and builds the start screen: report since the charge, timeline and the
- * list of the chosen section. Selection and tab live in the SavedStateHandle, so they survive rotation and the
+ * Watches the snapshots and the access, and builds what the pages show: report since the charge, findings, timeline
+ * and the list of the chosen section. Selection and tab live in the SavedStateHandle, so they survive rotation and the
  * end of the process.
  */
 class MainViewModel(
@@ -66,6 +67,7 @@ class MainViewModel(
     private val live: LiveReader = LiveReader.None,
     private val whenNew: CapacityWhenNew = CapacityWhenNew(app),
     private val packages: PackageMemory = PackageMemory(app),
+    private val marks: FindingMarks = FindingMarks(app),
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
     private val access = MutableStateFlow<AccessState?>(null)
@@ -84,12 +86,11 @@ class MainViewModel(
 
     private val built = combine(
         repository.dao.observeRange(clock() - SnapshotRepository.RETENTION_MS),
-        access.combine(whenNew.entered) { a, _ -> a },
+        combine(access, whenNew.entered, marks.marks) { a, _, _ -> a },
         saved.getStateFlow<LongArray?>(KEY_SELECTION, null),
         saved.getStateFlow(KEY_TAB, ListTab.APPS.name),
-        saved.getStateFlow(KEY_ALL_FINDINGS, false),
-    ) { rows, accessState, selection, tab, all ->
-        suspend { build(rows, accessState, selection?.let { it[0] to it[1] }, ListTab.valueOf(tab)).copy(allFindings = all) }
+    ) { rows, accessState, selection, tab ->
+        suspend { build(rows, accessState, selection?.let { it[0] to it[1] }, ListTab.valueOf(tab)) }
     }.conflate() // What was picked meanwhile is skipped, only the newest is worked out.
         .map { it() }.flowOn(Dispatchers.Default)
 
@@ -106,9 +107,17 @@ class MainViewModel(
     /** Keeps the capacity when new the person entered; null goes back to the value the phone names. */
     fun enterCapacityWhenNew(mah: Int?) = whenNew.set(mah)
 
-    fun showAllFindings() {
-        saved[KEY_ALL_FINDINGS] = true
+    /** Hides this finding until the statistics start again. */
+    fun hide(finding: FindingUi) {
+        latest?.let { marks.hide(finding.kind, finding.key, it.id) }
     }
+
+    fun unhide(finding: FindingUi) = marks.unhide(finding.kind, finding.key)
+
+    /** No finding about this app from now on, or about this rule where there is no app. */
+    fun markFine(finding: FindingUi) = marks.markFine(finding.kind, finding.key)
+
+    fun unmarkFine(id: String) = marks.unmarkFine(id)
 
     fun showTab(tab: ListTab) {
         saved[KEY_TAB] = tab.name
@@ -145,7 +154,7 @@ class MainViewModel(
     private suspend fun readServices(): Map<String, ServiceState> {
         val newest = repository.dao.latest() ?: return emptyMap()
         val rows = repository.dao.between(newest.timeMs - SnapshotRepository.RETENTION_MS, newest.timeMs).withoutWrongTimes()
-        val from = windowStart(rows, newest)
+        val from = period(rows, newest).fromMs
         return live.services(from, clock()).orEmpty()
     }
 
@@ -157,7 +166,8 @@ class MainViewModel(
     ): StartUiState {
         val rows = stored.withoutWrongTimes()
         val latest = rows.lastOrNull() ?: return StartUiState(loading = false, nowMs = clock(), access = accessState, tab = tab)
-        val from = windowStart(rows, latest)
+        val period = period(rows, latest)
+        val from = period.fromMs
         val data = rows.filter { it.timeMs >= from }.map { load(it) }
         this.data = data
         this.latest = latest
@@ -174,14 +184,26 @@ class MainViewModel(
         val section = selection?.let { (a, b) ->
             Analysis.report(data.filter { it.timeMs in a..b }, Range.LAST_10_DAYS, b, health.capacityMah)
         }
-        val shown = section ?: report
+        val current = marks.marks.value
+        val open = report.findings.filterNot { current.covers(it.kind, it.subject, period.firstRowId) }
         val resolver = AppNames(app, repository.dao.knownApps(), packages)
         appNames = resolver
-        val keys = shown.apps.map { it.key to it.packages } + report.apps.map { it.key to it.packages } +
-            report.findings.map { it.subject to emptyList() }
+        val keys = section?.apps.orEmpty().map { it.key to it.packages } + report.apps.map { it.key to it.packages } +
+            report.findings.map { it.subject to emptyList() } +
+            current.fine.mapNotNull(FindingMarks::appOf).map { it to emptyList() }
         // A finding names its subject without packages: the list entry of the same key wins.
         val resolved = keys.sortedBy { it.second.size }.toMap().mapValues { (key, packages) -> resolver.of(key, packages) }
         val names = resolved.mapValues { it.value.name }
+        fun rows(shown: Report) = shown.apps.map { app ->
+            AppRow(
+                app, names[app.key] ?: app.key, app.packages.isNotEmpty() && app.packages.all(::isAndroidService),
+                resolved[app.key]?.packageName,
+            )
+        }
+        val fine = current.fine.map { id ->
+            val key = FindingMarks.appOf(id)
+            FineUi(id, FindingMarks.ruleOf(id), key?.let { names[it] ?: it }.orEmpty(), key?.let { resolved[it]?.packageName })
+        }.sortedBy { it.name.lowercase() }
         return StartUiState(
             loading = false,
             nowMs = clock(),
@@ -194,19 +216,16 @@ class MainViewModel(
             drainPerHour = report.drainPercentPerHour,
             drainScreenOffPerHour = report.drainScreenOffPercentPerHour,
             checkinFailure = latest.checkinFailure,
-            findings = report.findings.map {
+            findings = open.map {
                 FindingUi(it.kind, it.subject, names[it.subject] ?: it.subject, it.value, it.since, stronglyMarked(it))
             },
+            fine = fine,
             timeline = timeline,
             selection = selection,
             tab = tab,
-            apps = shown.apps.map { app ->
-                AppRow(
-                    app, names[app.key] ?: app.key, app.packages.isNotEmpty() && app.packages.all(::isAndroidService),
-                    resolved[app.key]?.packageName,
-                )
-            },
-            system = shown.system,
+            apps = rows(report),
+            system = report.system,
+            sectionApps = section?.let(::rows),
             report = report,
             sectionReport = section,
             names = names,
@@ -305,23 +324,28 @@ class MainViewModel(
     private fun isAndroidService(packageName: String) =
         packages.of("service:$packageName") { live.isAndroidService(packageName) }
 
+    /** The period since the charge: when it began, and the id of the first snapshot that belongs to it alone. */
+    private data class Period(val fromMs: Long, val firstRowId: Long)
+
     /**
-     * Start of the period since the charge: with deep values the start named by the first snapshot of the same
-     * statistics, else the last unplugging.
+     * With deep values the start named by the first snapshot of the same statistics, else the last unplugging.
      */
-    private suspend fun windowStart(rows: List<SnapshotEntity>, latest: SnapshotEntity): Long {
+    private suspend fun period(rows: List<SnapshotEntity>, latest: SnapshotEntity): Period {
         if (latest.windowStartClockMs != null) {
             var first = load(latest)
+            var firstId = latest.id
             for (row in rows.asReversed().drop(1)) {
                 if (row.windowStartClockMs == null) continue
                 val earlier = load(row)
                 if (startsNewStatistics(earlier, first)) break
                 first = earlier
+                firstId = row.id
             }
-            return periodStart(first) ?: latest.timeMs
+            return Period(periodStart(first) ?: latest.timeMs, firstId)
         }
         val i = rows.indices.lastOrNull { it > 0 && rows[it - 1].plugged && !rows[it].plugged }
-        return if (i != null) rows[i - 1].timeMs else rows.first().timeMs
+        // The reading on the charger begins the period, but is not yet part of it: what was hidden then ends here.
+        return if (i != null) Period(rows[i - 1].timeMs, rows[i].id) else Period(rows.first().timeMs, rows.first().id)
     }
 
     private suspend fun load(row: SnapshotEntity): SnapshotData = cache.getOrPut(row.id) {
@@ -344,7 +368,6 @@ class MainViewModel(
 
         private const val KEY_SELECTION = "selection"
         private const val KEY_TAB = "tab"
-        private const val KEY_ALL_FINDINGS = "allFindings"
 
         val Factory = viewModelFactory {
             initializer {

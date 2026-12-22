@@ -2,7 +2,6 @@
 package de.wg.metron.ui
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -11,7 +10,7 @@ import androidx.compose.ui.unit.dp
 import de.wg.metron.R
 
 /**
- * State of health, charge cycles, temperature and the capacity, below the timeline as in structure C. Health and its
+ * State of health, charge cycles, temperature and the capacity, the card of the battery page. Health and its
  * sheet lead to the dialog for the capacity when new, which [onEnterCapacity] opens.
  */
 @Composable
@@ -49,10 +48,7 @@ fun BatteryHealth(health: HealthUi, format: Format, onEnterCapacity: () -> Unit,
                     stringResource(R.string.info_capacity_term))))
         }
     }
-    Column(modifier) {
-        SectionTitle(stringResource(R.string.health_title), Modifier.padding(bottom = 4.dp))
-        Facts(rows)
-    }
+    Column(modifier) { Facts(rows) }
 }
 
 /** The (i) of the health row: what the percentage compares and where both capacities come from. */

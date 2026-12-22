@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package de.wg.metron.ui
+
+import androidx.compose.ui.test.junit4.createComposeRule
+import java.util.TimeZone
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.ParameterizedRobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
+
+/** Records every page and the chart sheet in its states across the render matrix with `make render`. */
+@RunWith(ParameterizedRobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class PagesRenderTest(private val look: Look) {
+    @get:Rule
+    val compose = createComposeRule()
+
+    @Before
+    fun zone() = TimeZone.setDefault(TimeZone.getTimeZone(UiFixtures.zone))
+
+    @Test fun firstStart() = compose.render("overview-first", look) { Overview(UiFixtures.firstStart) }
+    @Test fun overviewBasic() = compose.render("overview-basic", look) { Overview(UiFixtures.basic) }
+    @Test fun overviewUsage() = compose.render("overview-usage", look) { Overview(UiFixtures.usage) }
+    @Test fun overviewDeep() = compose.render("overview-deep", look) { Overview(UiFixtures.deep) }
+    @Test fun overviewCharging() = compose.render("overview-charging", look) { Overview(UiFixtures.charging) }
+    @Test fun overviewDumpError() = compose.render("overview-dump-error", look) { Overview(UiFixtures.dumpError) }
+    @Test fun overviewSharesPending() = compose.render("overview-early", look) { Overview(UiFixtures.deepEarly) }
+    @Test fun overviewNoCpu() = compose.render("overview-no-cpu", look) { Overview(UiFixtures.deepNoCpu) }
+    @Test fun historyBasic() = compose.render("history-basic", look) { History(UiFixtures.basic) }
+    @Test fun historyUsageSystem() = compose.render("history-usage-system", look) { History(UiFixtures.usageSystem) }
+    @Test fun historyDeep() = compose.render("history-deep", look) { History(UiFixtures.deep) }
+    @Test fun historySelected() = compose.render("history-selected", look) { History(UiFixtures.deepSelected) }
+    @Test fun historySystem() = compose.render("history-system", look) { History(UiFixtures.deepSystem) }
+    @Test fun historySharesPendingSystem() = compose.render("history-early-system", look) { History(UiFixtures.deepEarlySystem) }
+    @Test fun findingsBasic() = compose.render("findings-basic", look) { Findings(UiFixtures.basic) }
+    @Test fun findingsOpen() = compose.render("findings-open", look) { Findings(UiFixtures.deep) }
+    @Test fun findingsNone() = compose.render("findings-none", look) { Findings(UiFixtures.noFindings) }
+    @Test fun findingsFine() = compose.render("findings-fine", look) { Findings(UiFixtures.fineFindings) }
+    @Test fun batteryDeep() = compose.render("battery-deep", look) { Battery(UiFixtures.deep) }
+    @Test fun batteryEnterCapacity() = compose.render("battery-enter-capacity", look) { Battery(UiFixtures.noCapacityWhenNew) }
+    @Test fun settingsDeep() = compose.render("settings-deep", look) { Settings(UiFixtures.deep) }
+    @Test fun settingsBasic() = compose.render("settings-basic", look) { Settings(UiFixtures.basic) }
+    @Test fun sheetCell() = compose.render("sheet-cell", look) { Sheet { LaneSheetContent(UiFixtures.deep, LaneKind.CELL) {} } }
+    @Test fun sheetCpuSelected() = compose.render("sheet-cpu-selected", look) { Sheet { LaneSheetContent(UiFixtures.deepSelected, LaneKind.CPU) {} } }
+    @Test fun sheetLevel() = compose.render("sheet-level", look) { Sheet { LaneSheetContent(UiFixtures.deep, null) {} } }
+
+    companion object {
+        @JvmStatic
+        @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
+        fun looks() = Matrix.map { arrayOf<Any>(it) }
+    }
+}

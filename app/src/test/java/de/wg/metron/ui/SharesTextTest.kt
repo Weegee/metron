@@ -19,7 +19,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** What the start view says when shares cannot be told, or cannot tell everything. */
+/** What the pages say when shares cannot be told, or cannot tell everything. */
 @RunWith(RobolectricTestRunner::class)
 // Tall, so that the lazy list composes its head.
 @Config(qualifiers = "w411dp-h2000dp")
@@ -29,23 +29,34 @@ class SharesTextTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
 
-    private fun show(state: StartUiState) = compose.setContent { MetronTheme { StartScreen(state, {}, {}, {}, {}, {}, {}) } }
+    private fun overview(state: StartUiState) = compose.setContent { MetronTheme { Overview(state) } }
+
+    private fun history(state: StartUiState) = compose.setContent { MetronTheme { History(state) } }
 
     private fun count(id: Int) = compose.onAllNodesWithText(context.getString(id)).fetchSemanticsNodes().size
 
     @Test
     fun withTooLittleTimeOnBatteryOneLineSaysSo() {
-        show(UiFixtures.deepEarly)
+        overview(UiFixtures.deepEarly)
+        saidOnce()
+    }
+
+    @Test
+    fun theHistorySaysSoAboveItsList() {
+        history(UiFixtures.deepEarly)
+        saidOnce()
+    }
+
+    private fun saidOnce() {
         compose.onNodeWithText(context.getString(R.string.shares_pending)).assertExists()
-        // Both places: under the level and above the list.
         val part = Format(context).duration(9 * 60_000L) + " of it on battery"
-        compose.onAllNodesWithText(part, substring = true).assertCountEquals(2)
+        compose.onAllNodesWithText(part, substring = true).assertCountEquals(1)
         assert(count(R.string.list_caption_share) == 0 && count(R.string.list_caption_screen) == 0)
     }
 
     @Test
     fun withoutProcessorChargeTheListSaysWhereItIs() {
-        show(UiFixtures.deepNoCpu)
+        overview(UiFixtures.deepNoCpu)
         val text = context.getString(R.string.no_cpu) + " " + context.getString(R.string.no_cpu_unattributed)
         compose.onNodeWithText(text).assertExists()
         assert(count(R.string.shares_pending) == 0)
@@ -54,7 +65,13 @@ class SharesTextTest {
     @Test
     fun aPickedSectionSpeaksForItself() {
         // The whole period has shares, the picked section too little time on battery for them.
-        show(UiFixtures.deep.copy(apps = UiFixtures.deepEarly.apps, sectionReport = UiFixtures.deepEarly.report))
+        history(
+            UiFixtures.deep.copy(
+                selection = UiFixtures.deepSelected.selection,
+                sectionApps = UiFixtures.deepEarly.apps,
+                sectionReport = UiFixtures.deepEarly.report,
+            ),
+        )
         compose.onNodeWithText(context.getString(R.string.shares_pending)).assertExists()
         assert(count(R.string.list_caption_share) == 0)
     }
@@ -83,7 +100,7 @@ class SharesTextTest {
     fun onTheChargerTheTimeIsLeftOutOfAndroidsStatisticsOnly() {
         val both = context.getString(R.string.start_charging) + " " + context.getString(R.string.start_charging_not_counted)
         var state by mutableStateOf(UiFixtures.charging)
-        compose.setContent { MetronTheme { StartScreen(state, {}, {}, {}, {}, {}, {}) } }
+        compose.setContent { MetronTheme { Overview(state) } }
         compose.onNodeWithText(both).assertExists()
         // The same with the values of the checkin: they count the time on battery too.
         state = UiFixtures.charging.copy(report = UiFixtures.charging.report!!.copy(powerSource = PowerSource.CHECKIN))
