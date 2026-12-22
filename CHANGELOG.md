@@ -19,6 +19,8 @@ All notable changes to Metron are listed here. The format follows
 - What woke the phone and what kept it awake is grouped by cause and explained. Findings stand below the timeline.
 - Wrong explanations are corrected, and the period since the charge holds after a clock change or restart, as does the order of
   the readings.
+- A picked section names the source of its own shares. Without deep values the time on battery is named only when it is known.
+- An exported raw text is deleted together with the one it was made from.
 
 ## 0.1.2 - 2026-12-22
 

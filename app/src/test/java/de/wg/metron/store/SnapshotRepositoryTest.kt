@@ -32,6 +32,7 @@ class SnapshotRepositoryTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val db = Room.inMemoryDatabaseBuilder(context, MetronDatabase::class.java).allowMainThreadQueries().build()
     private val lastCheckin = File(context.cacheDir, "last-checkin-test.txt").also { it.delete() }
+    private val exports = File(context.cacheDir, "exports-test").also { it.deleteRecursively(); it.mkdirs() }
     private val libRePods = File("../core/src/test/resources/checkin/librepods.txt").readText()
     private var now = 1_766_400_000_000L
     private var elapsed = 5_000_000L
@@ -69,6 +70,7 @@ class SnapshotRepositoryTest {
             },
             packagesForUid = { if (it == 10123) listOf("org.example.player") else emptyList() },
             lastCheckinFile = lastCheckin,
+            exportDirectory = exports,
             clock = { now },
             elapsedRealtime = { elapsed },
             bootId = { boot },
@@ -266,6 +268,37 @@ class SnapshotRepositoryTest {
         lastCheckin.setLastModified(now - SnapshotRepository.RETENTION_MS - 1)
         failing.deleteOlderThan(now - SnapshotRepository.RETENTION_MS)
         assertFalse(lastCheckin.exists())
+    }
+
+    @Test
+    fun anExportedRawTextGoesWithTheOneItWasMadeFrom() = runTest {
+        val raw = File(exports, "metron-2025-12-22-1142-checkin.txt")
+        val report = File(exports, "metron-2025-12-22-1142.md").apply { writeText("report") }
+        repo(deep).takeSnapshot(0)
+        raw.writeText("raw")
+        raw.setLastModified(now)
+        repo(deep).takeSnapshot(0)
+        assertTrue(raw.exists())
+        raw.setLastModified(now - SnapshotRepository.RETENTION_MS - 1)
+        repo(deep).takeSnapshot(0)
+        assertFalse(raw.exists())
+        raw.writeText("raw")
+        repo(basic).takeSnapshot(0)
+        assertFalse(raw.exists())
+        assertTrue(report.exists())
+    }
+
+    @Test
+    fun aReaderNeverSeesHalfOfANewRawText() = runTest {
+        repo(deep).takeSnapshot(0)
+        // Whoever opened the old text keeps it whole: the new one is another file under the same name.
+        lastCheckin.inputStream().use { open ->
+            val other = libRePods + "9,0,l,xx,1\n"
+            repo(deep, DumpResult.Success(other, DeepSource.ADB_GRANT, 900)).takeSnapshot(0)
+            assertEquals(libRePods, open.reader().readText())
+            assertEquals(other, lastCheckin.readText())
+        }
+        assertEquals(listOf(lastCheckin.name), lastCheckin.parentFile!!.list()!!.filter { it.startsWith(lastCheckin.name) })
     }
 
     @Test

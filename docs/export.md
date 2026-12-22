@@ -16,7 +16,8 @@ to send it. The file goes through the Android share sheet; Metron has no network
 - The period is the one the export sheet shows, with date and time.
 - The capacity in the report is the charge counter divided by the level. The app can show another value.
 - Shares are of what the battery gave out, time on the charger not counted; what Android names no cause for is
-  "Not attributed".
+  "Not attributed". Where Android does not say what the battery gave out (Android 14 and 15), shares
+  are of all the use Android estimated.
 - JSON names the source in `powerSource` (`USAGE` or `CHECKIN`) and lists the `components` of each app.
 - The JSON field names are English; missing values are `null` and never left out. Later versions only add fields.
 - Without deep values the app values that need them read "n/a (needs adb or Shizuku)", and **Raw data** shows "Needs deep values"
@@ -34,4 +35,4 @@ to send it. The file goes through the Android share sheet; Metron has no network
 | Capacity measurements from charging | the newest 20 |
 | Names and icons of apps, also removed ones | 60 days after Metron last saw them |
 | Raw text | until the access to deep values is lost, or 10 days pass without a new one |
-| Exported file in the cache | until the next export |
+| Exported file in the cache | until the next export; raw data at most as long as the raw text |

@@ -54,7 +54,10 @@ class ExportWriter(
         dir.listFiles()?.forEach { it.delete() }
         dir.mkdirs()
         val file = File(dir, "metron-" + NAME_TIME.format(Instant.ofEpochMilli(now).atZone(zone)) + format.suffix)
+        // The copy is as old as its text, so that it can go with it.
+        val textMs = if (format == ExportFormat.RAW) lastCheckin.lastModified() else 0
         file.writeText(content)
+        if (textMs > 0) file.setLastModified(textMs)
         return FileProvider.getUriForFile(context, context.packageName + AUTHORITY_SUFFIX, file)
     }
 

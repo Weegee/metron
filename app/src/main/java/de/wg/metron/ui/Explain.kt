@@ -2,6 +2,7 @@
 package de.wg.metron.ui
 
 import de.wg.metron.core.analysis.Level
+import de.wg.metron.core.analysis.PowerSource
 import androidx.annotation.StringRes
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
@@ -113,9 +114,10 @@ object Explanations {
 
     /** [list]: beside a list, whose rows also name their main cause. */
     @Composable
-    fun share(list: Boolean = false, noCpu: Boolean = false, cpuUnattributed: Boolean = false) = Explanation(
+    fun share(source: PowerSource?, list: Boolean = false, noCpu: Boolean = false, cpuUnattributed: Boolean = false) = Explanation(
         stringResource(R.string.info_share_title),
-        stringResource(R.string.info_share_meaning) +
+        // Only the newer statistics know what the battery gave out; the older ones know their own estimates alone.
+        stringResource(if (source == PowerSource.CHECKIN) R.string.info_share_meaning_estimates else R.string.info_share_meaning) +
             (if (noCpu) "\n\n" + noCpuText(cpuUnattributed) else "") +
             (if (list) "\n\n" + stringResource(R.string.info_main_cause) else "") + "\n\n" + stringResource(R.string.info_apps_system),
         stringResource(R.string.info_share_normal),

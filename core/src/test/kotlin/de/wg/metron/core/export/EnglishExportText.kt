@@ -2,6 +2,7 @@
 package de.wg.metron.core.export
 
 import de.wg.metron.core.analysis.FindingKind
+import de.wg.metron.core.analysis.PowerSource
 import de.wg.metron.core.analysis.Level
 import de.wg.metron.core.analysis.Range
 import de.wg.metron.core.analysis.SystemPart
@@ -20,7 +21,7 @@ object EnglishExportText : ExportText {
     override fun levels(from: Int, to: Int) = "battery $from % to $to %"
     override fun drainPerHour(value: String) = "$value % per hour"
     override fun findingCount(count: Int) = if (count == 1) "1 finding" else "$count findings"
-    override fun powerNote() = "Shares cover time on battery."
+    override fun powerNote(source: PowerSource) = "Shares cover time on battery."
     override fun findingsHeading() = "Findings"
     override fun noFindings() = "No findings in this period."
     override fun findingKind(kind: FindingKind) = kind.name.lowercase().replace('_', ' ')

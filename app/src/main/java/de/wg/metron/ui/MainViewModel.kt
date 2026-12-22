@@ -208,6 +208,7 @@ class MainViewModel(
             },
             system = shown.system,
             report = report,
+            sectionReport = section,
             names = names,
             health = health,
         )

@@ -82,6 +82,8 @@ data class StartUiState(
     val system: List<SystemReport> = emptyList(),
     /** The report of the whole period since the charge, for the detail views and the export. */
     val report: Report? = null,
+    /** The report of the picked section, null without one. */
+    val sectionReport: Report? = null,
     val names: Map<String, String> = emptyMap(),
     val health: HealthUi? = null,
     val allFindings: Boolean = false,
@@ -89,6 +91,8 @@ data class StartUiState(
     val services: Map<String, ServiceState> = emptyMap(),
 ) {
     val hasData: Boolean get() = levelPercent != null
+    /** The report behind [apps] and [system]. */
+    val listReport: Report? get() = sectionReport ?: report
 }
 
 /** Where the capacity the battery has now comes from. */

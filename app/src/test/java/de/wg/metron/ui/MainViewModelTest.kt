@@ -151,6 +151,29 @@ class MainViewModelTest {
     }
 
     @Test
+    fun aPickedSectionBringsItsOwnReport() {
+        val vm = restartWith(UiFixtures.accessBasic, UiFixtures.accessBasic)
+        val first = now
+        runBlocking {
+            val right = db.snapshots().latest()!!
+            for (i in 1..3) db.snapshots().insertSnapshot(right.copy(id = 0, timeMs = first + i * 600_000L), emptyList(), emptyList(), emptyList())
+        }
+        now = first + 3 * 600_000L
+        var shown = StartUiState()
+        val job = kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) { vm.state.collect { shown = it } }
+        settle { shown.updatedMs == now }
+        assertEquals(shown.report, shown.listReport)
+        vm.select(first + 600_000L to first + 1_200_000L)
+        settle { shown.sectionReport != null }
+        assertEquals(first + 600_000L to first + 1_200_000L, shown.listReport!!.let { it.fromMs to it.toMs })
+        assertEquals(now, shown.report!!.toMs)
+        vm.select(null)
+        settle { shown.sectionReport == null }
+        assertEquals(shown.report, shown.listReport)
+        job.cancel()
+    }
+
+    @Test
     fun aCorrectedTimeOfAStoredRowReachesTheOpenApp() {
         val vm = restartWith(UiFixtures.accessBasic, UiFixtures.accessBasic)
         db.openHelper.writableDatabase.execSQL("UPDATE snapshot SET bootId = 'a', elapsedRealtimeMs = 1000")

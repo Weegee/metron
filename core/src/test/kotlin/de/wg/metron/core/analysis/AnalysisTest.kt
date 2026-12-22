@@ -112,4 +112,16 @@ class AnalysisTest {
         assertEquals(2, r.apps.size)
         assertEquals(Fixtures.HOUR, r.unpluggedMs)
     }
+
+    @Test
+    fun withoutDeepValuesTheTimeOnBatteryIsNamedOnlyWhenItIsKnown() {
+        val start = 1_766_000_000_000L
+        fun reading(hours: Int, plugged: Boolean) = usageSnapshot(Fixtures.HOUR, two, start = start, time = start + hours * Fixtures.HOUR)
+            .copy(level = Level.USAGE, device = null, uids = emptyList(), plugged = plugged)
+        fun time(vararg points: SnapshotData) = Analysis.report(points.toList(), Range.SINCE_CHARGE, points.last().timeMs).unpluggedMs
+        assertEquals(2 * Fixtures.HOUR, time(reading(0, false), reading(1, false), reading(2, false)))
+        // The cable went somewhere in the first hour.
+        assertEquals(null, time(reading(0, true), reading(1, false), reading(2, false)))
+        assertEquals(0L, time(reading(0, true), reading(1, true)))
+    }
 }
