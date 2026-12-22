@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -99,7 +100,10 @@ fun SystemDetailScreen(detail: SystemDetailUi, onBack: () -> Unit, onOpenAccess:
                 }
                 WakeList(stringResource(R.string.system_kernel_wakelocks), detail.kernelWakelocks, stringResource(R.string.info_wake_overlap),
                     format::duration)
-                WakeList(stringResource(R.string.system_wakeup_reasons), detail.wakeupReasons, null) { format.number(it.toDouble(), 0) }
+                val resources = LocalResources.current
+                WakeList(stringResource(R.string.system_wakeup_reasons), detail.wakeupReasons, null) {
+                    resources.getString(R.string.system_wakeup_count, format.number(it.toDouble(), 0))
+                }
             }
         }
     }

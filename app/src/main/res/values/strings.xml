@@ -205,6 +205,7 @@
     <string name="system_kernel_wakelocks">What kept the phone awake</string>
     <string name="system_wakeup_reasons">What woke the phone</string>
     <string name="system_raw_hint">Metron has no explanation for these names. They stand here as Android reports them.</string>
+    <string name="system_wakeup_count">%1$s times</string>
     <string name="export_sheet_title">Export</string>
     <string name="export_sheet_privacy">The export contains the names of your apps.</string>
     <string name="export_sheet_markdown">Report (Markdown)</string>

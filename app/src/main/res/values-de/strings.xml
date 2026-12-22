@@ -205,6 +205,7 @@
     <string name="system_kernel_wakelocks">Was das Handy wachhielt</string>
     <string name="system_wakeup_reasons">Was das Handy geweckt hat</string>
     <string name="system_raw_hint">Zu diesen Namen kennt Metron keine Erklärung. Sie stehen hier so, wie Android sie meldet.</string>
+    <string name="system_wakeup_count">%1$s-mal</string>
     <string name="export_sheet_title">Exportieren</string>
     <string name="export_sheet_privacy">Der Export enthält die Namen deiner Apps.</string>
     <string name="export_sheet_markdown">Bericht (Markdown)</string>

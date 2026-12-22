@@ -22,6 +22,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
+// The plain application: Metron's own starts a reading in the background, which clears raw exports without access.
+@Config(application = android.app.Application::class)
 class ExportWriterTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private var now = 1_766_400_000_000L
