@@ -19,7 +19,8 @@ All notable changes to Metron are listed here. The format follows
 
 ### Added
 
-- Battery health, and an (i) beside the values that says what they mean and what is normal. Periods carry date and time.
+- Battery health on phones that name the first capacity, and an (i) beside the values that says what they mean and what
+  is normal. Periods carry date and time.
 - App icons, colours with a meaning, a bar per row and the largest cause of each app, such as mobile radio.
 - Removed apps keep their name. Android's own services moved from Apps to System, and both tabs show their sum.
 

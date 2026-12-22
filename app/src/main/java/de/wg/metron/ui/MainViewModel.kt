@@ -186,15 +186,17 @@ class MainViewModel(
 
     /**
      * Health from the capacity Android learned against the capacity the maker built in, because that is measured.
-     * Without a learned one, what the phone reports (some report 100 % for a worn battery), else the charge counter
-     * at the current level.
+     * Else what the phone reports, unless it still claims 100 % after hundreds of cycles;
+     * else the charge counter at the current level.
      */
     private fun health(rows: List<SnapshotEntity>, latest: SnapshotEntity): HealthUi {
         val learned = latest.learnedCapacityMah ?: rows.lastOrNull { it.learnedCapacityMah != null }?.learnedCapacityMah
         val capacity = learned
             ?: latest.chargeCounterUah?.takeIf { it > 0 && latest.levelPercent in 5..100 }?.let { (it / latest.levelPercent / 10).toInt() }
         val design = live.designCapacityMah()
-        val reported = if (learned != null && design != null) null else live.stateOfHealth()
+        val reported = if (learned != null && design != null) null else {
+            live.stateOfHealth()?.takeUnless { it >= 100 && (latest.cycleCount ?: 0) > WORN_CYCLES }
+        }
         val estimated = if (capacity != null && design != null) (capacity * 100.0 / design).roundToInt() else null
         return HealthUi(
             cycleCount = latest.cycleCount,
@@ -250,6 +252,9 @@ class MainViewModel(
     fun knownIcon(packageName: String): ByteArray? = repository.dao.knownIcon(packageName)
 
     companion object {
+        /** After this many charge cycles no battery holds all of its first capacity. */
+        private const val WORN_CYCLES = 300
+
         /** Far past its limit. A running service never is: a VPN runs all day, and that alone costs little. */
         internal fun stronglyMarked(f: Finding): Boolean = f.kind != FindingKind.LONG_FOREGROUND_SERVICE && f.value >= 2 * f.threshold
 

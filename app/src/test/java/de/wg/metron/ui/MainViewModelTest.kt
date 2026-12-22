@@ -199,7 +199,7 @@ class MainViewModelTest {
             mapOf("org.example.music" to false, "org.example.systemui" to true),
             shown.apps.associate { it.report.key to it.androidService },
         )
-        for ((percent, profile, expected) in listOf(Triple(81, 5022, 81), Triple(104, 5022, 100), Triple(null, null, null))) {
+        for ((percent, profile, expected) in listOf(Triple(81, 5022, 81), Triple(104, 5022, 93), Triple(null, null, null))) {
             reported = percent
             design = profile
             now += 60_000
@@ -216,6 +216,13 @@ class MainViewModelTest {
         settle { shown.updatedMs == now }
         assertEquals(86, shown.health!!.healthPercent)
         assertEquals(false, shown.health!!.reportedByBattery)
+        // Without the first capacity there is nothing to compare with: 100 % after 582 cycles is not believed.
+        design = null
+        now += 60_000
+        vm.refresh(0L)
+        settle { shown.updatedMs == now }
+        assertEquals(null, shown.health!!.healthPercent)
+        assertEquals(4342, shown.health!!.capacityMah)
         job.cancel()
     }
 }

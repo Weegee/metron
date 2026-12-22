@@ -288,7 +288,7 @@
     <string name="info_health_title">Battery health</string>
     <string name="info_health_reported">How much the battery still holds compared with when it was new. The phone reports this value itself.</string>
     <string name="info_health_estimated">How much the battery still holds compared with when it was new: about %1$s of %2$s\u00a0mAh. Metron estimates it; the value moves a little after charging.</string>
-    <string name="info_health_unknown">This phone does not name what is needed: the capacity it was built with and the capacity it has now. Metron does not guess.</string>
+    <string name="info_health_unknown">This phone does not name what is needed: the capacity it was built with or the capacity it has now. Metron does not guess.</string>
     <string name="info_health_normal">From 80\u00a0% on it is normal. Below that the battery lasts noticeably shorter.</string>
     <string name="info_health_term">state of health</string>
     <string name="info_cycles_meaning">One cycle is one full charge from empty to full. Two charges of half the battery add up to one.</string>

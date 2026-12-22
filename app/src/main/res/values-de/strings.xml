@@ -288,7 +288,7 @@
     <string name="info_health_title">Akkuzustand</string>
     <string name="info_health_reported">Wie viel der Akku im Vergleich zu seinem Neuzustand noch fasst. Diesen Wert meldet das Handy selbst.</string>
     <string name="info_health_estimated">Wie viel der Akku im Vergleich zu seinem Neuzustand noch fasst: etwa %1$s von %2$s\u00a0mAh. Metron schätzt das; der Wert schwankt nach dem Laden etwas.</string>
-    <string name="info_health_unknown">Dieses Handy nennt nicht, was dafür nötig ist: die Kapazität ab Werk und die heutige. Metron rät nicht.</string>
+    <string name="info_health_unknown">Dieses Handy nennt nicht, was dafür nötig ist: die Kapazität ab Werk oder die heutige. Metron rät nicht.</string>
     <string name="info_health_normal">Ab 80\u00a0% ist er normal. Darunter hält der Akku spürbar kürzer.</string>
     <string name="info_health_term">State of Health</string>
     <string name="info_cycles_meaning">Ein Zyklus ist eine volle Ladung von leer bis voll. Zwei Ladungen um den halben Akku ergeben zusammen einen.</string>
