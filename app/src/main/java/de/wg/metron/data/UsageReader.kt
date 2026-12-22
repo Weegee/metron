@@ -8,46 +8,39 @@ import de.wg.metron.data.shell.PrivilegeChecker
 
 data class AppUsage(val packageName: String, val foregroundMs: Long, val foregroundServiceMs: Long)
 
-/** Time on screen and foreground service time per app; needs usage access. */
+/** Time on screen and foreground service time per app, from the usage events; needs usage access. */
 class UsageReader(private val context: Context) {
     /** null without usage access. */
     fun appUsage(fromMs: Long, toMs: Long): List<AppUsage>? {
+        val walk = walk(fromMs, toMs) ?: return null
+        return (walk.onScreen.keys + walk.services.keys).sorted().mapNotNull { pkg ->
+            val screen = walk.onScreen[pkg]?.totalMs ?: 0L
+            val service = walk.services[pkg]?.totalMs ?: 0L
+            if (screen + service > 0) AppUsage(pkg, screen, service) else null
+        }
+    }
+
+    /** The events of the range and of the day before it, which says what was already open at its start. */
+    fun walk(fromMs: Long, toMs: Long): UsageWalk? {
         if (!PrivilegeChecker.hasUsageStats(context)) return null
         val manager = context.getSystemService(UsageStatsManager::class.java) ?: return null
         return try {
-            val foreground = manager.queryAndAggregateUsageStats(fromMs, toMs)
-                .mapValues { it.value.totalTimeInForeground }
-            val services = foregroundServiceTime(manager, fromMs, toMs)
-            (foreground.keys + services.keys).sorted().map { pkg ->
-                AppUsage(pkg, foreground[pkg] ?: 0L, services[pkg] ?: 0L)
-            }
+            val events = manager.queryEvents(fromMs - LOOKBACK_MS, toMs) ?: return UsageWalk.of(emptySequence(), fromMs, toMs)
+            val event = UsageEvents.Event()
+            UsageWalk.of(
+                generateSequence {
+                    if (!events.hasNextEvent()) return@generateSequence null
+                    events.getNextEvent(event)
+                    UseEvent(event.eventType, event.packageName.orEmpty(), event.className, event.timeStamp)
+                },
+                fromMs, toMs,
+            )
         } catch (_: SecurityException) {
             null
         }
     }
 
-    /** Sums FOREGROUND_SERVICE_START to STOP per package; a start without a stop runs until [toMs]. */
-    private fun foregroundServiceTime(manager: UsageStatsManager, fromMs: Long, toMs: Long): Map<String, Long> {
-        val events = manager.queryEvents(fromMs, toMs) ?: return emptyMap()
-        val open = HashMap<String, MutableMap<String?, Long>>()
-        val total = HashMap<String, Long>()
-        val event = UsageEvents.Event()
-        while (events.hasNextEvent()) {
-            events.getNextEvent(event)
-            val pkg = event.packageName ?: continue
-            val service = event.className
-            when (event.eventType) {
-                UsageEvents.Event.FOREGROUND_SERVICE_START ->
-                    open.getOrPut(pkg) { HashMap() }.putIfAbsent(service, event.timeStamp)
-                UsageEvents.Event.FOREGROUND_SERVICE_STOP -> {
-                    val started = open[pkg]?.remove(service) ?: continue
-                    total[pkg] = (total[pkg] ?: 0L) + (event.timeStamp - started).coerceAtLeast(0L)
-                }
-            }
-        }
-        for ((pkg, starts) in open) {
-            for (started in starts.values) total[pkg] = (total[pkg] ?: 0L) + (toMs - started).coerceAtLeast(0L)
-        }
-        return total
+    companion object {
+        const val LOOKBACK_MS = 24L * 60 * 60 * 1000
     }
 }

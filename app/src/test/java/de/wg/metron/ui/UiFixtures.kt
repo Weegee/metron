@@ -147,7 +147,7 @@ object UiFixtures {
     val firstStart = StartUiState(loading = false, nowMs = now, access = accessBasic)
 
     val basic = StartUiState(
-        loading = false, nowMs = now, access = accessBasic, level = Level.BASIC, levelPercent = 31, sinceMs = since,
+        loading = false, nowMs = now, updatedMs = now - 2 * MIN, access = accessBasic, level = Level.BASIC, levelPercent = 31, sinceMs = since,
         drainPerHour = 3.8, drainScreenOffPerHour = null, timeline = timeline(false).copy(lanes = emptyList()),
         report = report(Level.BASIC, emptyList(), emptyList()),
     )

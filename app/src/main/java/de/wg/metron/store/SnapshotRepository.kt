@@ -26,7 +26,7 @@ import kotlinx.coroutines.sync.withLock
 
 sealed interface SnapshotOutcome {
     data class Saved(val snapshotId: Long, val level: AccessLevel, val checkinFailure: String?) : SnapshotOutcome
-    /** A snapshot was taken less than 5 minutes ago; nothing was written. */
+    /** The newest snapshot is younger than the asked gap; nothing was written. */
     data object Skipped : SnapshotOutcome
 }
 
@@ -46,11 +46,11 @@ class SnapshotRepository(
     private val mutex = Mutex()
     val dao: SnapshotDao get() = db.snapshots()
 
-    /** [force] skips the 5-minute gap, for the first snapshot after a new grant. */
-    suspend fun takeSnapshot(force: Boolean = false): SnapshotOutcome = mutex.withLock {
+    /** Nothing is written when the newest snapshot is younger than [minGapMs]; 0 always takes one. */
+    suspend fun takeSnapshot(minGapMs: Long = MIN_GAP_MS): SnapshotOutcome = mutex.withLock {
         val now = clock()
         val previous = dao.latest()
-        if (!force && previous != null && now - previous.timeMs in 0 until MIN_GAP_MS) return SnapshotOutcome.Skipped
+        if (previous != null && now - previous.timeMs in 0 until minGapMs) return SnapshotOutcome.Skipped
 
         val battery = readBattery()
         val access = readAccess()
@@ -147,7 +147,10 @@ class SnapshotRepository(
     )
 
     companion object {
+        /** Gap of the background worker. */
         const val MIN_GAP_MS = 5L * 60 * 1000
+        /** Gap when the app comes to the front. */
+        const val OPEN_GAP_MS = 60L * 1000
         const val FIRST_SECTION_MS = 30L * 60 * 1000
         const val RETENTION_MS = 10L * 24 * 60 * 60 * 1000
         const val TOP_ROWS = 30

@@ -28,7 +28,7 @@ import org.robolectric.Shadows.shadowOf
 class MainViewModelTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val db = Room.inMemoryDatabaseBuilder(context, MetronDatabase::class.java).allowMainThreadQueries().build()
-    private val now = 1_766_400_000_000L
+    private var now = 1_766_400_000_000L
     private var access: AccessState = UiFixtures.accessBasic
 
     private val repository = SnapshotRepository(
@@ -76,7 +76,7 @@ class MainViewModelTest {
     @Test
     fun grantMadeWhileTheAppWasClosedTakesASnapshotAtOnce() {
         val vm = restartWith(UiFixtures.accessBasic, UiFixtures.accessDeep)
-        vm.refreshAccess()
+        vm.refresh()
         settle { count() == 2 }
         assertEquals(2, count())
         assertEquals("DEEP", newestLevel())
@@ -85,7 +85,7 @@ class MainViewModelTest {
     @Test
     fun revokedGrantTakesASnapshotAtTheLowerLevel() {
         val vm = restartWith(UiFixtures.accessDeep, UiFixtures.accessBasic)
-        vm.refreshAccess()
+        vm.refresh()
         settle { count() == 2 }
         assertEquals(2, count())
         assertEquals("BASIC", newestLevel())
@@ -94,8 +94,26 @@ class MainViewModelTest {
     @Test
     fun unchangedLevelTakesNoSnapshot() {
         val vm = restartWith(UiFixtures.accessBasic, UiFixtures.accessBasic)
-        vm.refreshAccess()
+        vm.refresh()
         settle { false }
         assertEquals(1, count())
+    }
+
+    @Test
+    fun aSnapshotOlderThanAMinuteIsReplacedOnReturn() {
+        val vm = restartWith(UiFixtures.accessBasic, UiFixtures.accessBasic)
+        now += 61_000
+        vm.refresh()
+        settle { count() == 2 }
+        assertEquals(2, count())
+    }
+
+    @Test
+    fun pullToRefreshAlwaysTakesASnapshot() {
+        val vm = restartWith(UiFixtures.accessBasic, UiFixtures.accessBasic)
+        now += 1_000
+        vm.refresh(0L)
+        settle { count() == 2 }
+        assertEquals(2, count())
     }
 }

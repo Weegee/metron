@@ -6,6 +6,10 @@ All notable changes to Metron are listed here. The format follows
 
 ## Unreleased
 
+- Values are read again when you return to Metron and every 5 minutes while it is open; pull down to read them now.
+  The start screen says when they were read.
+- With usage access, time on screen is no longer counted several times.
+
 ## 0.1.1 - 2026-12-22
 
 ### Fixed

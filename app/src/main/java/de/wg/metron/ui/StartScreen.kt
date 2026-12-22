@@ -16,8 +16,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -33,6 +35,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -41,7 +44,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -70,6 +77,7 @@ fun StartScreen(
     onExport: () -> Unit,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     onShowAllFindings: () -> Unit = {},
+    onRefresh: () -> Unit = {},
 ) {
     Scaffold(
         topBar = {
@@ -86,11 +94,16 @@ fun StartScreen(
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { inner ->
-        Box(Modifier.fillMaxSize().padding(inner), contentAlignment = Alignment.TopCenter) {
+        PullToRefreshBox(
+            isRefreshing = state.updating,
+            onRefresh = onRefresh,
+            modifier = Modifier.fillMaxSize().padding(inner),
+            contentAlignment = Alignment.TopCenter,
+        ) {
             when {
                 state.loading -> CircularProgressIndicator(Modifier.padding(48.dp))
                 !state.hasData -> EmptyStart(Modifier.widthIn(max = MaxContentWidth))
-                else -> StartContent(state, onSelect, onTab, onOpenAccess, onOpenApp, onOpenSystem, onShowAllFindings)
+                else -> StartContent(state, onSelect, onTab, onOpenAccess, onOpenApp, onOpenSystem, onShowAllFindings, onRefresh)
             }
         }
     }
@@ -98,7 +111,8 @@ fun StartScreen(
 
 @Composable
 private fun EmptyStart(modifier: Modifier) {
-    Column(modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Scrollable so that the pull to refresh works here too.
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.start_empty_title), style = MaterialTheme.typography.titleLarge)
         Text(stringResource(R.string.start_empty_text), style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -114,11 +128,13 @@ private fun StartContent(
     onOpenApp: (String) -> Unit,
     onOpenSystem: (SystemPart) -> Unit,
     onShowAllFindings: () -> Unit,
+    onRefresh: () -> Unit,
 ) {
     val context = LocalContext.current
     val format = remember(context) { Format(context) }
     val padded = Modifier.fillMaxWidth().widthIn(max = MaxContentWidth).padding(horizontal = 16.dp)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        item(key = "updated") { UpdatedLine(state, format, onRefresh, padded) }
         val shownFindings = if (state.allFindings) state.findings else state.findings.take(3)
         items(shownFindings, key = { "f:${it.kind}:${it.key}" }) { finding ->
             FindingBox(finding, format, state.nowMs, padded.padding(top = 8.dp)) {
@@ -215,6 +231,30 @@ private fun StartContent(
             }
         }
     }
+}
+
+/**
+ * When the values were read, as the time of the newest snapshot. It carries the refresh as an accessibility action,
+ * for people who cannot pull the list down.
+ */
+@Composable
+private fun UpdatedLine(state: StartUiState, format: Format, onRefresh: () -> Unit, modifier: Modifier) {
+    val updated = state.updatedMs ?: return
+    val refresh = stringResource(R.string.action_refresh)
+    val text = when {
+        state.updating -> stringResource(R.string.start_updating)
+        format.day(updated) == format.day(state.nowMs) -> stringResource(R.string.start_updated, format.clock(updated))
+        else -> stringResource(R.string.start_updated_on, format.time(updated, state.nowMs))
+    }
+    Text(
+        text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.semantics {
+            liveRegion = LiveRegionMode.Polite
+            customActions = listOf(CustomAccessibilityAction(refresh) { onRefresh(); true })
+        },
+    )
 }
 
 @Composable

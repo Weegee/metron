@@ -213,4 +213,8 @@
         <item quantity="one">%d weitere Auffälligkeit zeigen</item>
         <item quantity="other">%d weitere Auffälligkeiten zeigen</item>
     </plurals>
+    <string name="action_refresh">Jetzt aktualisieren</string>
+    <string name="start_updated">Aktualisiert um %1$s</string>
+    <string name="start_updated_on">Aktualisiert: %1$s</string>
+    <string name="start_updating">Wird aktualisiert</string>
 </resources>

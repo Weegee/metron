@@ -37,3 +37,14 @@ licence (`SPDX-License-Identifier: GPL-3.0-only`) with a header naming the sourc
 - `data/shell/PrivilegeChecker.kt`
 
 All other files are GPL-3.0-or-later; the app as a whole is distributed under GPL-3.0.
+
+## When a snapshot is taken
+
+- `work/SnapshotWorker` every 30 minutes, with a gap of at least 5 minutes to the newest one.
+- While the app is in front (`ui/Navigation.kt`): on every return when the newest snapshot is older than 60 s, then
+  every 5 minutes; no alarm and no service. Pull to refresh always takes one.
+- A change of the access level takes one at once.
+
+Time on screen and foreground service time come from the usage events (`data/UsageWalk.kt`), clipped to the time
+since the previous snapshot. `UsageStatsManager.queryAndAggregateUsageStats` is not used: it returns whole stored
+buckets that are not clipped to the asked range, so adding up slices counted the same time again and again.

@@ -63,4 +63,67 @@ class UsageReaderTest {
         assertEquals(4_000L, usage["org.example.player"]!!.foregroundServiceMs)
         assertEquals(2_000L, usage["org.example.sync"]!!.foregroundServiceMs)
     }
+
+    private fun resumed(pkg: String, time: Long, cls: String = "Main") =
+        event(UsageEvents.Event.ACTIVITY_RESUMED, pkg, cls, time)
+
+    private fun paused(pkg: String, time: Long, cls: String = "Main") = event(UsageEvents.Event.ACTIVITY_PAUSED, pkg, cls, time)
+
+    private fun onScreen(from: Long, to: Long, pkg: String) =
+        UsageReader(context).appUsage(from, to)!!.firstOrNull { it.packageName == pkg }?.foregroundMs ?: 0L
+
+    /** Two slices must add up to the whole range, however often a snapshot is taken. */
+    @Test
+    fun timeOnScreenIsClippedToTheSlice() {
+        allowUsageAccess()
+        val manager = shadowOf(context.getSystemService(UsageStatsManager::class.java))
+        manager.addEvent(resumed("org.example.reader", 10_000))
+        manager.addEvent(paused("org.example.reader", 70_000))
+        manager.addEvent(event(UsageEvents.Event.ACTIVITY_STOPPED, "org.example.reader", "Main", 71_000))
+        assertEquals(30_000L, onScreen(0, 40_000, "org.example.reader"))
+        assertEquals(30_000L, onScreen(40_000, 100_000, "org.example.reader"))
+        assertEquals(60_000L, onScreen(0, 100_000, "org.example.reader"))
+        assertEquals(0L, onScreen(80_000, 100_000, "org.example.reader"))
+    }
+
+    @Test
+    fun anAppOpenSinceBeforeTheSliceCountsFromItsStart() {
+        allowUsageAccess()
+        val manager = shadowOf(context.getSystemService(UsageStatsManager::class.java))
+        manager.addEvent(resumed("org.example.video", 1_000))
+        assertEquals(20_000L, onScreen(50_000, 70_000, "org.example.video"))
+    }
+
+    @Test
+    fun screenOffAndShutdownEndTheTimeOnScreen() {
+        allowUsageAccess()
+        val manager = shadowOf(context.getSystemService(UsageStatsManager::class.java))
+        manager.addEvent(resumed("org.example.maps", 1_000))
+        manager.addEvent(event(UsageEvents.Event.SCREEN_NON_INTERACTIVE, "android", "", 4_000))
+        manager.addEvent(resumed("org.example.mail", 6_000))
+        manager.addEvent(event(UsageEvents.Event.DEVICE_SHUTDOWN, "android", "", 8_000))
+        assertEquals(3_000L, onScreen(0, 100_000, "org.example.maps"))
+        assertEquals(2_000L, onScreen(0, 100_000, "org.example.mail"))
+    }
+
+    @Test
+    fun twoActivitiesOfOneAppCountOnce() {
+        allowUsageAccess()
+        val manager = shadowOf(context.getSystemService(UsageStatsManager::class.java))
+        manager.addEvent(resumed("org.example.shop", 1_000, "List"))
+        manager.addEvent(resumed("org.example.shop", 2_000, "Detail"))
+        manager.addEvent(paused("org.example.shop", 3_000, "List"))
+        manager.addEvent(paused("org.example.shop", 5_000, "Detail"))
+        assertEquals(4_000L, onScreen(0, 10_000, "org.example.shop"))
+    }
+
+    @Test
+    fun aServiceStartedBeforeTheSliceCountsInTheSlice() {
+        allowUsageAccess()
+        val manager = shadowOf(context.getSystemService(UsageStatsManager::class.java))
+        manager.addEvent(event(UsageEvents.Event.FOREGROUND_SERVICE_START, "org.example.player", "Svc", 1_000))
+        manager.addEvent(event(UsageEvents.Event.FOREGROUND_SERVICE_STOP, "org.example.player", "Svc", 9_000))
+        val usage = UsageReader(context).appUsage(5_000, 20_000)!!.single()
+        assertEquals(4_000L, usage.foregroundServiceMs)
+    }
 }

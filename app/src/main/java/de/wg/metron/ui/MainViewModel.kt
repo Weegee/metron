@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -47,6 +48,8 @@ class MainViewModel(
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
     private val access = MutableStateFlow<AccessState?>(null)
+    /** Number of refreshes on the way, so that the screen can say that values are being read. */
+    private val reading = MutableStateFlow(0)
     private val cache = ConcurrentHashMap<Long, SnapshotData>()
     private val labels = ConcurrentHashMap<String, String>()
 
@@ -55,7 +58,7 @@ class MainViewModel(
     @Volatile var latest: SnapshotEntity? = null
         private set
 
-    val state: StateFlow<StartUiState> = combine(
+    private val built = combine(
         repository.dao.observeRange(clock() - SnapshotRepository.RETENTION_MS),
         access,
         saved.getStateFlow<LongArray?>(KEY_SELECTION, null),
@@ -63,7 +66,10 @@ class MainViewModel(
         saved.getStateFlow(KEY_ALL_FINDINGS, false),
     ) { rows, accessState, selection, tab, all ->
         build(rows, accessState, selection?.let { it[0] to it[1] }, ListTab.valueOf(tab)).copy(allFindings = all)
-    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StartUiState())
+    }.flowOn(Dispatchers.Default)
+
+    val state: StateFlow<StartUiState> = combine(built, reading) { s, running -> s.copy(updating = running > 0) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StartUiState())
 
     fun select(range: Pair<Long, Long>?) {
         saved[KEY_SELECTION] = range?.let { longArrayOf(it.first, it.second) }
@@ -78,18 +84,25 @@ class MainViewModel(
     }
 
     /**
-     * Reads the access again (on every return to the app). The start screen shows the access level of the newest
-     * snapshot, so a snapshot is taken at once, past the 5-minute gap, whenever the live level differs from it:
-     * after a grant (also one made while the app was closed) and after a revoked grant, so that the screen never
-     * claims values that are gone.
+     * Reads the access again and takes a snapshot when the newest one is older than [minGapMs]; runs on every return
+     * to the app, every 5 minutes while it is in front, and on pull to refresh ([minGapMs] 0). The start screen
+     * shows the access level of the newest snapshot, so a snapshot is taken at once whenever the live level differs
+     * from it: after a grant (also one made while the app was closed) and after a revoked grant, so that the screen
+     * never claims values that are gone.
      */
-    fun refreshAccess() {
+    fun refresh(minGapMs: Long = SnapshotRepository.OPEN_GAP_MS) {
+        reading.update { it + 1 }
         viewModelScope.launch {
-            val now = withContext(Dispatchers.IO) { detector.current() }
-            access.value = now
-            withContext(Dispatchers.IO) {
-                val newest = repository.dao.latest()
-                if (newest != null && newest.accessLevel != now.level.name) repository.takeSnapshot(force = true)
+            try {
+                val now = withContext(Dispatchers.IO) { detector.current() }
+                access.value = now
+                withContext(Dispatchers.IO) {
+                    val newest = repository.dao.latest()
+                    val changed = newest != null && newest.accessLevel != now.level.name
+                    repository.takeSnapshot(if (changed) 0L else minGapMs)
+                }
+            } finally {
+                reading.update { it - 1 }
             }
         }
     }
@@ -117,6 +130,7 @@ class MainViewModel(
         return StartUiState(
             loading = false,
             nowMs = clock(),
+            updatedMs = latest.timeMs,
             access = accessState,
             level = report.level,
             levelPercent = latest.levelPercent,

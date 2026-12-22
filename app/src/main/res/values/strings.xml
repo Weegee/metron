@@ -213,4 +213,8 @@
         <item quantity="one">Show %d more finding</item>
         <item quantity="other">Show %d more findings</item>
     </plurals>
+    <string name="action_refresh">Refresh now</string>
+    <string name="start_updated">Updated %1$s</string>
+    <string name="start_updated_on">Updated: %1$s</string>
+    <string name="start_updating">Updating</string>
 </resources>

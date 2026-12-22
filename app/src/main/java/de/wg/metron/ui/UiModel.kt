@@ -37,6 +37,9 @@ data class AppRow(val report: AppReport, val name: String)
 data class StartUiState(
     val loading: Boolean = true,
     val nowMs: Long = 0,
+    /** Time of the newest snapshot, never the time the screen was drawn. */
+    val updatedMs: Long? = null,
+    val updating: Boolean = false,
     val access: AccessState? = null,
     val level: Level = Level.BASIC,
     val levelPercent: Int? = null,

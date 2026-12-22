@@ -13,6 +13,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,8 +25,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -35,8 +37,11 @@ import de.wg.metron.data.shell.ShizukuBridge
 import de.wg.metron.export.ExportFormat
 import de.wg.metron.export.ExportWriter
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+private const val REFRESH_EVERY_MS = 5L * 60 * 1000
 
 object Routes {
     const val START = "start"
@@ -70,7 +75,16 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
     var exportOpen by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshAccess() }
+    // Fresh values on every return to the app and then every 5 minutes while it is in front; no alarm, no service.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                viewModel.refresh()
+                delay(REFRESH_EVERY_MS)
+            }
+        }
+    }
     val openSettings: (String) -> Unit = { pkg ->
         context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$pkg".toUri()))
     }
@@ -86,6 +100,7 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
                 onExport = { exportOpen = true },
                 snackbar = snackbar,
                 onShowAllFindings = viewModel::showAllFindings,
+                onRefresh = { viewModel.refresh(0L) },
             )
         }
         composable(Routes.APP) { entry ->
@@ -113,7 +128,7 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
                 },
                 onShizukuLink = { context.startActivity(Intent(Intent.ACTION_VIEW, ShizukuUrl.toUri())) },
                 onShizukuConnect = {
-                    scope.launch { ShizukuBridge(context).requestPermission().collect { viewModel.refreshAccess() } }
+                    scope.launch { ShizukuBridge(context).requestPermission().collect { viewModel.refresh() } }
                 },
             )
         }
