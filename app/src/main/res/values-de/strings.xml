@@ -3,4 +3,75 @@
 <resources>
     <string name="app_name">Metron</string>
     <string name="placeholder_start">Metron wird gerade gebaut.</string>
+
+    <!-- Export (Markdown report) -->
+    <string name="export_title">Metron-Bericht</string>
+    <string name="export_range_since_charge">Seit dem letzten Laden</string>
+    <string name="export_range_24h">Letzte 24 Stunden</string>
+    <string name="export_range_10_days">Letzte 10 Tage</string>
+    <string name="export_period">%1$s bis %2$s</string>
+    <string name="export_levels">Akku %1$d %% bis %2$d %%</string>
+    <string name="export_drain_per_hour">%1$s %% je Stunde</string>
+    <string name="export_findings_heading">Befunde</string>
+    <string name="export_no_findings">Keine Befunde in diesem Zeitraum.</string>
+    <string name="export_finding_background_cpu">CPU im Hintergrund</string>
+    <string name="export_finding_stuck_wakelock">hängender Wakelock</string>
+    <string name="export_finding_long_wakelocks">lange Wakelocks</string>
+    <string name="export_finding_frequent_wakeups">häufiges Wecken</string>
+    <string name="export_finding_wifi_scans">WLAN-Suchen im Hintergrund</string>
+    <string name="export_finding_frequent_jobs">häufige Jobs</string>
+    <string name="export_finding_background_gps">GPS im Hintergrund</string>
+    <string name="export_finding_modem_active">Mobilfunk aktiv bei dunklem Bildschirm</string>
+    <string name="export_finding_long_foreground_service">langer Vordergrunddienst</string>
+    <string name="export_finding_background_data">mobile Daten im Hintergrund</string>
+    <string name="export_finding_line">%1$s: %2$s %3$s, Schwelle %4$s (%5$s)</string>
+    <string name="export_source_derived">von Metron aus belegten Fällen abgeleitet</string>
+    <string name="export_system_subject">System</string>
+    <string name="export_apps_heading">Apps</string>
+    <string name="export_no_apps">Keine App-Daten in diesem Zeitraum.</string>
+    <string name="export_column_app">App</string>
+    <string name="export_column_share">Anteil</string>
+    <string name="export_column_on_screen">Auf dem Bildschirm</string>
+    <string name="export_column_background">Hintergrund</string>
+    <string name="export_column_cpu">CPU</string>
+    <string name="export_column_wakelocks">Wakelocks</string>
+    <string name="export_column_wakeups">Wecken</string>
+    <string name="export_column_mobile_data">Mobile Daten</string>
+    <string name="export_column_part">Teil</string>
+    <string name="export_column_active">Aktiv</string>
+    <string name="export_not_available">k. A. (braucht adb oder Shizuku)</string>
+    <string name="export_system_heading">System</string>
+    <string name="export_part_screen">Bildschirm</string>
+    <string name="export_part_cell">Mobilfunk</string>
+    <string name="export_part_wifi">WLAN</string>
+    <string name="export_part_bluetooth">Bluetooth</string>
+    <string name="export_part_gnss">GPS</string>
+    <string name="export_part_idle">Leerlauf</string>
+    <string name="export_part_android_system">Android-System</string>
+    <string name="export_part_other">Sonstiges</string>
+    <string name="export_battery_heading">Akku</string>
+    <string name="export_temperature">Temperatur: %1$s °C</string>
+    <string name="export_capacity">Geschätzte Kapazität: %1$s mAh</string>
+    <string name="export_battery_unknown">Keine Akkudetails.</string>
+    <string name="export_access_heading">Zugang</string>
+    <string name="export_level_basic">Grundwerte</string>
+    <string name="export_level_usage">Nutzungszugriff</string>
+    <string name="export_level_deep">Tiefe Werte</string>
+    <string name="export_source_adb">über adb</string>
+    <string name="export_source_shizuku">über Shizuku</string>
+    <string name="export_access_line">%1$s, %2$s</string>
+    <string name="export_footer">Metron %1$s, erstellt %2$s</string>
+    <string name="export_hours_minutes">%1$d h %2$d min</string>
+    <string name="export_minutes">%1$d min</string>
+    <string name="export_megabytes">%1$s MB</string>
+    <string name="export_percent">%1$s %%</string>
+    <string name="export_per_hour">%1$s je Stunde</string>
+    <plurals name="export_finding_count">
+        <item quantity="one">%1$d Befund</item>
+        <item quantity="other">%1$d Befunde</item>
+    </plurals>
+    <plurals name="export_cycles">
+        <item quantity="one">Ladezyklen: %1$d</item>
+        <item quantity="other">Ladezyklen: %1$d</item>
+    </plurals>
 </resources>
