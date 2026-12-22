@@ -91,7 +91,8 @@ fun listCaption(report: Report?): Int = when {
 
 @Composable
 fun AppListRow(
-    row: AppRow, service: ServiceState?, nowMs: Long, format: Format, modifier: Modifier, bar: Float?, onClick: () -> Unit,
+    row: AppRow, service: ServiceState?, nowMs: Long, format: Format, modifier: Modifier, bar: Float?,
+    barColor: Color? = null, onClick: () -> Unit,
 ) {
     val r = row.report
     val serviceText = when {
@@ -120,7 +121,7 @@ fun AppListRow(
         else -> stringResource(R.string.row_no_reason)
     }
     val trailing = r.sharePercent?.let { format.percent(it) } ?: format.duration(r.onScreenMs)
-    ListRow({ AppIcon(row.iconPackage, row.name) }, row.name, secondary, trailing, modifier, bar, onClick = onClick)
+    ListRow({ AppIcon(row.iconPackage, row.name) }, row.name, secondary, trailing, modifier, bar, barColor, onClick)
 }
 
 /** For Android versions that split no charge: processor time, being kept awake, location or data. */
@@ -137,12 +138,15 @@ private fun measuredCause(r: AppReport, format: Format): String? {
 }
 
 @Composable
-fun SystemListRow(part: SystemReport, format: Format, modifier: Modifier, bar: Float?, onClick: () -> Unit) {
+fun SystemListRow(
+    part: SystemReport, format: Format, modifier: Modifier, bar: Float?,
+    barColor: Color? = LocalChartColors.current.of(part.part), onClick: () -> Unit,
+) {
     val secondary = part.activeMs?.let { stringResource(R.string.row_active, format.duration(it)) }
         ?: part.sharePercent?.let { format.mainCause(part.components) }
         ?: if (part.part == SystemPart.UNATTRIBUTED) stringResource(R.string.row_unattributed) else ""
     ListRow({ PartSymbol(part.part) }, stringResource(part.part.label), secondary, part.sharePercent?.let { format.percent(it) } ?: "",
-        modifier, bar, LocalChartColors.current.of(part.part), onClick)
+        modifier, bar, barColor, onClick)
 }
 
 /** The length of a row's bar: its share against the largest one in the list. */
@@ -158,7 +162,7 @@ val SystemPart.label: Int
         SystemPart.GNSS -> R.string.export_part_gnss
         SystemPart.IDLE -> R.string.export_part_idle
         SystemPart.ANDROID_SYSTEM -> R.string.export_part_android_system
-        SystemPart.OTHER -> R.string.export_part_other
+        SystemPart.OTHER -> R.string.part_other
         SystemPart.UNATTRIBUTED -> R.string.export_part_unattributed
     }
 

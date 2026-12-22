@@ -29,7 +29,8 @@ object UiFixtures {
     private val screenBands = listOf(0 to 30, 470 to 490, 560 to 585, 720 to 750, 930 to 950)
 
     private fun levelAt(m: Int): Double {
-        var v = 100.0
+        // Not from full, so that the curve ends at the level the pages name.
+        var v = 89.0
         for (t in 0 until m) v -= if (screenBands.any { (a, b) -> t in a until b }) 0.1717 else 0.04833
         return v
     }
@@ -78,7 +79,7 @@ object UiFixtures {
     )
 
     private val deepApps = listOf(
-        app("org.example.pods", 24.0, 0, 1110 * MIN).copy(components = mapOf("cpu" to 410.0, "bluetooth" to 220.0, "wakelock" to 90.0)),
+        app("org.example.pods", 24.0, 0, 1030 * MIN).copy(components = mapOf("cpu" to 410.0, "bluetooth" to 220.0, "wakelock" to 90.0)),
         app("org.example.music", 13.0, 12 * MIN, 100 * MIN, fgs = 100 * MIN, mobileBg = 283_000_000)
             .copy(components = mapOf("mobile_radio" to 210.0, "audio" to 80.0, "cpu" to 40.0)),
         app("org.example.browser", 11.0, 48 * MIN, 5 * MIN),
@@ -100,12 +101,12 @@ object UiFixtures {
         SystemReport(SystemPart.CELL, 6.0, 180.0, 610 * MIN),
         SystemReport(SystemPart.ANDROID_SYSTEM, 4.0, 120.0, null, mapOf("cpu" to 120.0, "wakelock" to 60.0, "wifi" to 30.0)),
         SystemReport(SystemPart.UNATTRIBUTED, 3.0, 90.0, null),
-        SystemReport(SystemPart.IDLE, 1.0, 30.0, 985 * MIN),
+        SystemReport(SystemPart.IDLE, 1.0, 30.0, 925 * MIN),
         SystemReport(SystemPart.WIFI, 1.0, 30.0, 120 * MIN),
     )
 
     private fun report(level: Level, apps: List<AppReport>, sys: List<SystemReport>) = Report(
-        Range.SINCE_CHARGE, since, now, level, emptyList(), 3.8, 2.9, 1050 * MIN, 125 * MIN, 985 * MIN,
+        Range.SINCE_CHARGE, since, now, level, emptyList(), 3.8, 2.9, 1050 * MIN, 125 * MIN, 925 * MIN,
         apps, sys, emptyList(), emptySet(), PowerSource.USAGE.takeIf { level == Level.DEEP },
     )
 
@@ -148,7 +149,7 @@ object UiFixtures {
 
     val systemDeep = SystemDetailUi(
         powerSource = PowerSource.USAGE,
-        part = SystemPart.CELL, level = Level.DEEP, parts = system, radioActiveMs = 610 * MIN, unpluggedMs = 1110 * MIN,
+        part = SystemPart.CELL, level = Level.DEEP, parts = system, radioActiveMs = 610 * MIN, unpluggedMs = 1050 * MIN,
         kernelWakelocks = WakeNames.wakelocks(mapOf("PowerManagerService.Display" to 125 * MIN, "NETLINK" to 41 * MIN,
             "wlan_rx_wake" to 17 * MIN, "wlan_wake" to 5 * MIN)),
         wakeupReasons = WakeNames.reasons(mapOf("Abort: Pending Wakeup Sources: wlan_rx_wake" to 212L, "unknown" to 88L, "rtc0" to 40L)),
@@ -197,7 +198,14 @@ object UiFixtures {
 
     val usageSystem = usage.copy(tab = ListTab.SYSTEM)
 
-    val charging = deep.copy(plugged = true, levelPercent = 64, findings = emptyList())
+    /** On the charger for the last hour: the curve rises to the level of now. */
+    val charging = deep.copy(
+        plugged = true, levelPercent = 64, findings = emptyList(),
+        timeline = deep.timeline!!.copy(points = deep.timeline!!.points.map {
+            val into = ((it.timeMs - since) / MIN - 1050).toInt()
+            if (into <= 0) it else it.copy(levelPercent = it.levelPercent + into * 33 / 60, plugged = true)
+        }),
+    )
 
     val dumpError = deep.copy(checkinFailure = "TIMEOUT", findings = emptyList())
 
@@ -217,7 +225,13 @@ object UiFixtures {
     val deepEarlySystem = deepEarly.copy(tab = ListTab.SYSTEM)
 
     /** A phone whose battery statistics name no processor charge anywhere. */
-    val deepNoCpu = deep.copy(findings = emptyList(), report = deep.report!!.copy(noCpu = true, cpuUnattributed = true))
+    // Without an estimate for the processor no app and no part has any charge for it.
+    val deepNoCpu = deep.copy(
+        findings = emptyList(),
+        apps = deep.apps.map { it.copy(report = it.report.copy(components = it.report.components - "cpu")) },
+        system = deep.system.map { it.copy(components = it.components - "cpu") },
+        report = deep.report!!.copy(noCpu = true, cpuUnattributed = true),
+    )
 
     val appEarly = appDeep.copy(
         findings = emptyList(), sharesPending = true, app = appDeep.app!!.copy(sharePercent = null),

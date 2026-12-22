@@ -2,6 +2,7 @@
 package de.wg.metron.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LocalContentColor
@@ -16,7 +18,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -43,16 +50,36 @@ fun FindingsPage(
 ) {
     val context = LocalContext.current
     val format = remember(context) { Format(context) }
+    val list = rememberLazyListState()
+    // The card last put away: when "Undo" brings it back, it may be above the screen, so it is scrolled to.
+    var putAway by rememberSaveable { mutableStateOf<String?>(null) }
+    var gone by rememberSaveable { mutableStateOf(false) }
+    val at = state.findings.indexOfFirst { itemKey(it) == putAway }
+    LaunchedEffect(putAway, at) {
+        if (putAway == null) return@LaunchedEffect
+        if (at < 0) {
+            gone = true
+        } else if (gone) {
+            list.animateScrollToItem(at + if (hasAccessNotice(state)) 1 else 0)
+            putAway = null
+            gone = false
+        }
+    }
+    fun away(finding: FindingUi, how: (FindingUi) -> Unit) {
+        putAway = itemKey(finding)
+        gone = false
+        how(finding)
+    }
     TabPage(Page.FINDINGS, state, actions) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp),
+        LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             if (hasAccessNotice(state)) item(key = "locked") { AccessNotice(state, onOpenAccess, PageWidth) }
-            items(state.findings, key = { "f:${it.kind}:${it.key}" }) { finding ->
+            items(state.findings, key = ::itemKey) { finding ->
                 FindingBox(finding, format, state.nowMs, PageWidth, onClick = { onOpen(finding) }) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilledTonalButton(onClick = { onHide(finding) }) { Text(stringResource(R.string.findings_hide)) }
+                        FilledTonalButton(onClick = { away(finding, onHide) }) { Text(stringResource(R.string.findings_hide)) }
                         // In the colour of the card's text, which stands out on both kinds of card.
-                        TextButton(onClick = { onFine(finding) },
+                        TextButton(onClick = { away(finding, onFine) },
                             colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current)) {
                             Text(stringResource(R.string.findings_fine))
                         }
@@ -69,6 +96,8 @@ fun FindingsPage(
     }
 }
 
+private fun itemKey(finding: FindingUi) = "f:${finding.kind}:${finding.key}"
+
 @Composable
 private fun FineCard(fine: List<FineUi>, onReportAgain: (FineUi) -> Unit, modifier: Modifier) {
     PageCard(modifier) {
@@ -76,15 +105,16 @@ private fun FineCard(fine: List<FineUi>, onReportAgain: (FineUi) -> Unit, modifi
         Text(stringResource(R.string.findings_fine_text), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         fine.forEach { entry ->
-            // The name and its button are one group for a screen reader, so that the button has a subject.
-            FlowRow(Modifier.fillMaxWidth().semantics { isTraversalGroup = true },
-                horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+            // The name and its button are one group for a screen reader, so that the button has a subject. The button
+            // has a line of its own, so that it is in the same place under a short name, a long one and a large font.
+            Column(Modifier.fillMaxWidth().semantics { isTraversalGroup = true }) {
                 Text(
                     if (entry.rule != null) stringResource(R.string.findings_rule_modem) else entry.name,
                     style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(end = 12.dp),
                 )
-                TextButton(onClick = { onReportAgain(entry) }) { Text(stringResource(R.string.findings_report_again)) }
+                TextButton(onClick = { onReportAgain(entry) }, modifier = Modifier.align(Alignment.End)) {
+                    Text(stringResource(R.string.findings_report_again))
+                }
             }
         }
     }

@@ -207,10 +207,10 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
         }
     }
     }
-    val health = state.health
-    if (capacityOpen && health != null) {
+    // Also without any reading there is a capacity when new to enter; while loading it is not known yet.
+    if (capacityOpen && !state.loading) {
         CapacityEntry(
-            health,
+            state.health ?: HealthUi(cycleCount = null, temperatureDeciC = null, capacityMah = null),
             onSave = { capacityOpen = false; viewModel.enterCapacityWhenNew(it) },
             onDismiss = { capacityOpen = false },
         )

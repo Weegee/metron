@@ -41,7 +41,10 @@ fun BatteryHealth(health: HealthUi, format: Format, onEnterCapacity: () -> Unit,
                     stringResource(R.string.info_temperature_normal), stringResource(R.string.info_temperature_term))))
         }
         health.capacityMah?.let {
-            add(Fact(stringResource(R.string.health_capacity), stringResource(R.string.health_capacity_value, format.mah(it)),
+            val value = health.designMah
+                ?.let { design -> stringResource(R.string.health_capacity_value_of, format.mah(it), format.mah(design)) }
+                ?: stringResource(R.string.health_capacity_value, format.mah(it))
+            add(Fact(stringResource(R.string.health_capacity), value,
                 Explanation(
                     stringResource(R.string.health_capacity), stringResource(R.string.info_capacity_meaning),
                     health.designMah?.let { design -> stringResource(R.string.info_capacity_normal, format.mah(design)) },

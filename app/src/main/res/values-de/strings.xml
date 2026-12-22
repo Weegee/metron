@@ -49,6 +49,7 @@
     <string name="export_part_idle">Ruhezustand</string>
     <string name="export_part_android_system">Android-System</string>
     <string name="export_part_other">Sonstiges</string>
+    <string name="part_other">Übrige Bauteile</string>
     <string name="export_battery_heading">Akku</string>
     <string name="export_temperature">Temperatur: %1$s °C</string>
     <string name="export_capacity">Geschätzte Kapazität: %1$s mAh</string>
@@ -121,10 +122,10 @@
     <string name="row_active">%1$s aktiv</string>
     <string name="list_empty">In diesem Abschnitt war keine App aktiv.</string>
     <string name="locked_deep_title">Tiefe Werte fehlen</string>
-    <string name="locked_deep_text">Rechenzeit, Wachhalten und Anteil je App: mit adb oder Shizuku freischalten</string>
+    <string name="locked_deep_text">So siehst du, wie viel jede App rechnet, wie lange sie das Handy wach hält und welchen Anteil am Akku sie hat. Tippe für die Schritte.</string>
     <string name="locked_usage_title">Zugang fehlt</string>
-    <string name="locked_usage_text">Zeit je App mit dem Nutzungszugriff, Rechen- und Wachzeit mit adb oder Shizuku freischalten</string>
-    <string name="locked_system">Anteil von Bildschirm, Mobilfunk und System: mit adb oder Shizuku freischalten</string>
+    <string name="locked_usage_text">So siehst du, wie lange jede App lief und wie viel Akku sie brauchte. Tippe für die Schritte.</string>
+    <string name="locked_system">So siehst du, wie viel Akku Bildschirm, Mobilfunk und Android brauchen. Tippe für die Schritte.</string>
     <string name="locked_open">Zugang öffnen</string>
     <string name="finding_background_cpu">%1$s ist im Hintergrund aktiv: %2$s CPU seit %3$s.</string>
     <string name="finding_stuck_wakelock">%1$s hielt das Handy %2$s am Stück wach.</string>
@@ -161,7 +162,7 @@
     <string name="access_shizuku_running">Shizuku läuft: nach jedem Neustart neu verbinden</string>
     <string name="access_shizuku_connect">Mit Shizuku verbinden</string>
     <string name="access_note">Metron prüft den Zugang, sobald du zurückkommst.</string>
-    <string name="locked_apps">Zeit je App: Nutzungszugriff erlauben</string>
+    <string name="locked_apps">So siehst du, wie lange jede App lief. Tippe für die Schritte.</string>
     <string name="row_on_screen_plain">auf dem Bildschirm</string>
     <string name="lane_wakelock">Wachhalten</string>
     <string name="lane_network">Daten</string>
@@ -171,6 +172,7 @@
     <string name="health_temperature">Temperatur</string>
     <string name="health_capacity">Kapazität</string>
     <string name="health_capacity_value">etwa %1$s\u00A0mAh</string>
+    <string name="health_capacity_value_of">etwa %1$s von %2$s\u00A0mAh</string>
     <string name="detail_activity_share">Anteil am Verbrauch im Verlauf</string>
     <string name="detail_activity">Aktivität im Verlauf</string>
     <string name="detail_activity_label">Aktivität von %1$s im Verlauf</string>
@@ -200,7 +202,7 @@
     <string name="fact_packages">Pakete</string>
     <string name="fact_active">Aktiv</string>
     <string name="fact_radio_share">Funk aktiv, von der Zeit am Akku</string>
-    <string name="locked_app_values">Rechenzeit, Wachhalten, Weckalarme, Hintergrundaufgaben und GPS: mit adb oder Shizuku freischalten</string>
+    <string name="locked_app_values">So siehst du Rechenzeit, Wachhalten, Weckalarme, Hintergrundaufgaben und GPS dieser App. Tippe für die Schritte.</string>
     <string name="system_other_parts">Weitere Teile</string>
     <string name="system_kernel_wakelocks">Was das Handy wachhielt</string>
     <string name="system_wakeup_reasons">Was das Handy geweckt hat</string>
@@ -217,7 +219,7 @@
     <string name="export_sheet_json_text">Für Skripte und andere Werkzeuge</string>
     <string name="export_sheet_raw">Rohdaten (batterystats)</string>
     <string name="export_sheet_raw_text">Die letzten Rohwerte, wie Android sie schreibt</string>
-    <string name="export_sheet_raw_locked">Braucht tiefe Werte: mit adb oder Shizuku freischalten</string>
+    <string name="export_sheet_raw_locked">Braucht mehr Zugang. Tippe für die Schritte.</string>
     <string name="export_failed">Der Export hat nicht geklappt.\nUrsache: %1$s</string>
     <string name="export_retry">Erneut versuchen</string>
     <string name="app_unknown">Unbekannte App (ID %1$s)</string>
@@ -228,6 +230,7 @@
     <string name="shares_pending">Für Anteile ist noch zu wenig verbraucht</string>
     <string name="no_cpu">Android schätzt hier nicht, wie viel Akku das Rechnen der Apps kostet.</string>
     <string name="no_cpu_unattributed">Dieser Verbrauch steckt in „Nicht zugeordnet“.</string>
+    <string name="no_cpu_ring">Dieser Verbrauch steckt in „Sonstiges“ unter „Nicht zugeordnet“.</string>
     <string name="access_adb_needs">Dafür brauchst du: USB-Debugging in den Entwickleroptionen, das Handy per USB am Computer, adb auf dem Computer.</string>
     <string name="export_sheet_period">Zeitraum: seit %1$s</string>
     <string name="action_refresh">Jetzt aktualisieren</string>
@@ -280,6 +283,7 @@
     <string name="info_unattributed_normal">Was Android je App und Teil nennt, sind Schätzungen. Was der Akku darüber hinaus abgegeben hat, steht hier.</string>
     <string name="info_unattributed_term">„actual drain“ minus geschätzter Verbrauch</string>
     <string name="timeline_charging">Hinterlegt: am Ladegerät</string>
+    <string name="timeline_unmeasured">Hier liegt noch keine Messung.</string>
     <string name="finding_strong">Sehr auffällig</string>
     <string name="finding_notice">Einen Blick wert</string>
     <string name="list_since">Seit %1$s</string>
@@ -425,7 +429,7 @@
     <string name="settings_capacity_entered">%1$s mAh, von dir eingetragen</string>
     <string name="settings_export_text">Die Werte als Datei sichern oder teilen</string>
     <string name="action_undo">Rückgängig</string>
-    <string name="findings_hide">Ausblenden</string>
+    <string name="findings_hide">Bis zum nächsten Laden ausblenden</string>
     <string name="findings_fine">Ist in Ordnung</string>
     <string name="findings_hidden">Bis zum nächsten Laden ausgeblendet</string>
     <string name="findings_fine_app_done">Zu %1$s kommt kein Hinweis mehr</string>
@@ -444,8 +448,10 @@
     <string name="timeline_open_level">Akkustand im Detail</string>
     <string name="sheet_level_title">Akkustand</string>
     <string name="sheet_chart_label">%1$s, Diagramm von %2$s bis %3$s</string>
-    <string name="sheet_top_all">ganze Zeit aktiv</string>
-    <string name="sheet_top_core">ein Kern ohne Pause</string>
+    <string name="sheet_top_all" formatted="false">100\u00A0% der Zeit</string>
+    <string name="sheet_top_core" formatted="false">100\u00A0% eines Prozessorkerns</string>
+    <string name="sheet_bar_one">Jeder Balken ist %1$s lang, von einer Messung zur nächsten.</string>
+    <string name="sheet_bar_range">Jeder Balken reicht von einer Messung zur nächsten, hier %1$s bis %2$s.</string>
     <string name="sheet_screen_height">So hoch wie ein Balken ist, so lange war der Bildschirm in diesem Abschnitt an. Das ist die Zeit, nicht der Verbrauch.</string>
     <string name="sheet_cell_height">So hoch wie ein Balken ist, so lange war der Mobilfunk in diesem Abschnitt aktiv. Das ist die Zeit, nicht der Verbrauch.</string>
     <string name="sheet_cpu_height">Je höher ein Balken, desto mehr wurde in diesem Abschnitt gerechnet: Volle Höhe ist so viel wie ein Kern ohne Pause. Das ist die Zeit, nicht der Verbrauch.</string>

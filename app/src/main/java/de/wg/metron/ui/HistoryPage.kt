@@ -152,31 +152,43 @@ private fun TimelineCard(
         }
         // The range under the finger; read by the line below only, so that nothing else follows it.
         val dragged = remember { mutableStateOf<Pair<Long, Long>?>(null) }
-        LaunchedEffect(state.selection) { dragged.value = null }
+        // A drag that ends over no measurement picks nothing: the line says why, until the next gesture.
+        val unmeasured = remember { mutableStateOf(false) }
+        LaunchedEffect(state.selection) {
+            dragged.value = null
+            unmeasured.value = false
+        }
         TimelineTitle(stringResource(R.string.timeline_title), Explanations.timeline(timeline))
-        if (!state.plugged) {
-            state.drainPerHour?.let {
+        // A picked section has figures of its own: those of the whole period would be read as the section's.
+        val picked = state.selection != null
+        val drain = if (picked) state.sectionReport?.drainPercentPerHour else state.drainPerHour
+        val screenOff = if (picked) state.sectionReport?.drainScreenOffPercentPerHour else state.drainScreenOffPerHour
+        if (picked || !state.plugged) {
+            drain?.let {
                 Text(stringResource(R.string.start_drain, format.percent(it)), style = MaterialTheme.typography.bodyMedium)
             }
-            state.drainScreenOffPerHour?.let {
+            screenOff?.let {
                 Text(stringResource(R.string.start_drain_screen_off, format.percent(it)), style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Timeline(timeline, state.selection, onSelect, onDrag = { dragged.value = it }, onOpen = onOpen)
-        SelectionLine(state, { dragged.value }, timeline, format, onSelect)
+        Timeline(timeline, state.selection, onSelect, onDrag = { dragged.value = it }, onUnmeasured = { unmeasured.value = it },
+            onOpen = onOpen)
+        SelectionLine(state, { dragged.value }, { unmeasured.value }, timeline, format, onSelect)
     }
 }
 
 @Composable
 private fun SelectionLine(
-    state: StartUiState, dragged: () -> Pair<Long, Long>?, timeline: TimelineUi, format: Format,
+    state: StartUiState, dragged: () -> Pair<Long, Long>?, unmeasured: () -> Boolean, timeline: TimelineUi, format: Format,
     onSelect: (Pair<Long, Long>?) -> Unit,
 ) {
     val sel = dragged() ?: state.selection
     Column {
         Text(
-            if (sel == null) {
+            if (unmeasured()) {
+                stringResource(R.string.timeline_unmeasured)
+            } else if (sel == null) {
                 stringResource(if (timeline.lanes.isEmpty()) R.string.timeline_hint_curve else R.string.timeline_hint)
             } else {
                 stringResource(R.string.timeline_selected, format.time(sel.first, state.nowMs), format.time(sel.second, state.nowMs),
