@@ -1,0 +1,43 @@
+# Roadmap
+
+What Metron will learn next, in this order. There are no dates, and plans can change. What is already in a release
+is in the [changelog](CHANGELOG.md).
+
+## 0.1: see what drains the battery
+
+| Version | Goal | State |
+| --- | --- | --- |
+| 0.1.0, 0.1.1 | Overview since the last charge, warnings about hidden drain, export | released |
+| 0.1.2 | Correct shares, fresh values, clear explanations | in progress |
+| 0.1.3 | New start screen that shows at a glance where the power went | next |
+
+**Known problem in 0.1.0 and 0.1.1:** the share of the drain per app can be wrong. Time on the charger is counted
+too, and the screen, mobile network, Wi-Fi and GPS are counted twice. 0.1.2 will fix this.
+
+0.1.2 also brings:
+
+- new values when you return to Metron or pull down, with the time of the last update
+- a clear difference between services that still run and services that have ended
+- app icons, and colours with a fixed meaning
+- an explanation behind an (i) for each value, in everyday words
+- battery health: how much of the original capacity is left
+
+## 0.2: say what helps
+
+Recommendations that fit the cause Metron measured.
+
+## 0.3: fix it from Metron
+
+Change settings for one app or the whole system from inside Metron.
+
+## What stays
+
+- No internet permission: your data stays on the phone unless you export it.
+- Useful without any special access; more access only adds detail.
+
+## Version numbers
+
+Metron follows [Semantic Versioning](https://semver.org/). Until 1.0.0, a new middle number (0.2, 0.3) brings a new
+ability, and a new last number (0.1.2) brings fixes and improvements to what is there.
+
+Ideas and bugs: [open an issue](https://github.com/Weegee/metron/issues).
