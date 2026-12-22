@@ -85,7 +85,8 @@ class UsageWalk private constructor(val onScreen: Map<String, Spans>, val servic
                         screen.stopAll(e.timeMs)
                         services.stopAll(e.timeMs)
                     }
-                    // Without a shutdown event (the phone lost power) nothing ran after the last event seen.
+                    // Android adds the shutdown at the next start, at the time it last saved the events; what came after
+                    // that is lost when the phone loses power. Should the event be missing, the last one seen ends all.
                     Event.DEVICE_STARTUP -> {
                         screen.stopAll(previous)
                         services.stopAll(previous)

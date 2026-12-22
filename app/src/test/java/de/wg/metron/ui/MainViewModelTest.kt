@@ -151,6 +151,23 @@ class MainViewModelTest {
     }
 
     @Test
+    fun aCorrectedTimeOfAStoredRowReachesTheOpenApp() {
+        val vm = restartWith(UiFixtures.accessBasic, UiFixtures.accessBasic)
+        db.openHelper.writableDatabase.execSQL("UPDATE snapshot SET bootId = 'a', elapsedRealtimeMs = 1000")
+        var shown = StartUiState()
+        val job = kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) { vm.state.collect { shown = it } }
+        settle { !shown.loading }
+        assertEquals(now, shown.sinceMs)
+        // The clock is set an hour forward; the row was read once already and must not come from memory.
+        val moved = now + 60 * 60_000L
+        runBlocking { db.snapshots().retime("a", moved, 1000, SnapshotRepository.CLOCK_TOLERANCE_MS) }
+        settle { shown.updatedMs == moved }
+        assertEquals(moved, shown.updatedMs)
+        assertEquals(moved, shown.sinceMs)
+        job.cancel()
+    }
+
+    @Test
     fun pullToRefreshAlwaysTakesASnapshot() {
         val vm = restartWith(UiFixtures.accessBasic, UiFixtures.accessBasic)
         now += 1_000
