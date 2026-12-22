@@ -28,7 +28,7 @@ were taken, no code. The test dump in `core/src/test/resources/usage/` is invent
   Metron ignores it.
 - Lines before the first state label add up all states, charging included. Metron does not count them.
 - Under `Global` a component is left out only when both its values are 0 mAh in every state. So a component that is
-  named nowhere there was not estimated at all: without `cpu`, Android estimates no computing power on that phone.
+  named nowhere there was not estimated at all: without `cpu`, the dump holds no estimate for computing.
 - Under `Global`, `name: total apps: billed`. `apps` is the part billed to UIDs, system UIDs included.
 - Under a `UID`, `name=mAh`; `name:state=mAh` is a part of `name` and is skipped.
 - UID forms: `1000`, `u0a188` (app), `u10a188` (other user), `u0i5` and `u0ai5` (isolated), `u10s1000` (system UID

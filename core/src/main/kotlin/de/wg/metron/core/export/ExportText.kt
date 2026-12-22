@@ -44,6 +44,8 @@ interface ExportText {
     fun notAvailable(): String
     /** One sentence: too little time on battery for shares. */
     fun sharesPending(): String
+    /** Android estimates no computing; [unattributed]: what it takes is in "Not attributed". */
+    fun noCpu(unattributed: Boolean): String
     /** "n/a yet", in the share column of such a report. */
     fun notYet(): String
     fun systemHeading(): String

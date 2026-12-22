@@ -222,8 +222,8 @@
     <string name="list_caption_screen">Value on the right: time on screen. The share needs deep values.</string>
     <string name="list_caption_time">Value on the right: time on screen</string>
     <string name="shares_pending">Not enough time on battery for shares yet</string>
-    <string name="no_cpu">Android names no computing power on this phone.</string>
-    <string name="no_cpu_unattributed">It is part of “Not attributed”.</string>
+    <string name="no_cpu">Android does not estimate here how much battery the apps’ computing takes.</string>
+    <string name="no_cpu_unattributed">That battery use is part of “Not attributed”.</string>
     <string name="access_adb_needs">You need: USB debugging on in the developer options, the phone connected by USB, adb on the computer.</string>
     <string name="export_sheet_period">Period: since %1$s</string>
     <plurals name="findings_more">

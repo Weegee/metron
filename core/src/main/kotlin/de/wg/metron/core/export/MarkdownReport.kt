@@ -29,6 +29,7 @@ object MarkdownReport {
         out.append(summary(report, text, f, zone)).append("\n\n")
         if (report.powerSource != null) out.append(text.powerNote()).append("\n\n")
         if (report.sharesPending) out.append(text.sharesPending()).append("\n\n")
+        if (report.noCpu) out.append(text.noCpu(report.cpuUnattributed)).append("\n\n")
 
         out.append("## ").append(text.findingsHeading()).append("\n\n")
         if (report.findings.isEmpty()) out.append(text.noFindings()).append('\n')

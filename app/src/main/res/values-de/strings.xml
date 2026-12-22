@@ -222,8 +222,8 @@
     <string name="list_caption_screen">Wert rechts: Zeit auf dem Bildschirm. Der Anteil braucht tiefe Werte.</string>
     <string name="list_caption_time">Wert rechts: Zeit auf dem Bildschirm</string>
     <string name="shares_pending">Für Anteile noch zu wenig Akkubetrieb</string>
-    <string name="no_cpu">Android nennt auf diesem Gerät keine Rechenleistung.</string>
-    <string name="no_cpu_unattributed">Sie steckt in „Nicht zugeordnet“.</string>
+    <string name="no_cpu">Android schätzt hier nicht, wie viel Akku das Rechnen der Apps kostet.</string>
+    <string name="no_cpu_unattributed">Dieser Verbrauch steckt in „Nicht zugeordnet“.</string>
     <string name="access_adb_needs">Dafür brauchst du: USB-Debugging in den Entwickleroptionen, das Handy per USB am Computer, adb auf dem Computer.</string>
     <string name="export_sheet_period">Zeitraum: seit %1$s</string>
     <plurals name="findings_more">

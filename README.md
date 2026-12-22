@@ -38,7 +38,7 @@ it used. How much battery each app took, and why, needs deep values: adb from a 
 | Share of screen, mobile network and system | | | ✓ |
 | The other eight [warnings](docs/findings.md), such as a stuck wakelock | | | ✓ |
 
-On some phones Android names no computing power. The share per app then leaves it out.
+Sometimes Android does not estimate what the apps’ computing takes. Metron then says so, and the share per app leaves it out.
 
 How you get each level:
 

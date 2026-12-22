@@ -44,6 +44,9 @@ object EnglishExportText : ExportText {
     }
     override fun notAvailable() = "n/a (needs adb or Shizuku)"
     override fun sharesPending() = "Not enough time on battery for shares yet"
+    override fun noCpu(unattributed: Boolean) =
+        "Android does not estimate here how much battery the apps’ computing takes." +
+            if (unattributed) " That battery use is part of “Not attributed”." else ""
     override fun notYet() = "n/a yet"
     override fun systemHeading() = "System"
     override fun systemPart(part: SystemPart) = part.name.lowercase()

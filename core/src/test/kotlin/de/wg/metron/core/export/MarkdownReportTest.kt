@@ -47,6 +47,18 @@ class MarkdownReportTest {
     }
 
     @Test
+    fun missingComputingIsSaidAboveTheFindings() {
+        val report = Report(Range.SINCE_CHARGE, now - 3_600_000, now, Level.DEEP, emptyList(), null, null, null, null, null,
+            emptyList(), emptyList(), emptyList(), emptySet())
+        fun render(r: Report) = MarkdownReport.render(r, EnglishExportText, "0.1.0", now, zone)
+        assertTrue(!render(report).contains("computing"))
+        val said = render(report.copy(noCpu = true))
+        assertTrue(said, said.substringBefore("## ").contains(EnglishExportText.noCpu(false) + "\n"))
+        val part = render(report.copy(noCpu = true, cpuUnattributed = true))
+        assertTrue(part, part.substringBefore("## ").contains(EnglishExportText.noCpu(true)))
+    }
+
+    @Test
     fun basicLevelShowsWhatIsMissing() {
         val app = AppReport("org.example.player", listOf("org.example.player"), null, null, 600_000, null, 0, null, null,
             null, null, null, null, null, 1_000_000, 0, 0)
