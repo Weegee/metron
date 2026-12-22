@@ -21,12 +21,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent { StartPlaceholder(dark = isSystemInDarkTheme()) }
+        // A fresh snapshot when the app opens; a second one within 5 minutes is skipped.
+        val app = application as MetronApp
+        lifecycleScope.launch(Dispatchers.IO) { app.repository.takeSnapshot() }
     }
 }
 

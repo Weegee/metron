@@ -2,6 +2,15 @@
 package de.wg.metron
 
 import android.app.Application
+import de.wg.metron.store.SnapshotRepository
+import de.wg.metron.work.Scheduling
 
-/** Application entry point; data sources and background work attach here in later plans. */
-class MetronApp : Application()
+/** Holds the one repository and schedules the snapshot every 30 minutes. */
+open class MetronApp : Application() {
+    val repository: SnapshotRepository by lazy { SnapshotRepository.create(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        Scheduling.ensureScheduled(this)
+    }
+}

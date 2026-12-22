@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package de.wg.metron.store
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.Query
+import androidx.room.Transaction
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+abstract class SnapshotDao {
+    @Insert
+    protected abstract suspend fun insert(snapshot: SnapshotEntity): Long
+
+    @Insert
+    protected abstract suspend fun insertUids(rows: List<UidTotalEntity>)
+
+    @Insert
+    protected abstract suspend fun insertUsage(rows: List<AppUsageEntity>)
+
+    @Insert
+    protected abstract suspend fun insertSystem(rows: List<SystemTotalEntity>)
+
+    /** Writes a snapshot with all its rows in one transaction; the rows get the new snapshot id. */
+    @Transaction
+    open suspend fun insertSnapshot(
+        snapshot: SnapshotEntity,
+        uids: List<UidTotalEntity>,
+        usage: List<AppUsageEntity>,
+        system: List<SystemTotalEntity>,
+    ): Long {
+        val id = insert(snapshot.copy(id = 0))
+        if (uids.isNotEmpty()) insertUids(uids.map { it.copy(snapshotId = id) })
+        if (usage.isNotEmpty()) insertUsage(usage.map { it.copy(snapshotId = id) })
+        if (system.isNotEmpty()) insertSystem(system.map { it.copy(snapshotId = id) })
+        return id
+    }
+
+    @Query("SELECT * FROM snapshot ORDER BY timeMs DESC, id DESC LIMIT 1")
+    abstract suspend fun latest(): SnapshotEntity?
+
+    @Query("SELECT * FROM snapshot WHERE timeMs BETWEEN :fromMs AND :toMs ORDER BY timeMs, id")
+    abstract suspend fun between(fromMs: Long, toMs: Long): List<SnapshotEntity>
+
+    @Query("DELETE FROM snapshot WHERE timeMs < :ms")
+    abstract suspend fun deleteOlderThan(ms: Long): Int
+
+    @Query("SELECT * FROM snapshot ORDER BY timeMs DESC, id DESC LIMIT 1")
+    abstract fun observeLatest(): Flow<SnapshotEntity?>
+
+    @Query("SELECT * FROM snapshot WHERE timeMs >= :fromMs ORDER BY timeMs, id")
+    abstract fun observeRange(fromMs: Long): Flow<List<SnapshotEntity>>
+
+    @Query("SELECT * FROM uid_total WHERE snapshotId = :snapshotId ORDER BY uid")
+    abstract suspend fun uidTotals(snapshotId: Long): List<UidTotalEntity>
+
+    @Query("SELECT * FROM app_usage WHERE snapshotId = :snapshotId ORDER BY packageName")
+    abstract suspend fun appUsage(snapshotId: Long): List<AppUsageEntity>
+
+    @Query("SELECT * FROM system_total WHERE snapshotId = :snapshotId ORDER BY kind, name")
+    abstract suspend fun systemTotals(snapshotId: Long): List<SystemTotalEntity>
+
+    @Query("SELECT COUNT(*) FROM snapshot")
+    abstract suspend fun count(): Int
+}

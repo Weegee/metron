@@ -1,0 +1,112 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package de.wg.metron.store
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import de.wg.metron.data.AccessState
+import de.wg.metron.data.AppUsage
+import de.wg.metron.data.BatteryReading
+import de.wg.metron.data.DeepSource
+import de.wg.metron.data.DumpFailure
+import de.wg.metron.data.DumpResult
+import de.wg.metron.data.DumpsysRunner
+import de.wg.metron.data.UidTraffic
+import java.io.File
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class SnapshotRepositoryTest {
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val db = Room.inMemoryDatabaseBuilder(context, MetronDatabase::class.java).allowMainThreadQueries().build()
+    private val lastCheckin = File(context.cacheDir, "last-checkin-test.txt").also { it.delete() }
+    private val libRePods = File("../core/src/test/resources/checkin/librepods.txt").readText()
+    private var now = 1_766_400_000_000L
+
+    private val basic = AccessState(false, false, false, false, false, false, false)
+    private val usage = AccessState(true, false, false, false, false, false, false)
+    private val deep = AccessState(true, true, true, true, false, false, false)
+
+    @After
+    fun close() = db.close()
+
+    private fun battery() = BatteryReading(now, 64, 3_000_000, -200_000, -180_000, 300, 3900, false, 3, 2, 582, false)
+
+    private fun repo(access: AccessState, dump: DumpResult = DumpResult.Success(libRePods, DeepSource.ADB_GRANT, 900)) =
+        SnapshotRepository(
+            db = db,
+            readBattery = ::battery,
+            readAccess = { access },
+            readUsage = { _, _ -> listOf(AppUsage("org.example.player", 60_000, 1_800_000)) },
+            readTraffic = { _, _ -> listOf(UidTraffic(10123, 5_000, 7_000, 4_000, 1_000), UidTraffic(1000, 10, 20, 0, 0)) },
+            dumpsys = object : DumpsysRunner {
+                override suspend fun batterystatsCheckin() = dump
+            },
+            packagesForUid = { if (it == 10123) listOf("org.example.player") else emptyList() },
+            lastCheckinFile = lastCheckin,
+            clock = { now },
+        )
+
+    @Test
+    fun basicWritesOnlyTheSnapshot() = runTest {
+        val outcome = repo(basic).takeSnapshot() as SnapshotOutcome.Saved
+        val dao = db.snapshots()
+        assertEquals(1, dao.count())
+        assertEquals("BASIC", dao.latest()!!.accessLevel)
+        assertEquals(64, dao.latest()!!.levelPercent)
+        assertTrue(dao.uidTotals(outcome.snapshotId).isEmpty())
+        assertTrue(dao.appUsage(outcome.snapshotId).isEmpty())
+        assertTrue(dao.systemTotals(outcome.snapshotId).isEmpty())
+    }
+
+    @Test
+    fun usageWritesAppRowsWithTraffic() = runTest {
+        val outcome = repo(usage).takeSnapshot() as SnapshotOutcome.Saved
+        val rows = db.snapshots().appUsage(outcome.snapshotId).associateBy { it.packageName }
+        assertEquals(1_800_000L, rows["org.example.player"]!!.foregroundServiceMs)
+        assertEquals(4_000L, rows["org.example.player"]!!.mobileBackgroundBytes)
+        assertEquals(10L, rows["android"]!!.mobileBytes)
+    }
+
+    @Test
+    fun deepWritesUidTotalsFromTheDump() = runTest {
+        val outcome = repo(deep).takeSnapshot() as SnapshotOutcome.Saved
+        val dao = db.snapshots()
+        val pods = dao.uidTotals(outcome.snapshotId).single { it.uid == 10150 }
+        assertEquals(8_520_000L, pods.cpuMs)
+        assertEquals("me.kavishdevar.librepods", pods.packages)
+        assertEquals("android", dao.uidTotals(outcome.snapshotId).single { it.uid == 1000 }.packages)
+        val snapshot = dao.latest()!!
+        assertEquals("ADB_GRANT", snapshot.deepSource)
+        assertEquals(19_200_000L, snapshot.screenOffMs)
+        assertNull(snapshot.checkinFailure)
+        assertTrue(dao.systemTotals(outcome.snapshotId).any { it.kind == SystemTotalEntity.COMPONENT && it.name == "scrn" })
+        assertEquals(libRePods, lastCheckin.readText())
+    }
+
+    @Test
+    fun aFailedDumpStillSavesTheSnapshot() = runTest {
+        val outcome = repo(deep, DumpResult.Failure(DumpFailure.REFUSED, "Permission Denial")).takeSnapshot() as SnapshotOutcome.Saved
+        assertEquals("REFUSED", outcome.checkinFailure)
+        assertEquals("REFUSED", db.snapshots().latest()!!.checkinFailure)
+        assertTrue(db.snapshots().uidTotals(outcome.snapshotId).isEmpty())
+    }
+
+    @Test
+    fun aSecondCallWithinFiveMinutesIsSkipped() = runTest {
+        val r = repo(basic)
+        assertTrue(r.takeSnapshot() is SnapshotOutcome.Saved)
+        now += 4 * 60 * 1000
+        assertEquals(SnapshotOutcome.Skipped, r.takeSnapshot())
+        now += 2 * 60 * 1000
+        assertTrue(r.takeSnapshot() is SnapshotOutcome.Saved)
+        assertEquals(2, db.snapshots().count())
+    }
+}

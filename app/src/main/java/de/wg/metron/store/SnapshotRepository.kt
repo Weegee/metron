@@ -1,0 +1,174 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package de.wg.metron.store
+
+import android.content.Context
+import de.wg.metron.core.analysis.SYSTEM_PACKAGE
+import de.wg.metron.core.analysis.isSystemUid
+import de.wg.metron.core.analysis.deviceTotals
+import de.wg.metron.core.analysis.uidTotals
+import de.wg.metron.core.checkin.CheckinParser
+import de.wg.metron.data.AccessDetector
+import de.wg.metron.data.AccessLevel
+import de.wg.metron.data.AccessState
+import de.wg.metron.data.AppUsage
+import de.wg.metron.data.BatteryReader
+import de.wg.metron.data.BatteryReading
+import de.wg.metron.data.DefaultDumpsysRunner
+import de.wg.metron.data.DumpResult
+import de.wg.metron.data.DumpsysRunner
+import de.wg.metron.data.NetworkReader
+import de.wg.metron.data.UidTraffic
+import de.wg.metron.data.UsageReader
+import de.wg.metron.data.shell.ShizukuBridge
+import java.io.File
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+sealed interface SnapshotOutcome {
+    data class Saved(val snapshotId: Long, val level: AccessLevel, val checkinFailure: String?) : SnapshotOutcome
+    /** A snapshot was taken less than 5 minutes ago; nothing was written. */
+    data object Skipped : SnapshotOutcome
+}
+
+/** Takes snapshots and keeps them; the only writer of the database. */
+class SnapshotRepository(
+    private val db: MetronDatabase,
+    private val readBattery: () -> BatteryReading,
+    private val readAccess: () -> AccessState,
+    private val readUsage: (Long, Long) -> List<AppUsage>?,
+    private val readTraffic: (Long, Long) -> List<UidTraffic>?,
+    private val dumpsys: DumpsysRunner,
+    private val packagesForUid: (Int) -> List<String>,
+    /** Where the newest checkin text is kept for the raw export; never in the database or a log. */
+    private val lastCheckinFile: File,
+    private val clock: () -> Long = System::currentTimeMillis,
+) {
+    private val mutex = Mutex()
+    val dao: SnapshotDao get() = db.snapshots()
+
+    suspend fun takeSnapshot(): SnapshotOutcome = mutex.withLock {
+        val now = clock()
+        val previous = dao.latest()
+        if (previous != null && now - previous.timeMs in 0 until MIN_GAP_MS) return SnapshotOutcome.Skipped
+
+        val battery = readBattery()
+        val access = readAccess()
+        val level = access.level
+        val usageRows = if (level == AccessLevel.BASIC) emptyList() else {
+            val from = previous?.timeMs?.takeIf { it < now } ?: (now - FIRST_SECTION_MS)
+            usageRows(from, now)
+        }
+
+        var uids = emptyList<UidTotalEntity>()
+        var system = emptyList<SystemTotalEntity>()
+        var failure: String? = null
+        var device: de.wg.metron.core.analysis.DeviceTotals? = null
+        var source: String? = null
+        if (level == AccessLevel.DEEP) {
+            when (val dump = dumpsys.batterystatsCheckin()) {
+                is DumpResult.Failure -> failure = dump.reason.name
+                is DumpResult.Success -> {
+                    source = dump.source.name
+                    val block = CheckinParser.parse(dump.text).current
+                    if (block == null) {
+                        failure = "PARSE"
+                    } else {
+                        runCatching { lastCheckinFile.writeText(dump.text) }
+                        uids = block.uidTotals().map { it.toEntity() }
+                        device = block.deviceTotals()
+                        system = device?.let { systemRows(it) }.orEmpty()
+                    }
+                }
+            }
+        }
+
+        val snapshot = SnapshotEntity(
+            timeMs = now,
+            levelPercent = battery.levelPercent,
+            chargeCounterUah = battery.chargeCounterUah,
+            currentAverageUa = battery.currentAverageUa,
+            temperatureDeciC = battery.temperatureDeciC,
+            voltageMv = battery.voltageMv,
+            plugged = battery.plugged,
+            screenOn = battery.screenOn,
+            cycleCount = battery.cycleCount,
+            accessLevel = level.name,
+            deepSource = source,
+            windowStartClockMs = device?.windowStartClockMs,
+            unpluggedMs = device?.unpluggedMs,
+            screenOffMs = device?.screenOffMs,
+            screenOnMs = device?.screenOnMs,
+            mobileRadioActiveMs = device?.mobileRadioActiveMs,
+            dischargeMah = device?.dischargeMah,
+            checkinFailure = failure,
+        )
+        val id = dao.insertSnapshot(snapshot, uids, usageRows, system)
+        SnapshotOutcome.Saved(id, level, failure)
+    }
+
+    suspend fun deleteOlderThan(ms: Long): Int = dao.deleteOlderThan(ms)
+
+    private fun usageRows(fromMs: Long, toMs: Long): List<AppUsageEntity> {
+        val rows = HashMap<String, LongArray>() // foreground, fgs, mobile, wifi, mobile bg, wifi bg
+        readUsage(fromMs, toMs)?.forEach { u ->
+            val v = rows.getOrPut(u.packageName) { LongArray(6) }
+            v[0] += u.foregroundMs
+            v[1] += u.foregroundServiceMs
+        }
+        readTraffic(fromMs, toMs)?.forEach { t ->
+            // Bytes belong to a UID; shared UIDs go to their first package, system UIDs to "android".
+            val pkg = if (isSystemUid(t.uid)) SYSTEM_PACKAGE else packagesForUid(t.uid).minOrNull() ?: return@forEach
+            val v = rows.getOrPut(pkg) { LongArray(6) }
+            v[2] += t.mobileBytes
+            v[3] += t.wifiBytes
+            v[4] += t.mobileBackgroundBytes
+            v[5] += t.wifiBackgroundBytes
+        }
+        return rows.entries.sortedBy { it.key }.map { (pkg, v) ->
+            AppUsageEntity(0, pkg, v[0], v[1], v[2], v[3], v[4], v[5])
+        }
+    }
+
+    private fun systemRows(d: de.wg.metron.core.analysis.DeviceTotals): List<SystemTotalEntity> =
+        d.componentMah.map { SystemTotalEntity(0, SystemTotalEntity.COMPONENT, it.key, it.value) } +
+            d.kernelWakelockMs.entries.sortedByDescending { it.value }.take(TOP_ROWS)
+                .map { SystemTotalEntity(0, SystemTotalEntity.KERNEL_WAKELOCK, it.key, it.value.toDouble()) } +
+            d.wakeupReasonCounts.entries.sortedByDescending { it.value }.take(TOP_ROWS)
+                .map { SystemTotalEntity(0, SystemTotalEntity.WAKEUP_REASON, it.key, it.value.toDouble()) }
+
+    private fun de.wg.metron.core.analysis.UidTotals.toEntity() = UidTotalEntity(
+        snapshotId = 0, uid = uid, packages = packages.joinToString("\n"), powerMah = powerMah, screenMah = screenMah,
+        cpuMs = cpuMs, topMs = topMs, backgroundMs = backgroundMs, foregroundServiceMs = foregroundServiceMs,
+        partialWakelockMs = partialWakelockMs, longestWakelockMs = longestWakelockMs, wakelockCount = wakelockCount,
+        wakeupAlarms = wakeupAlarms, jobCount = jobCount, jobMs = jobMs, syncCount = syncCount, gpsMs = gpsMs,
+        wifiScanCountBackground = wifiScanCountBackground, mobileBytes = mobileBytes, wifiBytes = wifiBytes,
+        mobileBackgroundBytes = mobileBackgroundBytes, wifiBackgroundBytes = wifiBackgroundBytes,
+    )
+
+    companion object {
+        const val MIN_GAP_MS = 5L * 60 * 1000
+        const val FIRST_SECTION_MS = 30L * 60 * 1000
+        const val RETENTION_MS = 10L * 24 * 60 * 60 * 1000
+        const val TOP_ROWS = 30
+        const val LAST_CHECKIN_FILE = "last-checkin.txt"
+
+        fun create(context: Context): SnapshotRepository {
+            val app = context.applicationContext
+            val shizuku = ShizukuBridge(app)
+            val access = AccessDetector(app, shizuku)
+            val battery = BatteryReader(app)
+            val usage = UsageReader(app)
+            val network = NetworkReader(app)
+            return SnapshotRepository(
+                db = MetronDatabase.open(app),
+                readBattery = battery::read,
+                readAccess = access::current,
+                readUsage = usage::appUsage,
+                readTraffic = network::traffic,
+                dumpsys = DefaultDumpsysRunner(app, access, shizuku),
+                packagesForUid = { uid -> app.packageManager.getPackagesForUid(uid)?.toList().orEmpty() },
+                lastCheckinFile = File(app.filesDir, LAST_CHECKIN_FILE),
+            )
+        }
+    }
+}
