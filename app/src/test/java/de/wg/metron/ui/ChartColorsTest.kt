@@ -57,7 +57,7 @@ class ChartColorsTest {
         return sqrt((0..2).sumOf { (x[it] - y[it]).pow(2) })
     }
 
-    private fun ChartColors.all() = listOf(screen, data, cpu, gps, wakelock, alarms, battery, charging)
+    private fun ChartColors.all() = listOf(screen, data, cpu, gps, wakelock, alarms, battery, charging, apps, android, other)
 
     @Test
     fun everyColourStandsOutFromItsSurfaces() {
