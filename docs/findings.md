@@ -14,6 +14,16 @@ limits are in `core/src/main/kotlin/de/wg/metron/core/analysis/Thresholds.kt`, e
 - With deep values Android counts CPU time, jobs, GPS and data only while the phone runs on battery, and wakelocks
   and wake-up alarms only while the screen is off too.
 
+## Put a finding away
+
+The **Findings** page lists the open findings, and the number at its icon counts them. On each card:
+
+- **Hide** takes away this finding (this kind for this app) until the next charge, when Android starts counting anew.
+- **This is fine** takes away every finding about this app for good. For the mobile radio finding, which names no app,
+  it takes away that kind. **Report again** below the cards takes it back.
+
+Both only change what the app shows: the [export](export.md) still names every finding.
+
 ## Finding kinds
 
 | Finding | Level | Shown when | Source of the limit |
@@ -34,5 +44,5 @@ reason; the limit and its source are listed in every [export](export.md) next to
 
 ## When no finding appears
 
-Without deep values eight of the ten kinds are locked; the start screen says so. See
+Without deep values eight of the ten kinds are locked; the **Findings** page says so. See
 [Unlock deep values](grant-access.md).

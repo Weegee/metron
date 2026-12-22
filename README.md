@@ -11,6 +11,9 @@ or newer and has no internet permission.
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5_basic.jpg" alt="Start screen without access: hint Access missing, and Time per app: allow usage access instead of the app list" width="19%">
 </p>
 
+The bar at the bottom has four pages: **Overview** (where the power went), **History** (the course over time),
+**Findings** (what stands out, to hide or call fine) and **Battery** (health and capacity). The gear opens the settings.
+
 ## Install
 
 On the phone, with [Obtainium](https://obtainium.imranr.dev/) installed, tap the badge. Obtainium adds Metron with
@@ -43,7 +46,7 @@ Sometimes Android does not estimate what the apps’ computing takes. Metron the
 How you get each level:
 
 - **No access:** nothing to do.
-- **Usage access:** on the phone alone. Tap **Access missing** on the start screen, then **Allow in Settings**,
+- **Usage access:** on the phone alone. Tap **Access missing** on the **Overview** page, then **Allow in Settings**,
   and switch Metron on.
 - **Deep values with adb:** once from a computer, see below. The grants stay after restarts.
 - **Deep values with [Shizuku](https://shizuku.rikka.app/):** an app that gives apps adb rights right on the phone.

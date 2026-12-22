@@ -6,7 +6,7 @@ phone.
 
 ## Allow usage access
 
-1. In Metron, tap the hint "Access missing" on the start screen, then **Allow in Settings** under **Usage access**.
+1. In Metron, tap the hint "Access missing" on the **Overview** page, then **Allow in Settings** under **Usage access**.
 2. Switch Metron on in the list and go back.
 
 ## Unlock deep values with adb
@@ -41,7 +41,7 @@ After each restart of the phone, start Shizuku and connect again.
 
 ## Check it
 
-The row "Deep values missing" is gone. The list on the start screen, headed "Since" with a date and time, shows the
+The row "Deep values missing" is gone. The **Overview** page draws the ring "Where the power went" and shows the
 share of the battery use per app; right after a charge it first says "Not enough time on battery for shares yet". The row comes back when a grant is missing, or when Shizuku is not
 connected after a restart of the phone.
 

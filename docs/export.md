@@ -1,6 +1,6 @@
 # Export a report
 
-Metron exports its report in three formats. Tap the **Export** icon in the top bar of the start screen, pick a format and choose where
+Metron exports its report in three formats. Tap the **Export** icon on the **History** page or **Export** in the settings (gear), pick a format and choose where
 to send it. The file goes through the Android share sheet; Metron has no network access and uploads nothing.
 
 **The export contains the names of your apps.** Read it before you send it to someone.

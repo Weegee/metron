@@ -5,11 +5,11 @@ F-Droid and IzzyOnDroid read. They come from an emulator, never from a real phon
 
 | File | Shows | Access level |
 | --- | --- | --- |
-| `1_start.jpg` | Start screen, app list with the share per app | Deep values |
+| `1_start.jpg` | Overview page: ring and app list with the share per app | Deep values |
 | `2_app.jpg` | Detail of one app | Deep values |
-| `3_timeline.jpg` | Battery history with a picked section | Deep values |
+| `3_timeline.jpg` | History page with a picked section | Deep values |
 | `4_access.jpg` | Access sheet: Basic values, Usage access, Deep values | Usage access |
-| `5_basic.jpg` | Start screen with the locked hints | Basic values |
+| `5_basic.jpg` | Overview page with the locked hints | Basic values |
 
 ## Take them again
 
@@ -31,7 +31,7 @@ phone is never touched.
 6. Turn on the clean status bar: `settings put global sysui_demo_allowed 1`, then the `com.android.systemui.demo`
    broadcasts `enter`, `clock -e hhmm 0826` (a time that matches the timeline), `battery -e level 67`,
    `network -e mobile hide` and `network -e wifi show -e level 4 -e fully true`. Navigation is by gesture.
-7. Take screens 1 to 3 with `adb -s emulator-5554 exec-out screencap -p > OUT.png`. Screen 3: drag across the timeline.
+7. Take screens 1 to 3 with `adb -s emulator-5554 exec-out screencap -p > OUT.png`. Screen 3: open the History page and drag across the timeline.
 8. For screen 4, revoke `DUMP`, `BATTERY_STATS` and `INTERACT_ACROSS_USERS` with `pm revoke`, open Metron again
    (it takes a new snapshot when the access changed) and tap the hint "Deep values missing". For screen 5, also run
    `appops set de.wg.metron GET_USAGE_STATS deny` and open Metron again.

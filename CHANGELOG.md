@@ -6,6 +6,10 @@ All notable changes to Metron are listed here. The format follows
 
 ## Unreleased
 
+- A bar at the bottom splits Metron into four pages: Overview with a ring of where the power went, History, Findings
+  and Battery. The gear opens the settings.
+- Findings can be hidden until the next charge or called fine, both with Undo. Their number stands at the icon.
+- On the History page, the name of a lane or the battery curve opens a large chart with its numbers and apps.
 - Shizuku access never worked in 0.1.0 to 0.1.2: the release build removed the helper it needs.
 - Updating to 0.1.2 set the screen times stored before to 0.
 - Shares wait for enough time on battery, and Metron says when Android does not estimate computing.
