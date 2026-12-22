@@ -8,7 +8,7 @@ import de.wg.metron.core.analysis.SYSTEM_PACKAGE
 import de.wg.metron.core.analysis.SnapshotData
 import de.wg.metron.core.analysis.UidTotals
 import de.wg.metron.core.analysis.isSystemUid
-import de.wg.metron.core.analysis.sameWindowAs
+import de.wg.metron.core.analysis.startsNewStatistics
 import kotlin.math.roundToInt
 
 /**
@@ -37,7 +37,7 @@ object TimelineBuilder {
             }
             val da = a.device
             val db = b.device
-            if (a.level == Level.DEEP && b.level == Level.DEEP && da != null && db != null && da.sameWindowAs(db)) {
+            if (a.level == Level.DEEP && b.level == Level.DEEP && da != null && db != null && !startsNewStatistics(a, b)) {
                 deep = true
                 add(screen, db.screenOnMs - da.screenOnMs)
                 add(cell, db.mobileRadioActiveMs - da.mobileRadioActiveMs)
@@ -98,7 +98,7 @@ object TimelineBuilder {
             val a = deepPoints[i - 1]
             val b = deepPoints[i]
             val step = (b.timeMs - a.timeMs).toFloat()
-            if (step <= 0f || !a.device!!.sameWindowAs(b.device!!)) continue
+            if (step <= 0f || startsNewStatistics(a, b)) continue
             fun delta(f: (UidTotals) -> Long) = (b.uids.filter(::mine).sumOf(f) - a.uids.filter(::mine).sumOf(f)).coerceAtLeast(0)
             fun add(kind: LaneKind, share: Float) {
                 if (share > 0f) lanes.getValue(kind) += LaneSegment(a.timeMs, b.timeMs, share.coerceIn(0f, 1f))

@@ -18,9 +18,6 @@ object Thresholds {
     // Audit of 0.1.2 (B3): and this much charge, as a part of the capacity, when the capacity is known.
     const val SHARES_MIN_CAPACITY_SHARE: Double = 0.005
 
-    // Audit of 0.1.2 (B11): window starts this close count as the same window, not as a new start in between.
-    const val WINDOW_START_TOLERANCE_MS: Long = 5_000L
-
     // Plan 006: no finding at all in a window shorter than 60 min, the rates would be noise.
     const val MIN_WINDOW_MS: Long = 60L * 60 * 1000
 

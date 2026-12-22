@@ -78,4 +78,50 @@ class WindowsTest {
         assertEquals(Level.BASIC, r.level)
         assertTrue(r.apps.isEmpty() && r.findings.isEmpty())
     }
+
+    /** Five hours into statistics with 4 h on battery. */
+    private val before = deep(start + 5 * HOUR, start, 4 * HOUR, 40_000)
+
+    /** One hour later, 30 min more on battery, the start as named [movedBy] later. */
+    private fun after(movedBy: Long) = deep(start + 6 * HOUR + movedBy, start + movedBy, 4 * HOUR + HOUR / 2, 45_000)
+
+    @Test
+    fun aMovedStartIsStillTheSameStatistics() {
+        for (movedBy in listOf(300L, -300L, 3 * HOUR, -3 * HOUR)) {
+            val next = after(movedBy)
+            assertEquals("moved by $movedBy", false, startsNewStatistics(before, next))
+            // Reports order snapshots by their time; a clock set back by hours puts them in the wrong order.
+            if (movedBy < -HOUR) continue
+            val r = Analysis.report(listOf(before, next), Range.LAST_10_DAYS, next.timeMs)
+            assertEquals(5_000L, r.apps.single().cpuMs)
+        }
+    }
+
+    @Test
+    fun theFirstCorrectionAfterARestartOfThePhoneKeepsTheStatisticsAndTheirStart() {
+        // Restarted 10 min after the last snapshot; the start now names that restart, the counters go on.
+        val restart = start + 5 * HOUR + 10 * 60_000
+        val next = deep(start + 6 * HOUR, restart, 4 * HOUR + HOUR / 2, 45_000)
+        assertEquals(false, startsNewStatistics(before, next))
+        val r = Analysis.report(listOf(before, next), Range.SINCE_CHARGE, next.timeMs)
+        assertEquals(start, r.fromMs)
+    }
+
+    @Test
+    fun newStatisticsShowInTheCounters() {
+        // Charged and unplugged again: small counters.
+        val small = deep(start + 7 * HOUR, start + 6 * HOUR, HOUR / 2, 1_000)
+        assertTrue(startsNewStatistics(before, small))
+        assertEquals(start + 6 * HOUR, Analysis.report(listOf(before, small), Range.SINCE_CHARGE, small.timeMs).fromMs)
+        // Days without a snapshot: the counters are larger than before, but all of the time on battery is after it.
+        val large = deep(start + 40 * HOUR, start + 7 * HOUR, 20 * HOUR, 900_000)
+        assertTrue(startsNewStatistics(before, large))
+        assertEquals(start + 7 * HOUR, Analysis.report(listOf(before, large), Range.SINCE_CHARGE, large.timeMs).fromMs)
+    }
+
+    @Test
+    fun aRemovedAppIsNoRestartOfTheStatistics() {
+        val two = before.copy(uids = before.uids + Fixtures.uid(10102, 500_000))
+        assertEquals(false, startsNewStatistics(two, after(0)))
+    }
 }

@@ -21,6 +21,7 @@ import de.wg.metron.core.analysis.Range
 import de.wg.metron.core.analysis.SnapshotData
 import de.wg.metron.core.analysis.SystemPart
 import de.wg.metron.core.analysis.SYSTEM_PACKAGE
+import de.wg.metron.core.analysis.startsNewStatistics
 import de.wg.metron.data.AccessDetector
 import de.wg.metron.data.AccessState
 import de.wg.metron.data.AndroidLiveReader
@@ -274,9 +275,22 @@ class MainViewModel(
         )
     }.flowOn(Dispatchers.Default)
 
-    /** Start of the period since the charge: the checkin window with deep values, else the last unplugging. */
-    private fun windowStart(rows: List<SnapshotEntity>, latest: SnapshotEntity): Long {
-        latest.windowStartClockMs?.let { return it }
+    /**
+     * Start of the period since the charge: with deep values the start named by the first snapshot of the same
+     * statistics, else the last unplugging.
+     */
+    private suspend fun windowStart(rows: List<SnapshotEntity>, latest: SnapshotEntity): Long {
+        if (latest.windowStartClockMs != null) {
+            var first = load(latest)
+            for (row in rows.asReversed().drop(1)) {
+                if (row.windowStartClockMs == null) continue
+                val earlier = load(row)
+                if (startsNewStatistics(earlier, first)) break
+                first = earlier
+            }
+            // A clock set back may leave the named start after the snapshot that named it.
+            return minOf(first.device?.windowStartClockMs ?: latest.windowStartClockMs, first.timeMs)
+        }
         val i = rows.indices.lastOrNull { it > 0 && rows[it - 1].plugged && !rows[it].plugged }
         return if (i != null) rows[i - 1].timeMs else rows.first().timeMs
     }

@@ -18,6 +18,28 @@ internal data class Window(
     val points: List<SnapshotData>,
 )
 
+/**
+ * Whether [next] counts in new statistics, not in those [previous] counted in; false unless both have device values.
+ *
+ * The start the statistics name does not say this: Android moves it with every correction of the clock, and the first
+ * correction after a restart of the phone sets it to about that restart while the counters go on. So the counters
+ * decide: one of them fell, or the new start lies after [previous] and the time on battery fits between it and [next].
+ */
+fun startsNewStatistics(previous: SnapshotData, next: SnapshotData): Boolean {
+    val a = previous.device ?: return false
+    val b = next.device ?: return false
+    if (b.unpluggedMs < a.unpluggedMs || fell(a.dischargeMah?.toDouble(), b.dischargeMah?.toDouble())) return true
+    // Drain from different sources measures different things.
+    if (a.powerSource == b.powerSource && fell(a.drainMah, b.drainMah)) return true
+    // Only UIDs in both: an app that was removed takes its counters with it.
+    val before = previous.uids.associateBy { it.uid }
+    val common = next.uids.filter { it.uid in before }
+    if (common.sumOf { it.cpuMs } < common.sumOf { before.getValue(it.uid).cpuMs }) return true
+    return b.windowStartClockMs > previous.timeMs && b.unpluggedMs <= next.timeMs - b.windowStartClockMs
+}
+
+private fun fell(before: Double?, after: Double?) = before != null && after != null && after < before
+
 internal object Windows {
     fun window(snapshots: List<SnapshotData>, range: Range, nowMs: Long): Window? {
         val sorted = snapshots.filter { it.timeMs <= nowMs }.sortedBy { it.timeMs }
@@ -32,9 +54,18 @@ internal object Windows {
     private fun sinceCharge(sorted: List<SnapshotData>, latest: SnapshotData): Window {
         val device = latest.device
         if (latest.level == Level.DEEP && device != null) {
-            val from = device.windowStartClockMs
+            // The period starts where the first snapshot of these statistics says: a later start is only a moved one.
+            var first = latest
+            var index = sorted.lastIndex
+            for (i in sorted.lastIndex - 1 downTo 0) {
+                if (sorted[i].device == null) continue
+                if (startsNewStatistics(sorted[i], first)) break
+                first = sorted[i]
+                index = i
+            }
+            val from = minOf(first.device!!.windowStartClockMs, latest.timeMs)
             return Window(from, latest.timeMs, device.unpluggedMs, Level.DEEP, device, latest.uids, emptyList(),
-                sorted.filter { it.timeMs >= from })
+                sorted.filterIndexed { i, s -> i >= index || s.timeMs >= from })
         }
         // Without the checkin the start is the last snapshot on the charger that came before one off it.
         val unplugIndex = sorted.indices.lastOrNull { i -> i > 0 && sorted[i - 1].plugged && !sorted[i].plugged }
@@ -68,8 +99,8 @@ internal object Windows {
 
     /**
      * Sum of the differences of consecutive DEEP snapshots, or null when there is no usable pair.
-     * After a batterystats reset (new window start) the later snapshot counts in full when its window began
-     * after the earlier snapshot; a counter that goes down without a new window drops that difference.
+     * In new statistics (see [startsNewStatistics]) the later snapshot counts in full; a single counter that goes
+     * down without them drops that difference.
      */
     fun sumOfDifferences(deep: List<SnapshotData>): Pair<DeviceTotals, List<UidTotals>>? {
         var device: DeviceTotals? = null
@@ -79,14 +110,10 @@ internal object Windows {
             val b = deep[i]
             val da = a.device!!
             val db = b.device!!
-            val step: Pair<DeviceTotals, List<UidTotals>> = when {
-                !da.sameWindowAs(db) ->
-                    if (db.windowStartClockMs >= a.timeMs) db to b.uids else continue
-                else -> {
-                    val d = minus(db, da) ?: continue
-                    val before = a.uids.associateBy { it.uid }
-                    d to b.uids.mapNotNull { u -> before[u.uid]?.let { minus(u, it) } ?: u.takeIf { before[u.uid] == null } }
-                }
+            val step: Pair<DeviceTotals, List<UidTotals>> = if (startsNewStatistics(a, b)) db to b.uids else {
+                val d = minus(db, da) ?: continue
+                val before = a.uids.associateBy { it.uid }
+                d to b.uids.mapNotNull { u -> before[u.uid]?.let { minus(u, it) } ?: u.takeIf { before[u.uid] == null } }
             }
             device = device?.let { plus(it, step.first) } ?: step.first
             for (u in step.second) uids[u.uid] = uids[u.uid]?.let { plus(it, u) } ?: u
@@ -186,8 +213,8 @@ internal object Windows {
     }
 
     /**
-     * Level drop per hour with the screen off, DEEP only: steps between DEEP snapshots of one batterystats
-     * window that were at least 90 % screen off by the checkin's screenOffMs.
+     * Level drop per hour with the screen off, DEEP only: steps between DEEP snapshots of the same
+     * statistics that were at least 90 % screen off by the checkin's screenOffMs.
      */
     fun drainScreenOffPerHour(points: List<SnapshotData>): Double? {
         var drop = 0.0
@@ -197,7 +224,7 @@ internal object Windows {
             val b = points[i]
             val da = a.device ?: continue
             val db = b.device ?: continue
-            if (a.plugged || b.plugged || !da.sameWindowAs(db)) continue
+            if (a.plugged || b.plugged || startsNewStatistics(a, b)) continue
             val step = b.timeMs - a.timeMs
             val off = db.screenOffMs - da.screenOffMs
             if (step <= 0 || off < step * SCREEN_OFF_STEP_SHARE) continue
