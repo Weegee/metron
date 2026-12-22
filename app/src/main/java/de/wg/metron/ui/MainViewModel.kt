@@ -44,6 +44,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** The ten longest, without those under a minute: their rows would read "0 min". */
+internal fun largestKernelWakelocks(all: Map<String, Long>): List<Pair<String, Long>> =
+    all.entries.filter { it.value >= 60_000 }.sortedByDescending { it.value }.take(10).map { it.key to it.value }
+
 /**
  * Watches the snapshots and the access, and builds the start screen: report since the charge, timeline and the
  * list of the chosen section. Selection and tab live in the SavedStateHandle, so they survive rotation and the
@@ -270,9 +274,7 @@ class MainViewModel(
         SystemDetailUi(
             part = part, level = s.level, parts = s.report?.system.orEmpty(),
             radioActiveMs = device?.mobileRadioActiveMs, unpluggedMs = device?.unpluggedMs,
-            // Below a minute a row would read "0 min".
-            kernelWakelocks = device?.kernelWakelockMs.orEmpty().entries.filter { it.value >= MINUTE_MS }
-                .sortedByDescending { it.value }.take(10).map { it.key to it.value },
+            kernelWakelocks = largestKernelWakelocks(device?.kernelWakelockMs.orEmpty()),
             wakeupReasons = device?.wakeupReasonCounts.orEmpty().entries.sortedByDescending { it.value }.take(10).map { it.key to it.value },
             powerSource = s.report?.powerSource,
             sharesPending = s.report?.sharesPending == true,
@@ -315,8 +317,6 @@ class MainViewModel(
     fun knownIcon(packageName: String): ByteArray? = repository.dao.knownIcon(packageName)
 
     companion object {
-        private const val MINUTE_MS = 60_000L
-
         /** After this many charge cycles no battery holds all of its first capacity. */
         private const val WORN_CYCLES = 300
         private const val MIN_HEALTH = 30
