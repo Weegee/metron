@@ -31,6 +31,10 @@ class ExplainRenderTest(private val look: Look) {
         healthExplanation(UiFixtures.noCapacityWhenNew.health!!, Format(LocalContext.current)) {}
     }
 
+    @Test fun healthHalfCounted() = sheet("health-half-counted") {
+        healthExplanation(UiFixtures.halfCounted.health!!, Format(LocalContext.current)) {}
+    }
+
     companion object {
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")

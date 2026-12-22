@@ -34,7 +34,15 @@ class PagesRenderTest(private val look: Look) {
     @Test fun historySelected() = compose.render("history-selected", look) { History(UiFixtures.deepSelected) }
     @Test fun historySystem() = compose.render("history-system", look) { History(UiFixtures.deepSystem) }
     @Test fun historySharesPendingSystem() = compose.render("history-early-system", look) { History(UiFixtures.deepEarlySystem) }
+    @Test fun overviewSaveFailed() = compose.render("overview-save-failed", look) { Overview(UiFixtures.deep.copy(saveFailed = true)) }
     @Test fun findingsBasic() = compose.render("findings-basic", look) { Findings(UiFixtures.basic) }
+    @Test fun findingsOneHidden() = compose.render("findings-hidden", look) {
+        Findings(UiFixtures.deep.copy(findings = UiFixtures.deep.findings.take(1), hiddenFindings = UiFixtures.deep.findings.drop(1)))
+    }
+    @Test fun findingsAllHidden() = compose.render("findings-all-hidden", look) {
+        Findings(UiFixtures.noFindings.copy(hiddenFindings = UiFixtures.deep.findings))
+    }
+    @Test fun batteryUnclear() = compose.render("battery-unclear", look) { Battery(UiFixtures.halfCounted) }
     @Test fun findingsOpen() = compose.render("findings-open", look) { Findings(UiFixtures.deep) }
     @Test fun findingsNone() = compose.render("findings-none", look) { Findings(UiFixtures.noFindings) }
     @Test fun findingsFine() = compose.render("findings-fine", look) { Findings(UiFixtures.fineFindings) }
