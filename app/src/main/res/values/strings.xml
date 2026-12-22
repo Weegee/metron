@@ -447,7 +447,7 @@
     <string name="findings_fine_text">No findings come about these.</string>
     <string name="findings_report_again">Report again</string>
     <string name="findings_rule_modem">Mobile radio active with screen off</string>
-    <string name="ring_title">Where the power went</string>
+    <string name="ring_title">Battery use</string>
     <string name="ring_left">left</string>
     <string name="ring_android">Android</string>
     <string name="overview_system">Phone and Android</string>

@@ -462,6 +462,12 @@ class MainViewModelTest {
         reported = 98
         reread(20)
         assertEquals(98 to false, shown.health!!.healthPercent to shown.health!!.halfCounted)
+        // Also where Android itself learned the half.
+        db.openHelper.writableDatabase.execSQL("UPDATE snapshot SET learnedCapacityMah = 3000")
+        reread(20)
+        assertEquals(CapacitySource.LEARNED, shown.health!!.capacitySource)
+        assertEquals(98 to false, shown.health!!.healthPercent to shown.health!!.halfCounted)
+        db.openHelper.writableDatabase.execSQL("UPDATE snapshot SET learnedCapacityMah = NULL")
         // And so is the comparison with a capacity the person entered.
         reported = null
         vm.enterCapacityWhenNew(6000)

@@ -263,7 +263,8 @@ class MainViewModel(
      * (entered, else named by the phone).
      * The first of these that can be told counts: learned against new; what the phone reports, unless it still claims
      * 100 % after hundreds of cycles, lies clearly above what the runs measured, or the capacity when new was
-     * entered; runs against new; charge against new.
+     * entered; runs against new; charge against new. About half may be one of two cells: then what the phone reports
+     * comes first, and after few cycles without such a report no percentage is shown.
      */
     private suspend fun health(rows: List<SnapshotEntity>, latest: SnapshotEntity): HealthUi {
         val learned = (listOf(latest) + rows.asReversed())
@@ -292,7 +293,7 @@ class MainViewModel(
         val fromLearned = if (source == CapacitySource.LEARNED) against(capacity) else null
         // Who enters a value wants it used: then the phone's own percent, often a placeholder, steps back.
         val fromRuns = if (source == CapacitySource.RUNS) against(capacity) else null
-        val reported = if (fromLearned != null || entered != null && capacity != null) null else {
+        val reported = if (fromLearned != null && fromLearned !in HALF_COUNTED || entered != null && capacity != null) null else {
             live.stateOfHealth()?.takeUnless { it >= 100 && (latest.cycleCount ?: 0) > WORN_CYCLES }?.let(::plausibleHealth)
                 ?.takeUnless { fromRuns != null && it - fromRuns > MEASURED_MARGIN && fromRuns !in HALF_COUNTED }
         }
@@ -303,7 +304,7 @@ class MainViewModel(
             cycleCount = latest.cycleCount,
             temperatureDeciC = latest.temperatureDeciC,
             capacityMah = capacity,
-            healthPercent = if (halfCounted) null else fromLearned ?: reported ?: against(capacity),
+            healthPercent = if (halfCounted) null else reported ?: against(capacity),
             halfCounted = halfCounted,
             designMah = design,
             reportedByBattery = reported != null,

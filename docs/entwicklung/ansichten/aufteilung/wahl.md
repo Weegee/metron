@@ -16,7 +16,7 @@
 
 ## Gebaut
 
-- Überblick: Ring „Wohin der Strom ging“ mit Rest in der Mitte und Legende, darunter Apps, darunter Handy und
+- Überblick: Ring „Akkuverbrauch“ (Wunsch vom 2026-12-22, vorher „Wohin der Strom ging“) mit Rest in der Mitte und Legende, darunter Apps, darunter Handy und
   Android. Verlauf: Zeitleiste mit Auswahl, darunter die Liste mit dem Umschalter Apps | System.
   Hinweise: Karten mit „Ausblenden“ (bis zum Neubeginn seit dem Laden) und „Ist in Ordnung“ (dauerhaft),
   darunter „In Ordnung“ mit „Wieder melden“. Akku: Zustand, Ladezyklen, Temperatur, Kapazität.

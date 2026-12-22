@@ -16,8 +16,8 @@ to send it. The file goes through the Android share sheet; Metron has no network
 - The period is the one the export sheet shows, with date and time.
 - Shares are of what the battery gave out, time on the charger not counted; what Android names no cause for is
   "Not attributed". Where Android does not say what the battery gave out (Android 14 and 15), shares
-  are of all the use Android estimated, on battery only too. Should Android 16 or 17 leave out its values on
-  battery, shares are of the estimates as well, and then time on the charger may count.
+  are of all the use Android estimated on battery. Rarely Android 16 or 17 leaves out its values on battery; then
+  shares are of its estimates too, and time on the charger may count.
 - JSON names the source in `powerSource` (`USAGE` or `CHECKIN`) and lists the `components` of each app.
   `sharesPending` is true while there is too little time on battery for shares, `noCpu` when Android estimated no
   charge for the processor, so that the shares lack it.

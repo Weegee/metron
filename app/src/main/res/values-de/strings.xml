@@ -447,7 +447,7 @@
     <string name="findings_fine_text">Dazu kommt kein Hinweis.</string>
     <string name="findings_report_again">Wieder melden</string>
     <string name="findings_rule_modem">Mobilfunk aktiv bei Bildschirm aus</string>
-    <string name="ring_title">Wohin der Strom ging</string>
+    <string name="ring_title">Akkuverbrauch</string>
     <string name="ring_left">übrig</string>
     <string name="ring_android">Android</string>
     <string name="overview_system">Handy und Android</string>
