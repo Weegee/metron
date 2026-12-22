@@ -192,9 +192,10 @@ class MainViewModel(
 
     /**
      * What the battery holds today: as Android learned it, else the median of the last larger charges and
-     * discharges, else the charge counter at the current level. Health compares it with the capacity when new (entered, else named by the phone).
+     * discharges, else the charge counter at the current level. Health compares it with the capacity when new
+     * (entered, else named by the phone).
      * The first of these that can be told counts: learned against new; what the phone reports, unless it still claims
-     * 100 % after hundreds of cycles; runs against new; charge against new.
+     * 100 % after hundreds of cycles or the capacity when new was entered; runs against new; charge against new.
      */
     private suspend fun health(rows: List<SnapshotEntity>, latest: SnapshotEntity): HealthUi {
         val learned = latest.learnedCapacityMah ?: rows.lastOrNull { it.learnedCapacityMah != null }?.learnedCapacityMah
@@ -209,7 +210,8 @@ class MainViewModel(
         val design = entered ?: phone
         fun against(mah: Int?): Int? = if (mah == null || design == null) null else plausibleHealth((mah * 100.0 / design).roundToInt())
         val fromLearned = if (source == CapacitySource.LEARNED) against(capacity) else null
-        val reported = if (fromLearned != null) null else {
+        // Who enters a value wants it used: then the phone's own percent, often a placeholder, steps back.
+        val reported = if (fromLearned != null || entered != null && capacity != null) null else {
             live.stateOfHealth()?.takeUnless { it >= 100 && (latest.cycleCount ?: 0) > WORN_CYCLES }?.let(::plausibleHealth)
         }
         return HealthUi(

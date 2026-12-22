@@ -55,8 +55,8 @@ Health compares the capacity the battery has now with the capacity it had when n
 - When new: what the person entered (preferences), else `battery.capacity` of the framework's `power_profile`, where a
   value of 1000 mAh or less is a placeholder. `pws` in the checkin is the learned capacity, not this value.
 - The percentage is the first that can be told: learned against new; the state of health the phone reports
-  (`BatteryManager` property 10, hidden, needs `BATTERY_STATS`), unless it says 100 % after more than 300 cycles; runs
-  against new; charge against new. Above 100 % is shown as 100 %, under 30 % counts as a wrong value. From 80 % on it
+  (`BatteryManager` property 10, hidden, needs `BATTERY_STATS`), unless it says 100 % after more than 300 cycles or the
+  person entered the capacity when new; runs against new; charge against new. Above 100 % is shown as 100 %, under 30 % counts as a wrong value. From 80 % on it
   is called normal.
 - Without a value when new the row offers to enter it. The search button hands a web search to the default browser
   (`ui/BrowserSearch.kt`); Metron has no network permission.

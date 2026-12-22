@@ -208,6 +208,15 @@ class MainViewModelTest {
             settle { shown.updatedMs == now }
             assertEquals(expected, shown.health!!.healthPercent)
         }
+        // Whoever enters the capacity when new gets the measurement, not the percentage the phone claims.
+        reported = 81
+        vm.enterCapacityWhenNew(5000)
+        settle { shown.health!!.healthPercent != null }
+        assertEquals(94, shown.health!!.healthPercent)
+        assertEquals(false, shown.health!!.reportedByBattery)
+        vm.enterCapacityWhenNew(null)
+        settle { shown.health!!.healthPercent == 81 }
+        assertEquals(true, shown.health!!.reportedByBattery)
         // The capacity Android measured beats a phone that reports 100 % for a worn battery.
         db.openHelper.writableDatabase.execSQL("UPDATE snapshot SET learnedCapacityMah = 4342")
         reported = 100
