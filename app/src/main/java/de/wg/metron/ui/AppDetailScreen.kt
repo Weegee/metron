@@ -78,7 +78,7 @@ fun AppDetailScreen(detail: AppDetailUi, onBack: () -> Unit, onOpenAccess: () ->
                         time(stringResource(R.string.fact_background), app.backgroundMs)
                         time(stringResource(R.string.fact_foreground_service), app.foregroundServiceMs)
                         time(stringResource(R.string.fact_cpu), app.cpuMs)
-                        app.partialWakelockMs?.let { total ->
+                        app.partialWakelockMs?.takeIf { it >= 60_000 }?.let { total ->
                             val count = detail.wakelockCount
                             add(stringResource(R.string.fact_wakelocks) to
                                 if (count != null) stringResource(R.string.fact_wakelocks_value, count, format.duration(total)) else format.duration(total))
