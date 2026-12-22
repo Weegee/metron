@@ -2,7 +2,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
     <string name="app_name">Metron</string>
-    <string name="placeholder_start">Metron wird gerade gebaut.</string>
 
     <!-- Export (Markdown report) -->
     <string name="export_title">Metron-Bericht</string>
@@ -74,4 +73,88 @@
         <item quantity="one">Ladezyklen: %1$d</item>
         <item quantity="other">Ladezyklen: %1$d</item>
     </plurals>
+
+    <!-- App screens -->
+    <string name="format_percent">%1$s\u00A0%%</string>
+    <string name="format_hours_minutes">%1$d\u00A0h\u00A0%2$d\u00A0min</string>
+    <string name="format_minutes">%1$d\u00A0min</string>
+    <string name="format_megabytes">%1$s\u00A0MB</string>
+    <string name="format_yesterday">gestern %1$s</string>
+    <string name="action_export">Exportieren</string>
+    <string name="action_back">Zurück</string>
+    <string name="start_since">seit %1$s</string>
+    <string name="start_drain">%1$s pro Stunde</string>
+    <string name="start_drain_screen_off">Bildschirm aus %1$s pro Stunde</string>
+    <string name="start_charging">Lädt gerade. Der Verbrauch zählt ab dem Abstecken.</string>
+    <string name="start_empty_title">Metron sammelt die ersten Werte.</string>
+    <string name="start_empty_text">Der Verlauf füllt sich in den nächsten Stunden.</string>
+    <string name="start_dump_failed">Tiefe Werte gerade nicht lesbar (%1$s). Tippe, um den Zugang zu prüfen.</string>
+    <string name="failure_no_access">kein Zugang</string>
+    <string name="failure_refused">Android lehnt ab</string>
+    <string name="failure_service_error">Dienstfehler</string>
+    <string name="failure_timeout">dauerte zu lange</string>
+    <string name="failure_too_large">zu groß</string>
+    <string name="failure_io">Lesefehler</string>
+    <string name="failure_parse">unbekanntes Format</string>
+    <string name="timeline_label">Akkustand seit dem Laden</string>
+    <string name="lane_screen">Bildschirm</string>
+    <string name="lane_cell">Mobilfunk</string>
+    <string name="lane_cpu">CPU</string>
+    <string name="lane_gps">GPS</string>
+    <string name="timeline_selected">Ausgewählt: %1$s bis %2$s, %3$s</string>
+    <string name="timeline_hint">Tippe oder ziehe in der Zeitleiste, um einen Abschnitt zu wählen.</string>
+    <string name="timeline_show_all">Alles zeigen</string>
+    <string name="list_in_section">In diesem Abschnitt</string>
+    <string name="list_since_charge">Seit dem Laden</string>
+    <string name="tab_apps">Apps</string>
+    <string name="tab_system">System</string>
+    <string name="row_on_screen">%1$s auf dem Bildschirm</string>
+    <string name="row_background">%1$s im Hintergrund</string>
+    <string name="row_foreground_service">%1$s Vordergrunddienst</string>
+    <string name="row_background_data">%1$s mobile Daten im Hintergrund</string>
+    <string name="row_quiet">kaum aktiv</string>
+    <string name="row_active">%1$s aktiv</string>
+    <string name="list_empty">In diesem Abschnitt war keine App aktiv.</string>
+    <string name="locked_deep_title">Tiefe Werte fehlen</string>
+    <string name="locked_deep_text">CPU, Wakelocks und Anteil je App: mit adb oder Shizuku freischalten</string>
+    <string name="locked_usage_title">Zugang fehlt</string>
+    <string name="locked_usage_text">Zeit je App mit dem Nutzungszugriff, CPU und Wakelocks mit adb oder Shizuku freischalten</string>
+    <string name="locked_system">Anteil von Bildschirm, Mobilfunk und System: mit adb oder Shizuku freischalten</string>
+    <string name="locked_open">Zugang öffnen</string>
+    <string name="finding_background_cpu">%1$s rechnet im Hintergrund: %2$s CPU seit %3$s.</string>
+    <string name="finding_stuck_wakelock">%1$s hielt das Handy %2$s am Stück wach.</string>
+    <string name="finding_long_wakelocks">%1$s hält das Handy wach: zusammen %2$s seit %3$s.</string>
+    <string name="finding_frequent_wakeups">%1$s weckt das Handy %2$s-mal pro Stunde.</string>
+    <string name="finding_wifi_scans">%1$s sucht im Hintergrund %2$s-mal pro Stunde nach WLAN.</string>
+    <string name="finding_frequent_jobs">%1$s startet %2$s Hintergrundaufgaben pro Stunde.</string>
+    <string name="finding_background_gps">%1$s nutzt GPS im Hintergrund: %2$s seit %3$s.</string>
+    <string name="finding_modem_active">Mobilfunk blieb bei Bildschirm aus %2$s der Zeit aktiv.</string>
+    <string name="finding_long_foreground_service">%1$s läuft als Vordergrunddienst: %2$s seit %3$s.</string>
+    <string name="finding_background_data">%1$s nutzte im Hintergrund %2$s mobile Daten seit %3$s.</string>
+    <string name="access_title">Zugang</string>
+    <string name="access_close">Schließen</string>
+    <string name="access_on">an</string>
+    <string name="access_missing">fehlt</string>
+    <string name="access_basic_title">Grundwerte</string>
+    <string name="access_basic_text">Akkustand, Strom, Temperatur. Immer an.</string>
+    <string name="access_usage_title">Nutzungszugriff</string>
+    <string name="access_usage_text">Zeit im Vordergrund, Daten je App.</string>
+    <string name="access_usage_allow">In Einstellungen erlauben</string>
+    <string name="access_deep_title">Tiefe Werte</string>
+    <string name="access_deep_text">CPU, Wakelocks, Wecker, Jobs und Mobilfunk je App. Du brauchst einen von zwei Wegen.</string>
+    <string name="access_deep_via_adb">Freigegeben mit adb.</string>
+    <string name="access_deep_via_shizuku">Verbunden über Shizuku.</string>
+    <string name="access_adb_title">Mit adb vom Computer</string>
+    <string name="access_adb_text">Einmal erteilen, bleibt nach Neustarts erhalten.</string>
+    <string name="access_copy">Kopieren</string>
+    <string name="access_copied">Befehle kopiert</string>
+    <string name="access_shizuku_title">Mit Shizuku</string>
+    <string name="access_shizuku_missing">Shizuku gibt Apps Rechte wie adb, direkt auf dem Handy. Es ist nicht installiert.</string>
+    <string name="access_shizuku_link">Shizuku-Seite öffnen</string>
+    <string name="access_shizuku_stopped">Shizuku ist installiert, läuft aber nicht. Starte es in der Shizuku-App.</string>
+    <string name="access_shizuku_running">Shizuku läuft: nach jedem Neustart neu verbinden</string>
+    <string name="access_shizuku_connect">Mit Shizuku verbinden</string>
+    <string name="access_note">Metron prüft den Zugang, sobald du zurückkommst.</string>
+    <string name="locked_apps">Zeit je App: Nutzungszugriff erlauben</string>
+    <string name="row_on_screen_plain">auf dem Bildschirm</string>
 </resources>

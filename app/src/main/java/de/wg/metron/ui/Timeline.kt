@@ -1,0 +1,222 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package de.wg.metron.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
+import de.wg.metron.R
+import kotlin.math.max
+
+/**
+ * Level curve since the charge with lanes below it, as in Battery Historian. A tap picks the step between two
+ * snapshots, a drag picks a range; both snap to snapshot times.
+ */
+@Composable
+fun Timeline(timeline: TimelineUi, selection: Pair<Long, Long>?, onSelect: (Pair<Long, Long>?) -> Unit, modifier: Modifier = Modifier) {
+    val span = (timeline.endMs - timeline.startMs).coerceAtLeast(1)
+    fun timeAt(x: Float, width: Float) = timeline.startMs + (x / width * span).toLong().coerceIn(0, span)
+    var dragStart by remember { mutableStateOf<Long?>(null) }
+    val gestures = Modifier
+        .pointerInput(timeline) {
+            detectTapGestures { offset ->
+                onSelect(TimelineBuilder.stepAt(timeline, timeAt(offset.x, size.width.toFloat())))
+            }
+        }
+        .pointerInput(timeline) {
+            detectDragGestures(
+                onDragStart = { dragStart = timeAt(it.x, size.width.toFloat()) },
+                onDragEnd = { dragStart = null },
+                onDragCancel = { dragStart = null },
+            ) { change, _ ->
+                val from = dragStart ?: return@detectDragGestures
+                TimelineBuilder.snap(timeline, from, timeAt(change.position.x, size.width.toFloat()))?.let(onSelect)
+            }
+        }
+    val colors = MaterialTheme.colorScheme
+    val sel = selection?.let {
+        ((it.first - timeline.startMs).toFloat() / span) to ((it.second - timeline.startMs).toFloat() / span)
+    }
+    fun DrawScope.selectionOverlay() {
+        if (sel == null) return
+        val x0 = sel.first * size.width
+        val x1 = sel.second * size.width
+        drawRect(colors.primary.copy(alpha = 0.12f), Offset(x0, 0f), Size(x1 - x0, size.height))
+        drawLine(colors.primary, Offset(x0, 0f), Offset(x0, size.height), 1.5.dp.toPx())
+        drawLine(colors.primary, Offset(x1, 0f), Offset(x1, size.height), 1.5.dp.toPx())
+    }
+    val description = stringResource(R.string.timeline_label)
+    val rows = ArrayList<Pair<@Composable () -> Unit, @Composable () -> Unit>>()
+    rows += Pair({
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
+            listOf(100, 50, 0).forEach {
+                Text(Format(LocalContext.current).wholePercent(it), style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
+            }
+        }
+    }, {
+        Canvas(Modifier.fillMaxWidth().height(120.dp).then(gestures).semantics { contentDescription = description }) {
+            val grid = colors.outlineVariant
+            for (f in listOf(0f, 0.5f, 1f)) drawLine(grid, Offset(0f, size.height * f), Offset(size.width, size.height * f), 1.dp.toPx())
+            val pts = timeline.points.map {
+                Offset((it.timeMs - timeline.startMs).toFloat() / span * size.width, (1f - it.levelPercent / 100f) * size.height)
+            }
+            if (pts.size >= 2) {
+                val line = Path().apply { moveTo(pts[0].x, pts[0].y); pts.drop(1).forEach { lineTo(it.x, it.y) } }
+                val fill = Path().apply { addPath(line); lineTo(pts.last().x, size.height); lineTo(pts[0].x, size.height); close() }
+                drawPath(fill, colors.primary.copy(alpha = 0.12f))
+                drawPath(line, colors.primary, style = Stroke(2.dp.toPx(), join = StrokeJoin.Round))
+            }
+            pts.lastOrNull()?.let { drawCircle(colors.primary, 4.dp.toPx(), it) }
+            selectionOverlay()
+        }
+    })
+    for (lane in timeline.lanes) {
+        val name = stringResource(lane.kind.label)
+        rows += Pair({
+            Text(name, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+        }, {
+            Canvas(Modifier.fillMaxWidth().height(20.dp).then(gestures).semantics { contentDescription = name }) {
+                drawRoundRect(colors.surfaceContainerHighest, cornerRadius = CornerRadius(4.dp.toPx()))
+                for (seg in lane.segments) {
+                    val x0 = (seg.fromMs - timeline.startMs).toFloat() / span * size.width
+                    val x1 = (seg.toMs - timeline.startMs).toFloat() / span * size.width
+                    drawRect(colors.primary.copy(alpha = 0.25f + 0.75f * seg.share), Offset(x0, 0f), Size(max(x1 - x0, 1.dp.toPx()), size.height))
+                }
+                selectionOverlay()
+            }
+        })
+    }
+    rows += Pair({ Box(Modifier) }, { AxisLabels(timeline) })
+    LabeledRows(rows, modifier)
+}
+
+private val LaneKind.label: Int
+    get() = when (this) {
+        LaneKind.SCREEN -> R.string.lane_screen
+        LaneKind.CELL -> R.string.lane_cell
+        LaneKind.CPU -> R.string.lane_cpu
+        LaneKind.GPS -> R.string.lane_gps
+    }
+
+/** Start, full six hours in between and the end, without overlap. */
+@Composable
+private fun AxisLabels(timeline: TimelineUi) {
+    val context = LocalContext.current
+    val format = remember(context) { Format(context) }
+    val span = (timeline.endMs - timeline.startMs).coerceAtLeast(1)
+    val nowMs = timeline.endMs
+    val marks = buildList {
+        add(timeline.startMs to format.time(timeline.startMs, nowMs))
+        val hour = 3_600_000L
+        val offset = format.zoneId.rules.getOffset(java.time.Instant.ofEpochMilli(timeline.startMs)).totalSeconds * 1000L
+        var t = ((timeline.startMs + offset) / (6 * hour) + 1) * 6 * hour - offset
+        while (t < timeline.endMs) { add(t to format.clock(t)); t += 6 * hour }
+        add(timeline.endMs to format.clock(timeline.endMs))
+    }
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    Layout(content = {
+        marks.forEach { Text(it.second, style = MaterialTheme.typography.labelSmall, color = color, maxLines = 1) }
+    }, modifier = Modifier.fillMaxWidth()) { measurables, constraints ->
+        val width = constraints.maxWidth
+        val placeables = measurables.map { it.measure(Constraints()) }
+        val height = placeables.maxOfOrNull { it.height } ?: 0
+        // Ends first; a middle mark only where it does not touch a placed one.
+        val xs = arrayOfNulls<Int>(placeables.size)
+        val taken = ArrayList<IntRange>()
+        val order = listOf(0, placeables.lastIndex) + (1 until placeables.lastIndex)
+        val gap = 8.dp.roundToPx()
+        for (i in order.distinct()) {
+            val p = placeables[i]
+            val center = ((marks[i].first - timeline.startMs).toFloat() / span * width).toInt()
+            val x = (center - p.width / 2).coerceIn(0, max(0, width - p.width))
+            val range = (x - gap)..(x + p.width + gap)
+            if (taken.none { it.first <= range.last && range.first <= it.last }) {
+                xs[i] = x
+                taken += x..(x + p.width)
+            }
+        }
+        layout(width, height) {
+            placeables.forEachIndexed { i, p -> xs[i]?.let { p.place(it, 0) } }
+        }
+    }
+}
+
+/**
+ * Label column on the left as wide as its widest label, body on the right. When a lane name needs more than a
+ * third of the width (large fonts), the lane names move above their lanes and only the axis labels stay left.
+ */
+@Composable
+private fun LabeledRows(rows: List<Pair<@Composable () -> Unit, @Composable () -> Unit>>, modifier: Modifier) {
+    Layout(content = { rows.forEach { (label, body) -> Box(propagateMinConstraints = true) { label() }; Box { body() } } }, modifier = modifier.fillMaxWidth()) { m, c ->
+        val width = c.maxWidth
+        val gap = 12.dp.roundToPx()
+        val rowGap = 6.dp.roundToPx()
+        val labels = m.filterIndexed { i, _ -> i % 2 == 0 }
+        val bodies = m.filterIndexed { i, _ -> i % 2 == 1 }
+        val natural = labels.map { it.maxIntrinsicWidth(Constraints.Infinity) }
+        val stacked = natural.max() > width / 3
+        val labelWidth = if (stacked) natural.first() else natural.max()
+        val bodyWidth = width - labelWidth - gap
+        val bodyPlaceables = bodies.map { it.measure(Constraints(minWidth = bodyWidth, maxWidth = bodyWidth)) }
+        val labelPlaceables = labels.mapIndexed { i, l ->
+            if (i == 0) {
+                val h = bodyPlaceables[0].height
+                l.measure(Constraints(minWidth = labelWidth, maxWidth = labelWidth, minHeight = max(h, l.minIntrinsicHeight(labelWidth))))
+            } else if (stacked) {
+                l.measure(Constraints(maxWidth = bodyWidth))
+            } else {
+                l.measure(Constraints(minWidth = labelWidth, maxWidth = labelWidth))
+            }
+        }
+        fun above(i: Int) = stacked && i > 0
+        val heights = bodyPlaceables.indices.map {
+            if (above(it)) labelPlaceables[it].height + bodyPlaceables[it].height
+            else max(bodyPlaceables[it].height, labelPlaceables[it].height)
+        }
+        val total = heights.sum() + rowGap * (heights.size - 1).coerceAtLeast(0)
+        layout(width, total) {
+            var y = 0
+            for (i in heights.indices) {
+                val h = heights[i]
+                if (above(i)) {
+                    labelPlaceables[i].place(labelWidth + gap, y)
+                    bodyPlaceables[i].place(labelWidth + gap, y + labelPlaceables[i].height)
+                } else {
+                    labelPlaceables[i].place(0, y + (h - labelPlaceables[i].height) / 2)
+                    bodyPlaceables[i].place(labelWidth + gap, y + (h - bodyPlaceables[i].height) / 2)
+                }
+                y += h + rowGap
+            }
+        }
+    }
+}

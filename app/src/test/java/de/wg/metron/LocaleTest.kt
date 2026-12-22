@@ -4,6 +4,9 @@ package de.wg.metron
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertIsDisplayed
+import de.wg.metron.ui.MetronTheme
+import de.wg.metron.ui.StartScreen
+import de.wg.metron.ui.UiFixtures
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -19,14 +22,14 @@ class LocaleTest {
     @Test
     @Config(qualifiers = "en")
     fun englishStartView() {
-        compose.setContent { StartPlaceholder(dark = false) }
-        compose.onNodeWithText("Metron is being built.").assertIsDisplayed()
+        compose.setContent { MetronTheme(dark = false) { StartScreen(UiFixtures.firstStart, {}, {}, {}, {}, {}, {}) } }
+        compose.onNodeWithText("Metron is collecting the first values.").assertIsDisplayed()
     }
 
     @Test
     @Config(qualifiers = "de")
     fun germanStartView() {
-        compose.setContent { StartPlaceholder(dark = false) }
-        compose.onNodeWithText("Metron wird gerade gebaut.").assertIsDisplayed()
+        compose.setContent { MetronTheme(dark = false) { StartScreen(UiFixtures.firstStart, {}, {}, {}, {}, {}, {}) } }
+        compose.onNodeWithText("Metron sammelt die ersten Werte.").assertIsDisplayed()
     }
 }

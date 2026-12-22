@@ -1,0 +1,336 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package de.wg.metron.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import de.wg.metron.R
+import de.wg.metron.core.analysis.FindingKind
+import de.wg.metron.core.analysis.Level
+import de.wg.metron.core.analysis.SystemPart
+import de.wg.metron.core.analysis.SystemReport
+
+/** Width beyond which the content stops growing and stays centred (tablets, landscape). */
+val MaxContentWidth = 640.dp
+
+/**
+ * Start view in structure C: what drains, as a timeline since the charge. Findings first, then the level with the
+ * drain per hour, the timeline with lanes, and the apps or system parts of the picked section.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun StartScreen(
+    state: StartUiState,
+    onSelect: (Pair<Long, Long>?) -> Unit,
+    onTab: (ListTab) -> Unit,
+    onOpenAccess: () -> Unit,
+    onOpenApp: (String) -> Unit,
+    onOpenSystem: (SystemPart) -> Unit,
+    onExport: () -> Unit,
+    snackbar: SnackbarHostState = remember { SnackbarHostState() },
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.app_name)) },
+                actions = {
+                    if (state.report != null) {
+                        IconButton(onClick = onExport) {
+                            Icon(painterResource(R.drawable.ic_export), contentDescription = stringResource(R.string.action_export))
+                        }
+                    }
+                },
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbar) },
+    ) { inner ->
+        Box(Modifier.fillMaxSize().padding(inner), contentAlignment = Alignment.TopCenter) {
+            when {
+                state.loading -> CircularProgressIndicator(Modifier.padding(48.dp))
+                !state.hasData -> EmptyStart(Modifier.widthIn(max = MaxContentWidth))
+                else -> StartContent(state, onSelect, onTab, onOpenAccess, onOpenApp, onOpenSystem)
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyStart(modifier: Modifier) {
+    Column(modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.start_empty_title), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.start_empty_text), style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun StartContent(
+    state: StartUiState,
+    onSelect: (Pair<Long, Long>?) -> Unit,
+    onTab: (ListTab) -> Unit,
+    onOpenAccess: () -> Unit,
+    onOpenApp: (String) -> Unit,
+    onOpenSystem: (SystemPart) -> Unit,
+) {
+    val context = LocalContext.current
+    val format = remember(context) { Format(context) }
+    val padded = Modifier.fillMaxWidth().widthIn(max = MaxContentWidth).padding(horizontal = 16.dp)
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        items(state.findings.take(3), key = { "f:${it.kind}:${it.key}" }) { finding ->
+            FindingBox(finding, format, state.nowMs, padded.padding(top = 8.dp)) {
+                if (finding.kind != FindingKind.MODEM_ACTIVE) onOpenApp(finding.key) else onOpenSystem(SystemPart.CELL)
+            }
+        }
+        if (state.checkinFailure != null && state.access?.level == de.wg.metron.data.AccessLevel.DEEP) {
+            item(key = "dump") {
+                LockedRow(stringResource(R.string.start_dump_failed, failureText(state.checkinFailure)), onOpenAccess, padded.padding(top = 8.dp))
+            }
+        } else if (state.level != Level.DEEP) {
+            item(key = "locked") {
+                if (state.level == Level.BASIC) {
+                    LockedRow(stringResource(R.string.locked_usage_text), onOpenAccess, padded.padding(top = 8.dp),
+                        title = stringResource(R.string.locked_usage_title))
+                } else {
+                    LockedRow(stringResource(R.string.locked_deep_text), onOpenAccess, padded.padding(top = 8.dp),
+                        title = stringResource(R.string.locked_deep_title))
+                }
+            }
+        }
+        item(key = "hero") { Hero(state, format, padded.padding(top = 16.dp)) }
+        state.timeline?.let { timeline ->
+            item(key = "timeline") {
+                Column(padded.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Timeline(timeline, state.selection, onSelect)
+                    SelectionLine(state, format, onSelect)
+                }
+            }
+        }
+        item(key = "listhead") {
+            Column(padded.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    stringResource(if (state.selection != null) R.string.list_in_section else R.string.list_since_charge),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { heading() },
+                )
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    ListTab.entries.forEachIndexed { i, tab ->
+                        SegmentedButton(
+                            selected = state.tab == tab,
+                            onClick = { onTab(tab) },
+                            shape = SegmentedButtonDefaults.itemShape(i, ListTab.entries.size),
+                        ) { Text(stringResource(if (tab == ListTab.APPS) R.string.tab_apps else R.string.tab_system)) }
+                    }
+                }
+            }
+        }
+        when (state.tab) {
+            ListTab.APPS -> {
+                if (state.level == Level.BASIC) {
+                    item(key = "appslocked") { LockedRow(stringResource(R.string.locked_apps), onOpenAccess, padded.padding(top = 8.dp)) }
+                } else if (state.apps.isEmpty()) {
+                    item(key = "noapps") {
+                        Text(stringResource(R.string.list_empty), style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = padded.padding(top = 12.dp))
+                    }
+                }
+                items(state.apps.take(30), key = { "a:${it.report.key}" }) { row ->
+                    AppListRow(row, format, padded) { onOpenApp(row.report.key) }
+                }
+            }
+            ListTab.SYSTEM -> {
+                if (state.level != Level.DEEP) {
+                    item(key = "syslocked") { LockedRow(stringResource(R.string.locked_system), onOpenAccess, padded.padding(top = 8.dp)) }
+                }
+                items(state.system, key = { "s:${it.part}" }) { part ->
+                    SystemListRow(part, format, padded) { onOpenSystem(part.part) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Hero(state: StartUiState, format: Format, modifier: Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(format.wholePercent(state.levelPercent ?: 0), style = MaterialTheme.typography.displayMedium)
+        if (state.plugged) {
+            Text(stringResource(R.string.start_charging), style = MaterialTheme.typography.bodyLarge)
+            return@Column
+        }
+        val since = state.sinceMs?.let { stringResource(R.string.start_since, format.time(it, state.nowMs)) }
+        val drain = state.drainPerHour?.let { stringResource(R.string.start_drain, format.percent(it)) }
+        val first = listOfNotNull(since, drain).joinToString(", ")
+        if (first.isNotEmpty()) Text(first, style = MaterialTheme.typography.bodyLarge)
+        state.drainScreenOffPerHour?.let {
+            Text(stringResource(R.string.start_drain_screen_off, format.percent(it)), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun SelectionLine(state: StartUiState, format: Format, onSelect: (Pair<Long, Long>?) -> Unit) {
+    val sel = state.selection
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            if (sel == null) {
+                stringResource(R.string.timeline_hint)
+            } else {
+                stringResource(R.string.timeline_selected, format.time(sel.first, state.nowMs), format.time(sel.second, state.nowMs),
+                    format.duration(sel.second - sel.first))
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        if (sel != null) TextButton(onClick = { onSelect(null) }) { Text(stringResource(R.string.timeline_show_all)) }
+    }
+}
+
+@Composable
+fun FindingBox(finding: FindingUi, format: Format, nowMs: Long, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+    Surface(
+        modifier = modifier.fillMaxWidth().let { if (onClick != null) it.clickable(onClick = onClick) else it },
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+    ) {
+        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(painterResource(R.drawable.ic_alert), contentDescription = null)
+            Text(findingText(finding, format, nowMs), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+fun findingText(f: FindingUi, format: Format, nowMs: Long): String {
+    val since = format.time(f.sinceMs, nowMs)
+    val ms = f.value.toLong()
+    return when (f.kind) {
+        FindingKind.BACKGROUND_CPU -> stringResource(R.string.finding_background_cpu, f.name, format.duration(ms), since)
+        FindingKind.STUCK_WAKELOCK -> stringResource(R.string.finding_stuck_wakelock, f.name, format.duration(ms))
+        FindingKind.LONG_WAKELOCKS -> stringResource(R.string.finding_long_wakelocks, f.name, format.duration(ms), since)
+        FindingKind.FREQUENT_WAKEUPS -> stringResource(R.string.finding_frequent_wakeups, f.name, format.number(f.value, 0))
+        FindingKind.WIFI_SCANS -> stringResource(R.string.finding_wifi_scans, f.name, format.number(f.value, 0))
+        FindingKind.FREQUENT_JOBS -> stringResource(R.string.finding_frequent_jobs, f.name, format.number(f.value, 0))
+        FindingKind.BACKGROUND_GPS -> stringResource(R.string.finding_background_gps, f.name, format.duration(ms), since)
+        FindingKind.MODEM_ACTIVE -> stringResource(R.string.finding_modem_active, f.name, format.percent(f.value * 100))
+        FindingKind.LONG_FOREGROUND_SERVICE -> stringResource(R.string.finding_long_foreground_service, f.name, format.duration(ms), since)
+        FindingKind.BACKGROUND_DATA -> stringResource(R.string.finding_background_data, f.name, format.megabytes(f.value.toLong()), since)
+    }
+}
+
+@Composable
+private fun failureText(code: String): String = stringResource(
+    when (code) {
+        "NO_ACCESS" -> R.string.failure_no_access
+        "REFUSED" -> R.string.failure_refused
+        "SERVICE_ERROR" -> R.string.failure_service_error
+        "TIMEOUT" -> R.string.failure_timeout
+        "TOO_LARGE" -> R.string.failure_too_large
+        "IO" -> R.string.failure_io
+        else -> R.string.failure_parse
+    },
+)
+
+@Composable
+private fun AppListRow(row: AppRow, format: Format, modifier: Modifier, onClick: () -> Unit) {
+    val r = row.report
+    val parts = buildList {
+        if (r.sharePercent != null && r.onScreenMs >= 60_000) add(stringResource(R.string.row_on_screen, format.duration(r.onScreenMs)))
+        if ((r.backgroundMs ?: 0) >= 60_000) add(stringResource(R.string.row_background, format.duration(r.backgroundMs ?: 0)))
+        if (r.foregroundServiceMs >= 60_000) add(stringResource(R.string.row_foreground_service, format.duration(r.foregroundServiceMs)))
+        if (r.mobileBackgroundBytes >= 1_000_000) add(stringResource(R.string.row_background_data, format.megabytes(r.mobileBackgroundBytes)))
+    }.take(2)
+    // With a share the value is the share; without one it is the time on screen, and the line says so.
+    val secondary = when {
+        parts.isNotEmpty() -> parts.joinToString(", ")
+        r.sharePercent == null -> stringResource(R.string.row_on_screen_plain)
+        else -> stringResource(R.string.row_quiet)
+    }
+    val trailing = r.sharePercent?.let { format.percent(it) } ?: format.duration(r.onScreenMs)
+    ListRow(row.name, secondary, trailing, modifier, onClick)
+}
+
+@Composable
+private fun SystemListRow(part: SystemReport, format: Format, modifier: Modifier, onClick: () -> Unit) {
+    val secondary = part.activeMs?.let { stringResource(R.string.row_active, format.duration(it)) } ?: ""
+    ListRow(stringResource(part.part.label), secondary, part.sharePercent?.let { format.percent(it) } ?: "", modifier, onClick)
+}
+
+val SystemPart.label: Int
+    get() = when (this) {
+        SystemPart.SCREEN -> R.string.export_part_screen
+        SystemPart.CELL -> R.string.export_part_cell
+        SystemPart.WIFI -> R.string.export_part_wifi
+        SystemPart.BLUETOOTH -> R.string.export_part_bluetooth
+        SystemPart.GNSS -> R.string.export_part_gnss
+        SystemPart.IDLE -> R.string.export_part_idle
+        SystemPart.ANDROID_SYSTEM -> R.string.export_part_android_system
+        SystemPart.OTHER -> R.string.export_part_other
+    }
+
+/** One line per app or part: avatar with the initial, name, one secondary line, value on the right. */
+@Composable
+fun ListRow(title: String, secondary: String, trailing: String, modifier: Modifier, onClick: () -> Unit) {
+    Row(
+        modifier.clickable(onClick = onClick).heightIn(min = 64.dp).padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Box(
+            Modifier.size(40.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(title.take(1).uppercase(), style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSecondaryContainer)
+        }
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (secondary.isNotEmpty()) {
+                Text(secondary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Text(trailing, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}

@@ -46,10 +46,11 @@ class SnapshotRepository(
     private val mutex = Mutex()
     val dao: SnapshotDao get() = db.snapshots()
 
-    suspend fun takeSnapshot(): SnapshotOutcome = mutex.withLock {
+    /** [force] skips the 5-minute gap, for the first snapshot after a new grant. */
+    suspend fun takeSnapshot(force: Boolean = false): SnapshotOutcome = mutex.withLock {
         val now = clock()
         val previous = dao.latest()
-        if (previous != null && now - previous.timeMs in 0 until MIN_GAP_MS) return SnapshotOutcome.Skipped
+        if (!force && previous != null && now - previous.timeMs in 0 until MIN_GAP_MS) return SnapshotOutcome.Skipped
 
         val battery = readBattery()
         val access = readAccess()
