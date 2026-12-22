@@ -9,6 +9,7 @@ import android.os.SystemClock
 import de.wg.metron.core.analysis.SYSTEM_PACKAGE
 import de.wg.metron.core.analysis.isSystemUid
 import de.wg.metron.core.analysis.powerTotals
+import de.wg.metron.core.checkin.CheckinBlock
 import de.wg.metron.core.checkin.CheckinParser
 import de.wg.metron.core.checkin.withoutAccountNames
 import de.wg.metron.core.usage.UsageDumpParser
@@ -95,11 +96,11 @@ class SnapshotRepository(
         var drainMah: Double? = null
         var learnedMah: Int? = null
         if (level == AccessLevel.DEEP) {
-            when (val dump = dumpsys.batterystatsCheckin()) {
+            val (dump, block) = currentCheckin(previous, readAt)
+            when (dump) {
                 is DumpResult.Failure -> failure = dump.reason.name
                 is DumpResult.Success -> {
                     source = dump.source.name
-                    val block = CheckinParser.parse(dump.text).current
                     if (block == null) {
                         failure = "PARSE"
                     } else {
@@ -157,6 +158,21 @@ class SnapshotRepository(
         val id = dao.insertSnapshot(snapshot, uids, usageRows, system)
         rememberApps(now)
         SnapshotOutcome.Saved(id, level, failure)
+    }
+
+    /**
+     * The checkin of the statistics that run now. When Android begins new ones after a charge it keeps the old ones, and
+     * the next `--checkin` prints and deletes those instead. Only a text whose age has grown by the time since [previous]
+     * is known to be current; any other is read once more.
+     */
+    private suspend fun currentCheckin(previous: SnapshotEntity?, readAt: Long): Pair<DumpResult, CheckinBlock?> {
+        suspend fun read() = dumpsys.batterystatsCheckin().let { it to (it as? DumpResult.Success)?.let { d -> CheckinParser.parse(d.text).current } }
+        val first = read()
+        val age = first.second?.battery?.totalRealtimeMs ?: return first
+        val before = previous?.takeIf { it.bootId != null && it.bootId == bootId() }
+        val passed = before?.elapsedRealtimeMs?.let { readAt - it }
+        val grown = before?.statsAgeMs?.let { age - it }
+        return if (passed != null && grown != null && grown >= passed - AGE_TOLERANCE_MS) first else read()
     }
 
     /** Keeps what the charges and discharges up to [next] say about the capacity; a failure never costs the snapshot. */
@@ -264,6 +280,8 @@ class SnapshotRepository(
         const val TOP_ROWS = 30
         const val KEPT_RUNS = 20
         const val KNOWN_APPS_MS = 60L * 24 * 60 * 60_000
+        /** How much sooner after the start of a reading its dump may come than that of the one before. */
+        private const val AGE_TOLERANCE_MS = 2_000L
         const val LAST_CHECKIN_FILE = "checkin.txt"
         private const val BOOT_ID = "/proc/sys/kernel/random/boot_id"
         /** Written by 0.1.2 and older, account names and all. */
