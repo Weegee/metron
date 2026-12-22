@@ -8,13 +8,13 @@ is in the [changelog](CHANGELOG.md).
 | Version | Goal | State |
 | --- | --- | --- |
 | 0.1.0, 0.1.1 | Overview since the last charge, warnings about hidden drain, export | released |
-| 0.1.2 | Correct shares, fresh values, clear explanations | in progress |
+| 0.1.2 | Correct shares, fresh values, clear explanations | released |
 | 0.1.3 | New start screen that shows at a glance where the power went | next |
 
 **Known problem in 0.1.0 and 0.1.1:** the share of the drain per app can be wrong. Time on the charger is counted
-too, and the screen, mobile network, Wi-Fi and GPS are counted twice. 0.1.2 will fix this.
+too, and the screen, mobile network, Wi-Fi and GPS are counted twice. 0.1.2 fixes this: please update.
 
-0.1.2 also brings:
+0.1.2 also brought:
 
 - new values when you return to Metron or pull down, with the time of the last update
 - a clear difference between services that still run and services that have ended
