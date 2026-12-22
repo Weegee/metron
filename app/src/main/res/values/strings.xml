@@ -172,7 +172,11 @@
     <string name="detail_activity">Activity since the last charge</string>
     <string name="detail_activity_label">Activity of %1$s since the charge</string>
     <string name="detail_no_values">No values for this app since the charge.</string>
-    <string name="detail_open_settings">Open in Settings</string>
+    <string name="detail_open_battery_settings">Open battery settings of this app</string>
+    <string name="detail_open_app_info">Open the app info</string>
+    <string name="detail_hint_battery">There you can choose whether this app may use the battery in the background.</string>
+    <string name="detail_hint_app_info">There you find its permissions, notifications and battery use.</string>
+    <string name="detail_hint_service">Android has no settings page to stop an app that keeps itself running. While one runs, you find it at the bottom of the notification drawer under “Active apps”.</string>
     <string name="fact_share">Share of the drain</string>
     <string name="fact_on_screen">Screen on</string>
     <string name="fact_background">In the background</string>

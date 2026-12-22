@@ -172,7 +172,11 @@
     <string name="detail_activity">Aktivität seit dem letzten Laden</string>
     <string name="detail_activity_label">Aktivität von %1$s seit dem Laden</string>
     <string name="detail_no_values">Für diese App gibt es seit dem Laden keine Werte.</string>
-    <string name="detail_open_settings">In den Einstellungen öffnen</string>
+    <string name="detail_open_battery_settings">Akku-Einstellungen dieser App öffnen</string>
+    <string name="detail_open_app_info">App-Info öffnen</string>
+    <string name="detail_hint_battery">Dort kannst du festlegen, ob diese App den Akku im Hintergrund nutzen darf.</string>
+    <string name="detail_hint_app_info">Dort findest du ihre Berechtigungen, Benachrichtigungen und Akkunutzung.</string>
+    <string name="detail_hint_service">Um eine App zu beenden, die dauerhaft läuft, hat Android keine Einstellungsseite. Solange sie läuft, findest du sie ganz unten in der Benachrichtigungsleiste unter „Aktive Apps“.</string>
     <string name="fact_share">Anteil am Verbrauch</string>
     <string name="fact_on_screen">Bildschirm an</string>
     <string name="fact_background">Im Hintergrund</string>

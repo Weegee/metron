@@ -41,7 +41,13 @@ import de.wg.metron.data.ServiceState
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AppDetailScreen(detail: AppDetailUi, onBack: () -> Unit, onOpenAccess: () -> Unit, onOpenSettings: (String) -> Unit) {
+fun AppDetailScreen(
+    detail: AppDetailUi,
+    onBack: () -> Unit,
+    onOpenAccess: () -> Unit,
+    onOpenSettings: (String) -> Unit,
+    settings: SettingsTarget = SettingsTarget.BATTERY,
+) {
     Scaffold(topBar = {
         TopAppBar(
             title = { Text(detail.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -99,8 +105,8 @@ fun AppDetailScreen(detail: AppDetailUi, onBack: () -> Unit, onOpenAccess: () ->
                     })
                 }
                 if (detail.level != Level.DEEP) LockedRow(stringResource(R.string.locked_app_values), onOpenAccess)
-                if (!detail.key.startsWith("uid:") && detail.key != de.wg.metron.core.analysis.SYSTEM_PACKAGE) {
-                    OutlinedButton(onClick = { onOpenSettings(detail.key) }) { Text(stringResource(R.string.detail_open_settings)) }
+                if (settings != SettingsTarget.NONE && !detail.key.startsWith("uid:") && detail.key != de.wg.metron.core.analysis.SYSTEM_PACKAGE) {
+                    SettingsButton(detail, settings) { onOpenSettings(detail.key) }
                 }
             }
         }
@@ -115,4 +121,23 @@ private fun serviceValue(service: ServiceState?, totalMs: Long, nowMs: Long, for
         stringResource(R.string.fact_service_ended, format.time(service.atMs, nowMs), format.duration(totalMs))
     }
     null -> if (totalMs < 60_000) null else format.duration(totalMs)
+}
+
+/** The button says which page opens, the lines below what can be changed there and what cannot. */
+@Composable
+private fun SettingsButton(detail: AppDetailUi, target: SettingsTarget, onClick: () -> Unit) {
+    val battery = target == SettingsTarget.BATTERY
+    val service = detail.service != null || (detail.app?.foregroundServiceMs ?: 0) > 0
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = onClick) {
+            Text(stringResource(if (battery) R.string.detail_open_battery_settings else R.string.detail_open_app_info))
+        }
+        val hints = listOfNotNull(
+            stringResource(if (battery) R.string.detail_hint_battery else R.string.detail_hint_app_info),
+            if (service) stringResource(R.string.detail_hint_service) else null,
+        )
+        hints.forEach {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
 }

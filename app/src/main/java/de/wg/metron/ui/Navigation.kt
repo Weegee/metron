@@ -95,9 +95,6 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
             }
         }
     }
-    val openSettings: (String) -> Unit = { pkg ->
-        context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$pkg".toUri()))
-    }
     // Full screens slide sideways, the start screen moving a little with them; the back gesture drags the same slide.
     // Without this, navigation-compose shrinks the screen on the back gesture. No slide with animations turned off.
     val slide = ValueAnimator.areAnimatorsEnabled()
@@ -134,7 +131,10 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
         composable(Routes.APP) { entry ->
             val key = Uri.decode(entry.arguments?.getString("key").orEmpty())
             val detail by remember(key) { viewModel.appDetail(key) }.collectAsState(null)
-            detail?.let { AppDetailScreen(it, { nav.popBackStack() }, { accessOpen = true }, openSettings) }
+            detail?.let {
+                val target = remember(key) { AppSettings.target(context, key) }
+                AppDetailScreen(it, { nav.popBackStack() }, { accessOpen = true }, { pkg -> AppSettings.open(context, pkg) }, target)
+            }
         }
         composable(Routes.SYSTEM) { entry ->
             val part = runCatching { SystemPart.valueOf(entry.arguments?.getString("part").orEmpty()) }.getOrDefault(SystemPart.OTHER)
