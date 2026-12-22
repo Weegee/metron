@@ -68,7 +68,7 @@ class SnapshotRepository(
         // The raw export must not outlive the access it came through, nor the history.
         if (level != AccessLevel.DEEP) lastCheckinFile.delete()
         dropCheckinOlderThan(now - RETENTION_MS)
-        val previous = dao.latestUntil(now + CLOCK_TOLERANCE_MS)
+        val previous = dao.latest()
         if (previous != null && now - previous.timeMs in 0 until minGapMs) return SnapshotOutcome.Skipped
 
         // Both clocks at once, as retiming pairs them, and after the access, which may take seconds: the dump below names
@@ -157,7 +157,7 @@ class SnapshotRepository(
     /** Keeps what the charges and discharges up to [next] say about the capacity; a failure never costs the snapshot. */
     private suspend fun keepCapacityRuns(next: SnapshotEntity) {
         runCatching {
-            val rows = dao.between(next.timeMs - RETENTION_MS, next.timeMs) + next
+            val rows = (dao.between(next.timeMs - RETENTION_MS, next.timeMs) + next).withoutWrongTimes()
             val found = Capacity.runs(rows.map { ChargeReading(it.timeMs, it.plugged, it.levelPercent, it.chargeCounterUah) })
             dao.keepRuns(found.map { CapacityRunEntity(it.endMs, it.points, it.capacityMah) })
             dao.keepNewestRuns(KEPT_RUNS)
@@ -236,7 +236,7 @@ class SnapshotRepository(
         const val OPEN_GAP_MS = 60L * 1000
         const val FIRST_SECTION_MS = 30L * 60 * 1000
         /**
-         * A stored time further than this from what the clock says now is corrected, or counts as in the future.
+         * A stored time further than this from what the clock says now is corrected.
          * Android keeps correcting the clock by small amounts and the two clocks are read one after the other; a
          * screen that names minutes shows neither.
          */

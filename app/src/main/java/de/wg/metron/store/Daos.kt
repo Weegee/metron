@@ -66,23 +66,20 @@ abstract class SnapshotDao {
     )
     protected abstract suspend fun retimeSnapshots(bootId: String, nowMs: Long, elapsedMs: Long, toleranceMs: Long)
 
-    @Query("SELECT * FROM snapshot ORDER BY timeMs DESC, id DESC LIMIT 1")
+    /** Rows come in the order they were taken, which the id tells: a clock that was wrong may have mixed up the times. */
+    @Query("SELECT * FROM snapshot ORDER BY id DESC LIMIT 1")
     abstract suspend fun latest(): SnapshotEntity?
 
-    /** The newest row not after [untilMs]: rows of other starts may lie in the future after a wrong clock. */
-    @Query("SELECT * FROM snapshot WHERE timeMs <= :untilMs ORDER BY timeMs DESC, id DESC LIMIT 1")
-    abstract suspend fun latestUntil(untilMs: Long): SnapshotEntity?
-
-    @Query("SELECT * FROM snapshot WHERE timeMs BETWEEN :fromMs AND :toMs ORDER BY timeMs, id")
+    @Query("SELECT * FROM snapshot WHERE timeMs BETWEEN :fromMs AND :toMs ORDER BY id")
     abstract suspend fun between(fromMs: Long, toMs: Long): List<SnapshotEntity>
 
     @Query("DELETE FROM snapshot WHERE timeMs < :ms")
     abstract suspend fun deleteOlderThan(ms: Long): Int
 
-    @Query("SELECT * FROM snapshot ORDER BY timeMs DESC, id DESC LIMIT 1")
+    @Query("SELECT * FROM snapshot ORDER BY id DESC LIMIT 1")
     abstract fun observeLatest(): Flow<SnapshotEntity?>
 
-    @Query("SELECT * FROM snapshot WHERE timeMs >= :fromMs ORDER BY timeMs, id")
+    @Query("SELECT * FROM snapshot WHERE timeMs >= :fromMs ORDER BY id")
     abstract fun observeRange(fromMs: Long): Flow<List<SnapshotEntity>>
 
     @Query("SELECT * FROM uid_total WHERE snapshotId = :snapshotId ORDER BY uid")
@@ -127,4 +124,13 @@ abstract class SnapshotDao {
 
     @Query("SELECT COUNT(*) FROM snapshot")
     abstract suspend fun count(): Int
+}
+
+/**
+ * These rows, given in the order they were taken, without those whose time lies after that of a later one: they were
+ * taken in an earlier start of the phone under a wrong clock, and nothing tells their true time any more.
+ */
+fun List<SnapshotEntity>.withoutWrongTimes(): List<SnapshotEntity> {
+    var next = Long.MAX_VALUE
+    return asReversed().filter { row -> (row.timeMs <= next).also { if (it) next = row.timeMs } }.asReversed()
 }

@@ -257,6 +257,16 @@ class WindowsTest {
             deep(start + HOUR, start + 30 * minute, 2 * HOUR, 2_000),
         )
         assertEquals(start, Analysis.report(snaps, Range.SINCE_CHARGE, start + HOUR).fromMs)
-        assertEquals(start, periodStart(start + 30 * minute, start))
+        assertEquals(start, periodStart(snaps.first()))
+    }
+
+    @Test
+    fun thePeriodMovesWithItsFirstSnapshotWhenTheClockIsSet() {
+        // Read 10 min after the statistics began; the clock was set an hour forward since, which moved the snapshot.
+        val moved = aged(start + 70 * minute, 10 * minute, 100 * minute, 3, 5 * minute, 1_000)
+        assertEquals(start + 60 * minute, periodStart(moved))
+        // Statistics older than this start of the phone: their age leaves out the time switched off.
+        val older = aged(start + 5 * HOUR, 3 * HOUR, HOUR, 3, 2 * HOUR, 1_000)
+        assertEquals(start, periodStart(older))
     }
 }

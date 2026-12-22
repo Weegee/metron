@@ -152,7 +152,7 @@ class SnapshotRepositoryTest {
         now -= HOUR
         val last = r.takeSnapshot(0) as SnapshotOutcome.Saved
         assertEquals(listOf(start, start + TEN_MINUTES, start + 2 * TEN_MINUTES), times())
-        assertEquals(last.snapshotId, db.snapshots().latestUntil(now)!!.id)
+        assertEquals(last.snapshotId, db.snapshots().latest()!!.id)
         // The app usage of each row begins where the row before it ends: nothing counts twice.
         assertEquals(listOf(start + HOUR, start + TEN_MINUTES), usageFrom.drop(1))
     }
@@ -180,11 +180,14 @@ class SnapshotRepositoryTest {
         boot = "a"
         now = start
         elapsed = 60_000
-        assertNull(db.snapshots().latestUntil(now))
-        // Nor does it hold back the next one.
+        // It does not hold back the next one.
         assertTrue(repo(basic).takeSnapshot() is SnapshotOutcome.Saved)
-        assertEquals(start, db.snapshots().latestUntil(now)!!.timeMs)
-        assertEquals(listOf(start, start + HOUR), times())
+        assertEquals(start, db.snapshots().latest()!!.timeMs)
+        assertEquals(listOf(start + HOUR, start), times())
+        // Still so when the clock has caught up with it.
+        pass(2 * HOUR)
+        repo(basic).takeSnapshot(0)
+        assertEquals(listOf(start, start + 2 * HOUR), db.snapshots().between(0, Long.MAX_VALUE).withoutWrongTimes().map { it.timeMs })
     }
 
     @Test

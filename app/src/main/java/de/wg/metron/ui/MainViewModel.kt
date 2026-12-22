@@ -31,6 +31,7 @@ import de.wg.metron.data.LiveReader
 import de.wg.metron.data.ServiceState
 import de.wg.metron.store.SnapshotEntity
 import de.wg.metron.store.SnapshotRepository
+import de.wg.metron.store.withoutWrongTimes
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -123,7 +124,7 @@ class MainViewModel(
                 val now = withContext(Dispatchers.IO) { detector.current() }
                 access.value = now
                 withContext(Dispatchers.IO) {
-                    val newest = newestRow()
+                    val newest = repository.dao.latest()
                     // Right after an update from 0.1.1 the newest snapshot has deep access but no usable charge values.
                     val outdated = newest?.accessLevel == Level.DEEP.name && newest.powerSource == null && newest.checkinFailure == null
                     val changed = outdated || newest != null && newest.accessLevel != now.level.name
@@ -136,15 +137,11 @@ class MainViewModel(
         }
     }
 
-    /** The latest time a row can have: a later one was taken under a clock that was wrong. */
-    private fun untilMs() = clock() + SnapshotRepository.CLOCK_TOLERANCE_MS
-
-    private suspend fun newestRow() = repository.dao.latestUntil(untilMs())
-
     /** Foreground services of the current period; without usage access there is nothing to say. */
     private suspend fun readServices(): Map<String, ServiceState> {
-        val newest = newestRow() ?: return emptyMap()
-        val from = windowStart(repository.dao.between(clock() - SnapshotRepository.RETENTION_MS, newest.timeMs), newest)
+        val newest = repository.dao.latest() ?: return emptyMap()
+        val rows = repository.dao.between(newest.timeMs - SnapshotRepository.RETENTION_MS, newest.timeMs).withoutWrongTimes()
+        val from = windowStart(rows, newest)
         return live.services(from, clock()).orEmpty()
     }
 
@@ -154,8 +151,7 @@ class MainViewModel(
         selection: Pair<Long, Long>?,
         tab: ListTab,
     ): StartUiState {
-        val until = untilMs()
-        val rows = stored.filter { it.timeMs <= until }
+        val rows = stored.withoutWrongTimes()
         val latest = rows.lastOrNull() ?: return StartUiState(loading = false, nowMs = clock(), access = accessState, tab = tab)
         val from = windowStart(rows, latest)
         val data = rows.filter { it.timeMs >= from }.map { load(it) }
@@ -224,7 +220,8 @@ class MainViewModel(
     private suspend fun health(rows: List<SnapshotEntity>, latest: SnapshotEntity): HealthUi {
         val learned = (listOf(latest) + rows.asReversed())
             .firstNotNullOfOrNull { row -> row.learnedCapacityMah?.takeIf { it in Capacity.PLAUSIBLE_MAH } }
-        val until = untilMs()
+        // A run that ended after now was read under a wrong clock and would stay the newest.
+        val until = clock() + SnapshotRepository.CLOCK_TOLERANCE_MS
         val runs = Capacity.newest(
             repository.dao.capacityRuns().filter { it.endMs <= until }
                 .map { CapacityRun(it.endMs, it.points, it.capacityMah) },
@@ -316,7 +313,7 @@ class MainViewModel(
                 if (startsNewStatistics(earlier, first)) break
                 first = earlier
             }
-            return periodStart(first.device?.windowStartClockMs ?: latest.windowStartClockMs, first.timeMs)
+            return periodStart(first) ?: latest.timeMs
         }
         val i = rows.indices.lastOrNull { it > 0 && rows[it - 1].plugged && !rows[it].plugged }
         return if (i != null) rows[i - 1].timeMs else rows.first().timeMs
@@ -325,7 +322,7 @@ class MainViewModel(
     private suspend fun load(row: SnapshotEntity): SnapshotData = cache.getOrPut(row.id) {
         val dao = repository.dao
         SnapshotMapping.toData(row, dao.uidTotals(row.id), dao.appUsage(row.id), dao.systemTotals(row.id))
-    }
+    }.copy(timeMs = row.timeMs) // The time of a stored row changes when the clock is set, nothing else does.
 
     /** The stored icon of an app that is gone; blocking, so never on the main thread. */
     fun knownIcon(packageName: String): ByteArray? = repository.dao.knownIcon(packageName)

@@ -34,10 +34,17 @@ private enum class Change { NONE, NEW, RESTORED }
 fun startsNewStatistics(previous: SnapshotData, next: SnapshotData): Boolean = change(previous, next) == Change.NEW
 
 /**
- * Where the period since the charge starts: at the start the statistics name, but not after the snapshot that names
- * it, as a clock set back would have it.
+ * Where the period since the charge starts, told by [first], the first snapshot in these statistics; null without
+ * device values. Statistics that began in this start of the phone began just their age before the snapshot, whatever
+ * the clock was set to since. All others only name a start, which cannot lie after the snapshot.
  */
-fun periodStart(namedStartMs: Long, takenMs: Long): Long = minOf(namedStartMs, takenMs)
+fun periodStart(first: SnapshotData): Long? {
+    val device = first.device ?: return null
+    val age = device.statsAgeMs
+    val up = first.elapsedMs
+    if (age != null && up != null && age <= up) return first.timeMs - age
+    return minOf(device.windowStartClockMs, first.timeMs)
+}
 
 private fun change(previous: SnapshotData, next: SnapshotData): Change {
     val a = previous.device ?: return Change.NONE
@@ -123,7 +130,7 @@ internal object Windows {
                 first = sorted[i]
                 index = i
             }
-            val from = periodStart(first.device!!.windowStartClockMs, first.timeMs)
+            val from = periodStart(first)!!
             return Window(from, latest.timeMs, device.unpluggedMs, Level.DEEP, device, latest.uids, emptyList(),
                 sorted.filterIndexed { i, s -> i >= index || s.timeMs >= from })
         }
