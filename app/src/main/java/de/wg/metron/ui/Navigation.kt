@@ -1,12 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.ui
 
+import android.animation.ValueAnimator
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarHostState
@@ -23,6 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntOffset
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -42,6 +49,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val REFRESH_EVERY_MS = 5L * 60 * 1000
+/** The screen below moves by this part of the width. */
+private const val PARALLAX = 4
+private val SlideSpec = tween<IntOffset>(durationMillis = 300)
 
 object Routes {
     const val START = "start"
@@ -88,7 +98,25 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
     val openSettings: (String) -> Unit = { pkg ->
         context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$pkg".toUri()))
     }
-    NavHost(nav, startDestination = Routes.START) {
+    // Full screens slide sideways, the start screen moving a little with them; the back gesture drags the same slide.
+    // Without this, navigation-compose shrinks the screen on the back gesture. No slide with animations turned off.
+    val slide = ValueAnimator.areAnimatorsEnabled()
+    fun <S> AnimatedContentTransitionScope<S>.forwardIn() = if (slide) slideIntoContainer(SlideDirection.Start, SlideSpec) else EnterTransition.None
+    fun <S> AnimatedContentTransitionScope<S>.forwardOut() =
+        if (slide) slideOutOfContainer(SlideDirection.Start, SlideSpec) { it / PARALLAX } else ExitTransition.None
+    fun <S> AnimatedContentTransitionScope<S>.backIn() =
+        if (slide) slideIntoContainer(SlideDirection.End, SlideSpec) { it / PARALLAX } else EnterTransition.None
+    fun <S> AnimatedContentTransitionScope<S>.backOut() = if (slide) slideOutOfContainer(SlideDirection.End, SlideSpec) else ExitTransition.None
+    NavHost(
+        nav,
+        startDestination = Routes.START,
+        enterTransition = { forwardIn() },
+        exitTransition = { forwardOut() },
+        popEnterTransition = { backIn() },
+        popExitTransition = { backOut() },
+        predictivePopEnterTransition = { backIn() },
+        predictivePopExitTransition = { backOut() },
+    ) {
         composable(Routes.START) {
             StartScreen(
                 state = state,
