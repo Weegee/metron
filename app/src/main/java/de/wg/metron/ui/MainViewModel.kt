@@ -21,6 +21,7 @@ import de.wg.metron.core.analysis.Range
 import de.wg.metron.core.analysis.SnapshotData
 import de.wg.metron.core.analysis.SystemPart
 import de.wg.metron.core.analysis.SYSTEM_PACKAGE
+import de.wg.metron.core.analysis.periodStart
 import de.wg.metron.core.analysis.startsNewStatistics
 import de.wg.metron.data.PackageMemory
 import de.wg.metron.data.AccessDetector
@@ -301,8 +302,7 @@ class MainViewModel(
                 if (startsNewStatistics(earlier, first)) break
                 first = earlier
             }
-            // A clock set back may leave the named start after the snapshot that named it.
-            return minOf(first.device?.windowStartClockMs ?: latest.windowStartClockMs, first.timeMs)
+            return periodStart(first.device?.windowStartClockMs ?: latest.windowStartClockMs, first.timeMs)
         }
         val i = rows.indices.lastOrNull { it > 0 && rows[it - 1].plugged && !rows[it].plugged }
         return if (i != null) rows[i - 1].timeMs else rows.first().timeMs

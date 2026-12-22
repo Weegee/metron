@@ -18,16 +18,69 @@ internal data class Window(
     val points: List<SnapshotData>,
 )
 
+/** The statistics' age and the time since the phone started are read a few seconds apart. */
+private const val READ_TOLERANCE_MS = 10_000L
+
+/** The seconds from the start of the kernel to the creation of the statistics: across a restart their age lags that much. */
+private const val BOOT_TOLERANCE_MS = 60_000L
+
+/** What happened to the statistics between two snapshots; RESTORED after a hard switch-off, which loads older ones. */
+private enum class Change { NONE, NEW, RESTORED }
+
 /**
  * Whether [next] counts in new statistics, not in those [previous] counted in; false unless both have device values.
  *
  * The start the statistics name does not say this: Android moves it with every correction of the clock, and the first
- * correction after a restart of the phone sets it to about that restart while the counters go on. So the counters
- * decide: one of them fell, or the new start lies after [previous] and the time on battery fits between it and [next].
+ * correction after a restart of the phone sets it to about that restart while the counters go on. Their age does,
+ * which leaves out the time switched off.
  */
-fun startsNewStatistics(previous: SnapshotData, next: SnapshotData): Boolean {
-    val a = previous.device ?: return false
-    val b = next.device ?: return false
+fun startsNewStatistics(previous: SnapshotData, next: SnapshotData): Boolean = change(previous, next) == Change.NEW
+
+/**
+ * Where the period since the charge starts: at the start the statistics name, but not after the snapshot that names
+ * it, as a clock set back would have it.
+ */
+fun periodStart(namedStartMs: Long, takenMs: Long): Long = minOf(namedStartMs, takenMs)
+
+private fun change(previous: SnapshotData, next: SnapshotData): Change {
+    val a = previous.device ?: return Change.NONE
+    val b = next.device ?: return Change.NONE
+    return changeByAge(previous, next) ?: if (countersStartAnew(previous, next, a, b)) Change.NEW else Change.NONE
+}
+
+/** Null when one of the snapshots lacks a value, as those of older versions do. */
+private fun changeByAge(previous: SnapshotData, next: SnapshotData): Change? {
+    val a = previous.device ?: return null
+    val b = next.device ?: return null
+    val ageBefore = a.statsAgeMs ?: return null
+    val age = b.statsAgeMs ?: return null
+    val upBefore = previous.elapsedMs ?: return null
+    val up = next.elapsedMs ?: return null
+    val bootBefore = previous.bootCount ?: return null
+    val boot = next.bootCount ?: return null
+    // Within one start of the phone: statistics younger than the time between the snapshots began in between.
+    if (boot == bootBefore) return if (age < up - upBefore - READ_TOLERANCE_MS) Change.NEW else Change.NONE
+    // What the statistics already held when the phone started this time.
+    val saved = age - up
+    return when {
+        saved < 0 -> Change.NEW
+        // As much as before: the same statistics. A fall of seconds is what a hard switch-off takes.
+        saved >= ageBefore - BOOT_TOLERANCE_MS -> when {
+            b.unpluggedMs >= a.unpluggedMs -> Change.NONE
+            a.unpluggedMs - b.unpluggedMs > BOOT_TOLERANCE_MS -> Change.NEW
+            else -> Change.RESTORED
+        }
+        // Statistics begun after [previous] are at most as old as the time from there to this start of the phone.
+        saved <= next.timeMs - up - previous.timeMs -> Change.NEW
+        else -> Change.RESTORED
+    }
+}
+
+/**
+ * The rule without the age: a counter fell, or the new start lies after [previous] and the time on battery fits
+ * between it and [next].
+ */
+private fun countersStartAnew(previous: SnapshotData, next: SnapshotData, a: DeviceTotals, b: DeviceTotals): Boolean {
     if (b.unpluggedMs < a.unpluggedMs || fell(a.dischargeMah?.toDouble(), b.dischargeMah?.toDouble())) return true
     // Drain from different sources measures different things.
     if (a.powerSource == b.powerSource && fell(a.drainMah, b.drainMah)) return true
@@ -63,7 +116,7 @@ internal object Windows {
                 first = sorted[i]
                 index = i
             }
-            val from = minOf(first.device!!.windowStartClockMs, latest.timeMs)
+            val from = periodStart(first.device!!.windowStartClockMs, first.timeMs)
             return Window(from, latest.timeMs, device.unpluggedMs, Level.DEEP, device, latest.uids, emptyList(),
                 sorted.filterIndexed { i, s -> i >= index || s.timeMs >= from })
         }
@@ -99,8 +152,9 @@ internal object Windows {
 
     /**
      * Sum of the differences of consecutive DEEP snapshots, or null when there is no usable pair.
-     * In new statistics (see [startsNewStatistics]) the later snapshot counts in full; a single counter that goes
-     * down without them drops that difference.
+     * In new statistics (see [startsNewStatistics]) the later snapshot counts in full. After a hard switch-off the
+     * statistics lack what they counted last: a counter that went down counts as nothing. Else a single counter that
+     * goes down drops that difference.
      */
     fun sumOfDifferences(deep: List<SnapshotData>): Pair<DeviceTotals, List<UidTotals>>? {
         var device: DeviceTotals? = null
@@ -110,10 +164,14 @@ internal object Windows {
             val b = deep[i]
             val da = a.device!!
             val db = b.device!!
-            val step: Pair<DeviceTotals, List<UidTotals>> = if (startsNewStatistics(a, b)) db to b.uids else {
-                val d = minus(db, da) ?: continue
+            val change = change(a, b)
+            val step: Pair<DeviceTotals, List<UidTotals>> = if (change == Change.NEW) db to b.uids else {
+                val restored = change == Change.RESTORED
+                val d = minus(db, da, restored) ?: continue
                 val before = a.uids.associateBy { it.uid }
-                d to b.uids.mapNotNull { u -> before[u.uid]?.let { minus(u, it) } ?: u.takeIf { before[u.uid] == null } }
+                d to b.uids.mapNotNull { u ->
+                    before[u.uid]?.let { minus(u, it, restored) } ?: u.takeIf { before[u.uid] == null }
+                }
             }
             device = device?.let { plus(it, step.first) } ?: step.first
             for (u in step.second) uids[u.uid] = uids[u.uid]?.let { plus(it, u) } ?: u
@@ -121,9 +179,10 @@ internal object Windows {
         return device?.let { it to uids.values.toList() }
     }
 
-    private fun minus(b: DeviceTotals, a: DeviceTotals): DeviceTotals? {
+    /** Null when a counter went down, unless [restored] counts that as nothing. */
+    private fun minus(b: DeviceTotals, a: DeviceTotals, restored: Boolean): DeviceTotals? {
         val longs = listOf(b.unpluggedMs - a.unpluggedMs, b.screenOffMs - a.screenOffMs, b.screenOnMs - a.screenOnMs,
-            b.mobileRadioActiveMs - a.mobileRadioActiveMs)
+            b.mobileRadioActiveMs - a.mobileRadioActiveMs).map { if (restored) it.coerceAtLeast(0L) else it }
         if (longs.any { it < 0 }) return null
         return DeviceTotals(
             windowStartClockMs = b.windowStartClockMs,
@@ -157,17 +216,17 @@ internal object Windows {
     private fun <V> merge(a: Map<String, V>, b: Map<String, V>, add: (V, V) -> V): Map<String, V> =
         (a.keys + b.keys).associateWith { k -> a[k]?.let { x -> b[k]?.let { add(x, it) } ?: x } ?: b.getValue(k) }
 
-    /** Difference of one UID, or null when a counter went down (the UID was reset). */
-    private fun minus(b: UidTotals, a: UidTotals): UidTotals? {
+    /** Difference of one UID, or null when a counter went down (the UID was reset), unless [restored]. */
+    private fun minus(b: UidTotals, a: UidTotals, restored: Boolean): UidTotals? {
         val counters = listOf(
             b.cpuMs - a.cpuMs, b.topMs - a.topMs, b.backgroundMs - a.backgroundMs, b.foregroundServiceMs - a.foregroundServiceMs,
             b.partialWakelockMs - a.partialWakelockMs, b.wakelockCount - a.wakelockCount, b.wakeupAlarms - a.wakeupAlarms,
             b.jobCount - a.jobCount, b.jobMs - a.jobMs, b.syncCount - a.syncCount, b.gpsMs - a.gpsMs,
             b.wifiScanCountBackground - a.wifiScanCountBackground, b.mobileBytes - a.mobileBytes, b.wifiBytes - a.wifiBytes,
             b.mobileBackgroundBytes - a.mobileBackgroundBytes, b.wifiBackgroundBytes - a.wifiBackgroundBytes,
-        )
+        ).map { if (restored) it.coerceAtLeast(0L) else it }
         // Android rounds the charge values, so they may shrink a little without a reset.
-        if (counters.any { it < 0 } || b.powerMah < a.powerMah - ROUNDING_MAH) return null
+        if (counters.any { it < 0 } || !restored && b.powerMah < a.powerMah - ROUNDING_MAH) return null
         return UidTotals(
             uid = b.uid, packages = b.packages,
             components = minus(b.components, a.components),

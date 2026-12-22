@@ -8,12 +8,12 @@ All notable changes to Metron are listed here. The format follows
 
 - Shizuku access never worked in 0.1.0 to 0.1.2: the release build removed the helper it needs.
 - Updating to 0.1.2 set the screen times stored before to 0.
-- Shares wait for enough time on battery, and Metron says when Android names no computing power.
+- Shares wait for enough time on battery, and Metron says when Android does not estimate computing.
 - Services started up to a week ago are found, and a VPN app gets no card for its long service.
 - Battery health: measurements break off less often and can overrule a clearly higher value from the phone.
 - Raw data carries no account names any more and is deleted when deep values are gone.
 - A screen reader can step through the timeline. A Shizuku link that nothing can open no longer crashes Metron.
-- Wrong explanations are corrected, and the period since the charge holds after a clock change.
+- Wrong explanations are corrected, and the period since the charge holds after a clock change or restart.
 
 ## 0.1.2 - 2026-12-22
 

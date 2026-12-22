@@ -8,13 +8,13 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-/** Schema 2. A later schema needs a migration; never a destructive fallback. */
+/** Schema 3. A later schema needs a migration; never a destructive fallback. */
 @Database(
     entities = [
         SnapshotEntity::class, UidTotalEntity::class, AppUsageEntity::class, SystemTotalEntity::class, KnownAppEntity::class,
         CapacityRunEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class MetronDatabase : RoomDatabase() {
@@ -46,9 +46,18 @@ abstract class MetronDatabase : RoomDatabase() {
             }
         }
 
+        /** 0.1.2 to the next: what tells new statistics from older ones. Old rows have none of it. */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE snapshot ADD COLUMN statsAgeMs INTEGER")
+                db.execSQL("ALTER TABLE snapshot ADD COLUMN elapsedRealtimeMs INTEGER")
+                db.execSQL("ALTER TABLE snapshot ADD COLUMN bootCount INTEGER")
+            }
+        }
+
         fun open(context: Context): MetronDatabase =
             Room.databaseBuilder(context.applicationContext, MetronDatabase::class.java, FILE_NAME)
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
     }
 }

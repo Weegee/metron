@@ -35,6 +35,7 @@ object SnapshotMapping {
                 powerSource = PowerSource.entries.firstOrNull { it.name == s.powerSource },
                 appsMah = system.filter { it.kind == SystemTotalEntity.COMPONENT_APPS }.associate { it.name to it.value },
                 drainMah = s.usageDrainMah,
+                statsAgeMs = s.statsAgeMs,
             )
         } else {
             null
@@ -44,6 +45,7 @@ object SnapshotMapping {
         return SnapshotData(
             timeMs = s.timeMs, levelPercent = s.levelPercent, plugged = s.plugged, screenOn = s.screenOn,
             level = effective, device = device, uids = uids.map { it.toTotals() },
+            elapsedMs = s.elapsedRealtimeMs, bootCount = s.bootCount,
             appUsage = usage.map {
                 AppSlice(it.packageName, it.foregroundMs, it.foregroundServiceMs, it.mobileBytes, it.wifiBytes,
                     it.mobileBackgroundBytes, it.wifiBackgroundBytes)

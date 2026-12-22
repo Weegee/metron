@@ -12,7 +12,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** A database of 0.1.1 keeps its data; its charge values stay without a source and its screen times go. */
+/**
+ * A database of 0.1.1 keeps its data; its charge values stay without a source and its screen times go. One of 0.1.2
+ * keeps everything.
+ */
 @RunWith(RobolectricTestRunner::class)
 class MigrationTest {
     @get:Rule
@@ -41,7 +44,7 @@ class MigrationTest {
 
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.databaseBuilder(context, MetronDatabase::class.java, NAME)
-            .addMigrations(MetronDatabase.MIGRATION_1_2).allowMainThreadQueries().build()
+            .addMigrations(MetronDatabase.MIGRATION_1_2, MetronDatabase.MIGRATION_2_3).allowMainThreadQueries().build()
         runBlocking {
             val dao = db.snapshots()
             assertNull(dao.latest()!!.powerSource)
@@ -56,6 +59,31 @@ class MigrationTest {
             assertEquals("App", dao.knownApps().single().label)
             dao.keepRuns(listOf(CapacityRunEntity(1000, 60, 4000)))
             assertEquals(4000, dao.capacityRuns().single().capacityMah)
+        }
+        db.close()
+    }
+
+    @Test
+    fun fromTwoToThreeKeepsTheData() {
+        helper.createDatabase(NAME, 2).apply {
+            execSQL(
+                "INSERT INTO snapshot (id, timeMs, levelPercent, plugged, screenOn, accessLevel, windowStartClockMs, " +
+                    "unpluggedMs, powerSource) VALUES (1, 1000, 64, 0, 1, 'DEEP', 100, 900, 'USAGE')",
+            )
+            close()
+        }
+        helper.runMigrationsAndValidate(NAME, 3, true, MetronDatabase.MIGRATION_2_3).close()
+
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.databaseBuilder(context, MetronDatabase::class.java, NAME)
+            .addMigrations(MetronDatabase.MIGRATION_2_3).allowMainThreadQueries().build()
+        runBlocking {
+            val row = db.snapshots().latest()!!
+            assertEquals("USAGE", row.powerSource)
+            assertEquals(900L, row.unpluggedMs)
+            assertNull(row.statsAgeMs)
+            assertNull(row.elapsedRealtimeMs)
+            assertNull(row.bootCount)
         }
         db.close()
     }

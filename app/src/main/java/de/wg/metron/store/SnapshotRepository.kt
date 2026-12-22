@@ -5,6 +5,8 @@ import kotlin.coroutines.cancellation.CancellationException
 import de.wg.metron.data.InstalledApps
 import de.wg.metron.data.InstalledApp
 import android.content.Context
+import android.os.SystemClock
+import android.provider.Settings
 import de.wg.metron.core.analysis.SYSTEM_PACKAGE
 import de.wg.metron.core.analysis.isSystemUid
 import de.wg.metron.core.analysis.powerTotals
@@ -51,6 +53,8 @@ class SnapshotRepository(
     private val clock: () -> Long = System::currentTimeMillis,
     private val installedApps: () -> List<InstalledApp> = { emptyList() },
     private val appIcon: (String) -> ByteArray? = { null },
+    private val elapsedRealtime: () -> Long = SystemClock::elapsedRealtime,
+    private val bootCount: () -> Int? = { null },
 ) {
     private val mutex = Mutex()
     val dao: SnapshotDao get() = db.snapshots()
@@ -80,6 +84,8 @@ class SnapshotRepository(
         var powerSource: String? = null
         var drainMah: Double? = null
         var learnedMah: Int? = null
+        // Right before the dump, which names the age of the statistics.
+        val readAt = elapsedRealtime()
         if (level == AccessLevel.DEEP) {
             when (val dump = dumpsys.batterystatsCheckin()) {
                 is DumpResult.Failure -> failure = dump.reason.name
@@ -134,6 +140,9 @@ class SnapshotRepository(
             powerSource = powerSource,
             usageDrainMah = drainMah,
             learnedCapacityMah = learnedMah,
+            statsAgeMs = device?.statsAgeMs,
+            elapsedRealtimeMs = readAt,
+            bootCount = bootCount(),
         )
         // Before the snapshot, so that whoever watches the snapshots finds the sessions already there.
         keepCapacityRuns(snapshot)
@@ -258,6 +267,9 @@ class SnapshotRepository(
                 lastCheckinFile = File(app.filesDir, LAST_CHECKIN_FILE),
                 installedApps = installed::read,
                 appIcon = installed::icon,
+                bootCount = {
+                    runCatching { Settings.Global.getInt(app.contentResolver, Settings.Global.BOOT_COUNT) }.getOrNull()
+                },
             )
         }
     }

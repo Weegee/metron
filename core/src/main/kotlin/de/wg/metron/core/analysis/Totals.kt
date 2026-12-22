@@ -58,6 +58,8 @@ data class DeviceTotals(
     val appsMah: Map<String, Double> = emptyMap(),
     /** With USAGE, what the battery really gave out. */
     val drainMah: Double? = null,
+    /** `bt` totalRealtime: how long the statistics have run, the time switched off not counted. */
+    val statsAgeMs: Long? = null,
 )
 
 /** Package name used for every UID below 10000: those belong to the system, never to one app (BatStats issue #36). */
@@ -113,6 +115,7 @@ fun CheckinBlock.deviceTotals(): DeviceTotals? {
         kernelWakelockMs = kernelWakelocks.groupingBy { it.name }.fold(0L) { acc, k -> acc + k.totalMs },
         wakeupReasonCounts = wakeupReasons.groupingBy { it.name }.fold(0L) { acc, w -> acc + w.count },
         dischargeMah = discharge?.dischargeMah,
+        statsAgeMs = bt.totalRealtimeMs,
     )
 }
 

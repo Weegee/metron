@@ -44,6 +44,12 @@ data class SnapshotEntity(
     val usageDrainMah: Double? = null,
     /** The full capacity Android has learned (`bt`), in mAh; null until it has learned one. */
     val learnedCapacityMah: Int? = null,
+    /** The age of the statistics (`bt` totalRealtime); null without checkin values and before schema 3. */
+    val statsAgeMs: Long? = null,
+    /** `SystemClock.elapsedRealtime` when the statistics were read; null before schema 3. */
+    val elapsedRealtimeMs: Long? = null,
+    /** `Settings.Global.BOOT_COUNT`; null before schema 3 or when Android does not say. */
+    val bootCount: Int? = null,
 )
 
 @Entity(

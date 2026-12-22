@@ -32,9 +32,11 @@ The checkin gives the counters (times, bytes, alarms) and the package names, `--
 ([usage-format.md](usage-format.md)). A failed `--usage` counts as a failed dump: no made-up shares. Each snapshot
 stores the source of its charge (`USAGE` or `CHECKIN`); a range only subtracts and adds snapshots of one source.
 
-The database is at schema 2 (`app/schemas/`). Migration 1 to 2 keeps all rows; the charge values of 0.1.1 have no
+The database is at schema 3 (`app/schemas/`). Migration 1 to 2 keeps all rows; the charge values of 0.1.1 have no
 source and are not used, and its times on screen from the usage statistics are set to 0, because they were counted
-several times over.
+several times over. Migration 2 to 3 adds what tells new statistics from older ones (`startsNewStatistics` in
+`core/.../analysis/Windows.kt`): their age (`bt` totalRealtime), the time since the phone started and the boot count.
+Rows without these are compared by their counters.
 
 ## Names of apps
 
