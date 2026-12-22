@@ -4,7 +4,7 @@ All notable changes to Metron are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## 0.1.3 - 2026-12-23
+## 0.1.3 - 2026-12-22
 
 - Four pages with a bar at the bottom: Overview with a ring of the battery use, History, Findings and Battery.
 - Findings can be hidden until the next charge or called fine, and brought back.
