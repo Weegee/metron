@@ -275,7 +275,7 @@
     <string name="info_share_normal">Es gibt keinen festen Wert. Einen Blick wert ist eine App, die du kaum genutzt hast und die trotzdem viel hat.</string>
     <string name="info_share_term">Battery Usage Stats, „on battery“</string>
     <string name="info_unattributed_meaning">Diese Ladung hat der Akku abgegeben, Android nennt dafür aber keine App und keinen Teil. Metron verteilt sie nicht auf die anderen.</string>
-    <string name="info_unattributed_normal">Ein Teil davon ist üblich, weil Androids Schätzungen grob sind.</string>
+    <string name="info_unattributed_normal">Was Android je App und Teil nennt, sind Schätzungen. Was der Akku darüber hinaus abgegeben hat, steht hier.</string>
     <string name="info_unattributed_term">„actual drain“ minus geschätzter Verbrauch</string>
     <string name="timeline_charging">Hinterlegt: am Ladegerät</string>
     <string name="finding_strong">Sehr auffällig</string>
@@ -312,6 +312,7 @@
     <string name="info_counted_screen_off">Gezählt nur, solange das Handy am Akku lief und der Bildschirm aus war.</string>
     <string name="info_on_screen">Wie lange die App bei eingeschaltetem Bildschirm vor dir war.</string>
     <string name="info_background">Wie lange die App gearbeitet hat, ohne zu sehen zu sein.</string>
+    <string name="info_counted_with_charger">Zeit am Ladegerät ist hier dabei.</string>
     <string name="info_service">Die App hat sich mit einer dauerhaften Benachrichtigung am Laufen gehalten, etwa für Musik oder eine Verbindung.</string>
     <string name="info_cpu">Wie lange der Prozessor für diese App gearbeitet hat. Mehrere Kerne können gleichzeitig arbeiten.</string>
     <string name="info_wakelocks">Die App hat das Handy gebeten, nicht einzuschlafen. So lange braucht es auch bei ausgeschaltetem Bildschirm mehr Strom.</string>

@@ -112,8 +112,11 @@ object Explanations {
     )
 }
 
-/** Under which condition Android counts a value; only deep values follow these rules. */
-enum class Counted { ALWAYS, ON_BATTERY, SCREEN_OFF }
+/**
+ * Under which condition a value is counted. Android's rules for time on battery hold for deep values only;
+ * [WITH_CHARGER] says that a time from usage events goes on at the charger, unlike the values around it.
+ */
+enum class Counted { ALWAYS, WITH_CHARGER, ON_BATTERY, SCREEN_OFF }
 
 /** The explanations of the values in the details; a plain class so that lists can be built without composables. */
 class FactExplanations(private val context: Context, private val level: Level) {
@@ -125,6 +128,7 @@ class FactExplanations(private val context: Context, private val level: Level) {
         @StringRes normal: Int? = null,
     ): Explanation {
         val rule = when {
+            counted == Counted.WITH_CHARGER -> context.getString(R.string.info_counted_with_charger)
             level != Level.DEEP || counted == Counted.ALWAYS -> null
             counted == Counted.SCREEN_OFF -> context.getString(R.string.info_counted_screen_off)
             else -> context.getString(R.string.info_counted_on_battery)

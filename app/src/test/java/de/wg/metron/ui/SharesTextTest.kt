@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
 import de.wg.metron.R
+import de.wg.metron.core.analysis.Level
 import de.wg.metron.core.analysis.PowerSource
 import org.junit.Rule
 import org.junit.Test
@@ -48,6 +49,16 @@ class SharesTextTest {
         val text = context.getString(R.string.no_cpu) + " " + context.getString(R.string.no_cpu_unattributed)
         compose.onNodeWithText(text).assertExists()
         assert(count(R.string.shares_pending) == 0)
+    }
+
+    @Test
+    fun aServiceTimeFromEventsSaysThatItIncludesTheCharger() {
+        fun meaning(counted: Counted) = FactExplanations(context, Level.DEEP)
+            .of(R.string.fact_foreground_service, R.string.info_service, counted = counted).meaning
+        val with = context.getString(R.string.info_counted_with_charger)
+        val without = context.getString(R.string.info_counted_on_battery)
+        assert(meaning(Counted.WITH_CHARGER).let { with in it && without !in it })
+        assert(meaning(Counted.ON_BATTERY).let { without in it && with !in it })
     }
 
     @Test

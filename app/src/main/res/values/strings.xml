@@ -275,7 +275,7 @@
     <string name="info_share_normal">There is no fixed value. Worth a look: an app you hardly used that still has a large share.</string>
     <string name="info_share_term">battery usage stats, “on battery”</string>
     <string name="info_unattributed_meaning">The battery gave out this charge, but Android names no app or part for it. Metron does not spread it over the others.</string>
-    <string name="info_unattributed_normal">Some of it is usual, because Android’s estimates are rough.</string>
+    <string name="info_unattributed_normal">What Android names per app and part are estimates. What the battery gave out beyond them stands here.</string>
     <string name="info_unattributed_term">actual drain minus estimated use</string>
     <string name="timeline_charging">Shaded: on the charger</string>
     <string name="finding_strong">Stands out strongly</string>
@@ -312,6 +312,7 @@
     <string name="info_counted_screen_off">Counted only while the phone ran on battery with the screen off.</string>
     <string name="info_on_screen">How long the app was in front of you with the screen on.</string>
     <string name="info_background">How long the app worked without being on screen.</string>
+    <string name="info_counted_with_charger">Time on the charger is included here.</string>
     <string name="info_service">The app kept itself running with a lasting notification, for example to play music or to stay connected.</string>
     <string name="info_cpu">How long the processor worked for this app. Several cores can work at once.</string>
     <string name="info_wakelocks">The app asked the phone not to fall asleep. While it does, the phone uses more power even with the screen off.</string>

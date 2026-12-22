@@ -107,7 +107,9 @@ fun AppDetailScreen(
                             explain.of(R.string.fact_background, R.string.info_background, R.string.term_process_state))
                         serviceValue(detail.service, app.foregroundServiceMs, detail.nowMs, format)?.let {
                             add(Fact(stringResource(R.string.fact_foreground_service), it,
-                                explain.of(R.string.fact_foreground_service, R.string.info_service, R.string.term_service)))
+                                explain.of(R.string.fact_foreground_service, R.string.info_service, R.string.term_service,
+                                    // With events the total comes from them, without them from the battery statistics.
+                                    if (detail.service != null) Counted.WITH_CHARGER else Counted.ON_BATTERY)))
                         }
                         time(stringResource(R.string.fact_cpu), app.cpuMs,
                             explain.of(R.string.fact_cpu, R.string.info_cpu, R.string.term_cpu), chart.cpu)
