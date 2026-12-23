@@ -12,6 +12,8 @@ limits are in `core/src/main/kotlin/de/wg/metron/core/analysis/Thresholds.kt`, e
 - Findings are ordered by how far the value is above its limit; at twice the limit the card stands out more. A
   service that keeps running never does. An app that offers a VPN gets no card for its long service and no
   recommendation of any kind: a VPN has to keep running.
+  Metron itself, Shizuku, parts of Android, your phone and SMS app and device admins get no recommendation either,
+  but their findings stay visible.
 - An app that was removed gets neither a card nor a recommendation. What you followed stays under **Followed**.
 - With deep values Android counts CPU time, jobs, GPS and data only while the phone runs on battery, and wakelocks
   and wake-up alarms only while the screen is off too.

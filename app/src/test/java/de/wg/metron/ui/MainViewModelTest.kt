@@ -638,6 +638,78 @@ class MainViewModelTest {
     }
 
     @Test
+    fun aProtectedAppGetsNoRecommendation() {
+        access = UiFixtures.accessUsage
+        usage = emptyList()
+        runBlocking {
+            for (ago in 1..63) {
+                val day = today - ago
+                val bytes = if (ago <= 7) 100_000_000L else 10_000_000L
+                db.days().keep(
+                    DayEntity(day, "USAGE", null, 24 * 60 * 60_000L, 50, null, null, null, null, null, null, null, null, null, null, null),
+                    listOf("org.example.music", "org.example.sync").map {
+                        AppDayEntity(day, it, null, 0, 0, null, null, null, null, null, null, null, 0, 0, bytes)
+                    },
+                )
+            }
+            repository.takeSnapshot()
+        }
+        val detector = object : AccessDetector(context) {
+            override fun current() = access
+        }
+        fun open(service: String?, needed: String?): () -> StartUiState {
+            val reader = object : LiveReader {
+                override fun services(fromMs: Long, toMs: Long) = emptyMap<String, ServiceState>()
+                override fun backgroundRestricted(packageName: String): Boolean? = null
+                override fun isAndroidService(packageName: String) = packageName == service
+                override fun isNeeded(packageName: String) = packageName == needed
+            }
+            val vm = MainViewModel(context as android.app.Application, SavedStateHandle(), repository, detector, reader) { now }
+            var shown = StartUiState()
+            kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) { vm.state.collect { shown = it } }
+            return { shown }
+        }
+        val both = open(null, null)
+        settle { both().spans().size == 2 }
+        val service = open("org.example.sync", null)
+        settle { service().spans().isNotEmpty() }
+        assertEquals(listOf("music WEEK"), service().spans())
+        val needed = open(null, "org.example.sync")
+        settle { needed().spans().isNotEmpty() }
+        assertEquals(listOf("music WEEK"), needed().spans())
+    }
+
+    @Test
+    fun theSignalRecommendationStaysWhateverIsProtected() {
+        access = UiFixtures.accessUsage
+        usage = emptyList()
+        val hour = 60 * 60_000L
+        runBlocking {
+            for (ago in 1..63) {
+                db.days().keep(
+                    DayEntity(today - ago, "USAGE", null, 24 * hour, 50, null, null, null, null, 3 * hour, 3 * hour, 12 * hour, null, null, null, null),
+                    emptyList(),
+                )
+            }
+            repository.takeSnapshot()
+        }
+        val detector = object : AccessDetector(context) {
+            override fun current() = access
+        }
+        val reader = object : LiveReader {
+            override fun services(fromMs: Long, toMs: Long) = emptyMap<String, ServiceState>()
+            override fun backgroundRestricted(packageName: String): Boolean? = null
+            override fun isAndroidService(packageName: String) = true
+            override fun isNeeded(packageName: String) = true
+        }
+        val vm = MainViewModel(context as android.app.Application, SavedStateHandle(), repository, detector, reader) { now }
+        var shown = StartUiState()
+        kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) { vm.state.collect { shown = it } }
+        settle { shown.advice.isNotEmpty() }
+        assertEquals(listOf("system LONG"), shown.spans())
+    }
+
+    @Test
     fun aVpnGetsNoRecommendationForTheWeekOrForToday() {
         access = UiFixtures.accessUsage
         usage = emptyList()

@@ -9,6 +9,10 @@ import android.content.pm.ApplicationInfo
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.AppOpsManager
+import android.app.admin.DevicePolicyManager
+import android.provider.Telephony
+import android.telecom.TelecomManager
+import de.wg.metron.core.analysis.SYSTEM_PACKAGE
 import android.content.Context
 import android.content.pm.PackageManager
 
@@ -37,6 +41,9 @@ interface LiveReader {
     /** True for an app that offers a VPN: its service runs for as long as the VPN is connected. */
     fun isVpnApp(packageName: String): Boolean = false
 
+    /** True for the phone and SMS app in use and for device admins: Android keeps these running itself. */
+    fun isNeeded(packageName: String): Boolean = false
+
     /** The state of health the battery itself reports, in percent; null when the phone gives none. */
     fun stateOfHealth(): Int? = null
 
@@ -51,6 +58,11 @@ interface LiveReader {
         override fun backgroundRestricted(packageName: String): Boolean? = null
     }
 }
+
+/** Apps Metron never offers to restrict: itself, Shizuku, VPN apps, parts of Android and what [LiveReader.isNeeded] names. */
+fun LiveReader.isProtected(packageName: String, own: String): Boolean =
+    packageName == own || packageName == AccessDetector.SHIZUKU_PACKAGE || packageName == SYSTEM_PACKAGE ||
+        isVpnApp(packageName) || isAndroidService(packageName) || isNeeded(packageName)
 
 class AndroidLiveReader(context: Context) : LiveReader {
     private val app = context.applicationContext
@@ -91,6 +103,13 @@ class AndroidLiveReader(context: Context) : LiveReader {
     } catch (_: PackageManager.NameNotFoundException) {
         false
     }
+
+    // Each query on its own: a tablet has no phone or SMS app.
+    override fun isNeeded(packageName: String): Boolean =
+        runCatching { app.getSystemService(TelecomManager::class.java)?.defaultDialerPackage }.getOrNull() == packageName ||
+            runCatching { Telephony.Sms.getDefaultSmsPackage(app) }.getOrNull() == packageName ||
+            runCatching { app.getSystemService(DevicePolicyManager::class.java)?.activeAdmins }.getOrNull()
+                .orEmpty().any { it.packageName == packageName }
 
     override fun stateOfHealth(): Int? = try {
         app.getSystemService(BatteryManager::class.java)?.getIntProperty(PROPERTY_STATE_OF_HEALTH)?.takeIf { it in 1..120 }

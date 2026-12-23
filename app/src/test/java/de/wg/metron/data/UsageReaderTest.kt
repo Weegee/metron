@@ -231,4 +231,18 @@ class UsageReaderTest {
         assertFalse(reader.isVpnApp("org.example.music"))
         assertFalse(reader.isVpnApp("org.example.gone"))
     }
+
+    @Test
+    fun metronShizukuAndroidAndVpnAppsAreProtected() {
+        val reader = object : LiveReader {
+            override fun services(fromMs: Long, toMs: Long): Map<String, ServiceState>? = null
+            override fun backgroundRestricted(packageName: String): Boolean? = null
+            override fun isVpnApp(packageName: String) = packageName == "org.example.vpn"
+        }
+        val own = "de.wg.metron"
+        for (pkg in listOf(own, "moe.shizuku.privileged.api", "android", "org.example.vpn")) {
+            assertTrue(pkg, reader.isProtected(pkg, own))
+        }
+        assertFalse(reader.isProtected("org.example.music", own))
+    }
 }

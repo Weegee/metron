@@ -349,8 +349,8 @@ class MainViewModel(
         val shownFindings = stillThere.filterNot { (it.kind.name to it.subject) in followedFindings }.map(::shown)
         val today = todayAdvice(stillThere, report, latest, daily)
         val wanted = (today + daily?.longer?.advice.orEmpty().filterNot { fine(current, it) })
-            // A VPN has to keep running here too.
-            .filterNot { (packagesOf[it.subject] ?: listOf(it.subject)).any(::isVpnApp) }
+            // Apps that have to keep running get no recommendation.
+            .filterNot { isProtected(it.subject, packagesOf[it.subject]) }
             .filterNot { gone(it.subject) }
             .filterNot { a -> measuring.any { matches(it, a) } || hiddenByReaction(daily?.reactions.orEmpty(), a) }
         val advice = AdviceRules.top(AdviceRules.distinct(wanted)).map { a ->
@@ -538,6 +538,19 @@ class MainViewModel(
     private fun isAndroidService(packageName: String) =
         packages.of("service:$packageName") { live.isAndroidService(packageName) }
 
+    /** True for an app that gets no recommendation to restrict it. The entry for the whole phone never is one. */
+    private fun isProtected(subject: String, packages: List<String>?): Boolean {
+        if (subject == SYSTEM_SUBJECT) return false
+        if (subject.startsWith("uid:")) {
+            val uid = subject.removePrefix("uid:").toIntOrNull()
+            if (uid != null && uid % PER_USER < FIRST_APP_UID) return true
+        }
+        return (packages?.takeIf { it.isNotEmpty() } ?: listOf(subject)).any {
+            it == app.packageName || it == AccessDetector.SHIZUKU_PACKAGE || it == SYSTEM_PACKAGE ||
+                isVpnApp(it) || isAndroidService(it) || live.isNeeded(it)
+        }
+    }
+
     /** The period since the charge: when it began, and the id of the first snapshot that belongs to it alone. */
     private data class Period(val fromMs: Long, val firstRowId: Long)
 
@@ -586,6 +599,9 @@ class MainViewModel(
         private val HALF_COUNTED = 45..55
 
         /** Far past its limit. A running service never is: a VPN runs all day, and that alone costs little. */
+        private const val PER_USER = 100_000
+        private const val FIRST_APP_UID = 10_000
+
         internal fun stronglyMarked(f: Finding): Boolean = f.kind != FindingKind.LONG_FOREGROUND_SERVICE && f.value >= 2 * f.threshold
 
         private const val KEY_SELECTION = "selection"
