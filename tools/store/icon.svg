@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- The store icon, 512 x 512: same paths as app/src/main/res/drawable/ic_launcher_foreground.xml, cut to the 72 dp a launcher shows. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="18 18 72 72">
+  <rect x="18" y="18" width="72" height="72" fill="#1C1B1F"/>
+  <g transform="translate(0 3) translate(54 51) scale(0.88) translate(-54 -51)" fill="none" stroke="#FF91AF" stroke-linejoin="round">
+    <path d="M29,33 C39,17 69,17 79,33 C69,49 39,49 29,33 Z" stroke-width="6.4"/>
+    <circle cx="54" cy="34.6" r="7" fill="#FF91AF" stroke="none"/>
+    <rect x="49" y="53.5" width="10" height="6" rx="1.5" fill="#FF91AF" stroke="none"/>
+    <rect x="42.25" y="58.25" width="23.5" height="25.5" rx="5" stroke-width="5"/>
+    <rect x="46.75" y="66.25" width="14.5" height="12.75" rx="1.5" fill="#FF91AF" stroke="none"/>
+  </g>
+</svg>

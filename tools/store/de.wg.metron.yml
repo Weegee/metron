@@ -1,0 +1,30 @@
+# Draft of metadata/de.wg.metron.yml for gitlab.com/fdroid/fdroiddata. How to submit it: docs/development/stores.md
+Categories:
+  - Battery
+License: GPL-3.0-or-later
+AuthorName: Weegee
+SourceCode: https://github.com/Weegee/metron
+IssueTracker: https://github.com/Weegee/metron/issues
+Changelog: https://github.com/Weegee/metron/blob/HEAD/CHANGELOG.md
+
+AutoName: Metron
+
+RepoType: git
+Repo: https://github.com/Weegee/metron.git
+Binaries: https://github.com/Weegee/metron/releases/download/v%v/metron-%v.apk
+
+Builds:
+  - versionName: 0.1.3
+    versionCode: 103
+    commit: c6a5c98afb829b564b5159d96b9ad0487c7d2a52
+    subdir: app
+    gradle:
+      - yes
+
+AllowedAPKSigningKeys: bf40b73ca14c1017d80b05cee710f3169e0c9c5b84fe0efcf479430c10daeaaf
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
+UpdateCheckData: gradle.properties|metron\.versionCode=(\d+)|.|metron\.versionName=([\d.]+)
+CurrentVersion: 0.1.3
+CurrentVersionCode: 103

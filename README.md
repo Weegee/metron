@@ -74,7 +74,8 @@ Step by step with adb or Shizuku, and how to take it back: [Unlock deep values](
 - [Findings](docs/findings.md): each finding, its limit and the source of the limit.
 - [Export](docs/export.md): report (Markdown), data (JSON) and raw data, and what they contain.
 - [Roadmap](ROADMAP.md): what comes next.
-- [Developer docs](docs/development/): build, architecture, release, screenshots.
+- [Privacy policy](PRIVACY.md): Metron collects no data and sends none.
+- [Developer docs](docs/development/): build, architecture, release, stores, screenshots.
 
 The app is in English and German.
 

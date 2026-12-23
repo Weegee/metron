@@ -1,0 +1,20 @@
+Metron shows what drains your battery, app by app, including use in the background.
+
+<b>Four pages</b>
+• Overview: where the power went since the last charge
+• History: battery level, screen, mobile network, CPU and GPS over time
+• Findings: what stands out, such as an app that keeps the phone awake
+• Battery: health, charge cycles, temperature and capacity
+
+<b>Access, step by step</b>
+Without any access, Metron shows the battery level, temperature and, where the phone reports it, battery health.
+With usage access, it adds time on screen, long-running services and data per app.
+The share of battery use per app needs deep values. You unlock them once with adb from a computer, or on the phone with Shizuku. No root needed.
+
+<b>Your data stays on the phone</b>
+Metron has no internet permission, no account, no ads and no tracking. Reports leave the phone only when you share them yourself.
+
+<b>Good to know</b>
+• Android 14 or newer
+• Values are estimates by Android. Some phones report fewer of them; Metron then says so.
+• Free software under GPL-3.0-or-later, in English and German

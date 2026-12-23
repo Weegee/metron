@@ -1,0 +1,20 @@
+Metron zeigt, was deinen Akku leert, App für App, auch im Hintergrund.
+
+<b>Vier Seiten</b>
+• Überblick: wohin der Strom seit dem letzten Laden ging
+• Verlauf: Akkustand, Bildschirm, Mobilfunk, CPU und GPS über die Zeit
+• Hinweise: was auffällt, etwa eine App, die das Handy wach hält
+• Akku: Zustand, Ladezyklen, Temperatur und Kapazität
+
+<b>Zugriff in Stufen</b>
+Ohne Freigabe zeigt Metron Akkustand, Temperatur und den Akkuzustand, sofern das Handy ihn meldet.
+Mit Nutzungszugriff kommen Bildschirmzeit, lange laufende Dienste und Daten je App dazu.
+Der Anteil am Akkuverbrauch je App braucht tiefe Werte. Du schaltest sie einmal mit adb am Computer frei oder direkt am Handy mit Shizuku. Root ist nicht nötig.
+
+<b>Deine Daten bleiben auf dem Handy</b>
+Metron hat keine Internetberechtigung, kein Konto, keine Werbung und kein Tracking. Berichte verlassen das Handy nur, wenn du sie selbst teilst.
+
+<b>Gut zu wissen</b>
+• Ab Android 14
+• Die Werte sind Schätzungen von Android. Manche Handys melden weniger; Metron sagt das dann.
+• Freie Software unter GPL-3.0-or-later, auf Deutsch und Englisch
