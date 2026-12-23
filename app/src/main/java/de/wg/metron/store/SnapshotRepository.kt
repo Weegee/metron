@@ -236,6 +236,14 @@ class SnapshotRepository(
         }.onFailure { if (it is CancellationException) throw it }
     }
 
+    /**
+     * Writes the finished days that are missing and drops those older than [days]. Returns how many were written; a
+     * failure writes nothing and leaves the snapshots as they are.
+     */
+    suspend fun keepDays(days: Int): Int = mutex.withLock {
+        runCatching { DayKeeper(db).keep(clock(), days) }.getOrElse { if (it is CancellationException) throw it else 0 }
+    }
+
     suspend fun deleteOlderThan(ms: Long): Int {
         dropCheckinOlderThan(ms)
         return dao.deleteOlderThan(ms)

@@ -15,6 +15,7 @@ import de.wg.metron.store.MetronDatabase
 import de.wg.metron.store.SnapshotEntity
 import de.wg.metron.store.SnapshotRepository
 import java.io.File
+import java.time.LocalDate
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -41,11 +42,7 @@ class SnapshotWorkerTest {
         screenOffMs = null, screenOnMs = null, mobileRadioActiveMs = null, dischargeMah = null, checkinFailure = null,
     )
 
-    @Test
-    fun takesASnapshotAndDropsOldOnes() = runTest {
-        val dao = db.snapshots()
-        dao.insertSnapshot(old(11), emptyList(), emptyList(), emptyList())
-        dao.insertSnapshot(old(9), emptyList(), emptyList(), emptyList())
+    private fun useRepository() {
         val repository = SnapshotRepository(
             db = db,
             readBattery = { BatteryReading(System.currentTimeMillis(), 70, null, null, null, null, null, false, 3, 2, null, false) },
@@ -60,9 +57,27 @@ class SnapshotWorkerTest {
             lastCheckinFile = File(context.cacheDir, "unused.txt"),
         )
         SnapshotWorker.repositoryFor = { repository }
+    }
+
+    @Test
+    fun takesASnapshotAndDropsOldOnes() = runTest {
+        val dao = db.snapshots()
+        dao.insertSnapshot(old(11), emptyList(), emptyList(), emptyList())
+        dao.insertSnapshot(old(9), emptyList(), emptyList(), emptyList())
+        useRepository()
         val result = TestListenableWorkerBuilder<SnapshotWorker>(context).build().doWork()
         assertEquals(ListenableWorker.Result.success(), result)
         // The 11-day-old one is gone; the 9-day-old one and the new one stay.
         assertEquals(2, dao.count())
+    }
+
+    @Test
+    fun writesYesterdayIntoTheDailyValues() = runTest {
+        val dao = db.snapshots()
+        dao.insertSnapshot(old(2), emptyList(), emptyList(), emptyList())
+        dao.insertSnapshot(old(1), emptyList(), emptyList(), emptyList())
+        useRepository()
+        TestListenableWorkerBuilder<SnapshotWorker>(context).build().doWork()
+        assertEquals(LocalDate.now().toEpochDay() - 1, db.days().lastDay())
     }
 }

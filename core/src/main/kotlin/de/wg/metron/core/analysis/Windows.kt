@@ -26,7 +26,7 @@ internal data class Window(
 private const val READ_TOLERANCE_MS = 10_000L
 
 /** What happened to the statistics between two snapshots; RESTORED: Android loaded them again and may lack the last minutes. */
-private enum class Change { NONE, NEW, RESTORED }
+internal enum class Change { NONE, NEW, RESTORED }
 
 /**
  * Whether [next] counts in new statistics, not in those [previous] counted in; false unless both have device values.
@@ -59,7 +59,7 @@ fun periodStart(first: SnapshotData): Long? {
     return minOf(device.windowStartClockMs, first.timeMs)
 }
 
-private fun change(previous: SnapshotData, next: SnapshotData): Change {
+internal fun change(previous: SnapshotData, next: SnapshotData): Change {
     val a = previous.device ?: return Change.NONE
     val b = next.device ?: return Change.NONE
     return changeByAge(previous, next) ?: if (countersStartAnew(previous, next, a, b)) Change.NEW else Change.NONE
@@ -221,7 +221,7 @@ internal object Windows {
         (device.mobileRadioActiveMs - device.screenOnMs).coerceIn(0, device.screenOffMs)
 
     /** What the statistics counted from [a] to [b]; null when a counter went down and they were not loaded again. */
-    private fun deviceStep(a: SnapshotData, b: SnapshotData, change: Change): DeviceTotals? =
+    fun deviceStep(a: SnapshotData, b: SnapshotData, change: Change): DeviceTotals? =
         if (change == Change.NEW) b.device else minus(b.device!!, a.device!!, change == Change.RESTORED)
 
     /** Null when a counter went down, unless [restored] counts that as nothing. */
@@ -249,7 +249,7 @@ internal object Windows {
     private fun minus(b: Map<String, Double>, a: Map<String, Double>): Map<String, Double> =
         b.mapValues { (k, v) -> (v - (a[k] ?: 0.0)).coerceAtLeast(0.0) }
 
-    private fun plus(a: DeviceTotals, b: DeviceTotals) = DeviceTotals(
+    fun plus(a: DeviceTotals, b: DeviceTotals) = DeviceTotals(
         windowStartClockMs = b.windowStartClockMs,
         unpluggedMs = a.unpluggedMs + b.unpluggedMs, screenOffMs = a.screenOffMs + b.screenOffMs,
         screenOnMs = a.screenOnMs + b.screenOnMs, mobileRadioActiveMs = a.mobileRadioActiveMs + b.mobileRadioActiveMs,
@@ -295,7 +295,7 @@ internal object Windows {
         )
     }
 
-    private fun plus(a: UidTotals, b: UidTotals) = UidTotals(
+    fun plus(a: UidTotals, b: UidTotals) = UidTotals(
         uid = b.uid, packages = b.packages, powerMah = a.powerMah + b.powerMah, screenMah = a.screenMah + b.screenMah,
         cpuMs = a.cpuMs + b.cpuMs, topMs = a.topMs + b.topMs, backgroundMs = a.backgroundMs + b.backgroundMs,
         foregroundServiceMs = a.foregroundServiceMs + b.foregroundServiceMs,

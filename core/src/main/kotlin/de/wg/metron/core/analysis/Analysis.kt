@@ -164,7 +164,7 @@ object Analysis {
         return Lists(apps, values, emptyList())
     }
 
-    private fun UidTotals.isActive() =
+    internal fun UidTotals.isActive() =
         powerMah > 0 || cpuMs > 0 || topMs > 0 || foregroundServiceMs > 0 || mobileBytes > 0 || wifiBytes > 0 || partialWakelockMs > 0
 
     /**

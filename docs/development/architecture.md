@@ -40,6 +40,15 @@ several times over. Migration 2 to 3 adds what tells new statistics from older o
 Rows without these are compared by their counters.
 Migration 3 to 4 adds the reception times and the tables `day`, `app_day` and `reaction`; nothing is changed or dropped.
 
+## Daily values
+
+The background run turns finished days into rows of `day` and `app_day` (`store/DayKeeper.kt`, `core/.../analysis/Days.kt`);
+opening the app does not. A step between two snapshots belongs to the day its middle lies in. Within one set of
+statistics the counters go on, so only the snapshots at the ends of a run and at a restart are read in full. After the
+update the days still covered by the 10 days of snapshots are written at once. The person chooses how long they are
+kept (`DayRetention`, 2 years by default). When yesterday is there, a run costs one query. What was called fine stays
+in the preferences of `FindingMarks`; other reactions to recommendations are rows of `reaction`.
+
 ## Names of apps
 
 Every snapshot notes the installed apps (table `known_app`: UID, package, label, last seen, and a small icon for apps

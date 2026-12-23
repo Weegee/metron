@@ -10,6 +10,16 @@ import kotlinx.coroutines.flow.Flow
 /** How much the daily values hold. */
 class DaySize(val days: Int, val appRows: Int, val keyChars: Long, val firstDay: Long?)
 
+/** What one app did in the usage slices of one day. */
+class UsageSum(
+    val packageName: String,
+    val foregroundMs: Long,
+    val foregroundServiceMs: Long,
+    val mobileBytes: Long,
+    val wifiBytes: Long,
+    val mobileBackgroundBytes: Long,
+)
+
 /** One app summed over one week of days; week 0 is the newest. */
 class AppWeekRow(
     val appKey: String,
@@ -71,6 +81,15 @@ abstract class DayDao {
             "(SELECT IFNULL(SUM(LENGTH(appKey)), 0) FROM app_day) AS keyChars, (SELECT MIN(epochDay) FROM day) AS firstDay",
     )
     abstract suspend fun size(): DaySize
+
+    /** The ids stay far below what SQLite takes in one statement: a day has some 50 snapshots. */
+    @Query(
+        "SELECT packageName, SUM(foregroundMs) AS foregroundMs, SUM(foregroundServiceMs) AS foregroundServiceMs, " +
+            "SUM(mobileBytes) AS mobileBytes, SUM(wifiBytes) AS wifiBytes, " +
+            "SUM(mobileBackgroundBytes) AS mobileBackgroundBytes FROM app_usage WHERE snapshotId IN (:snapshotIds) " +
+            "GROUP BY packageName",
+    )
+    abstract suspend fun usageSums(snapshotIds: List<Long>): List<UsageSum>
 
     /** Only days of one access level and source are summed. */
     @Query(
