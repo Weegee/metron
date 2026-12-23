@@ -43,6 +43,10 @@ Released as 0.4.0. Advice for the whole phone, such as screen brightness or refr
 that it helps, with an estimate where a measurement shows one. What is not proven says so, and Metron measures on your
 phone whether it helped. An app's page shows the recommendations for that app.
 
+## 0.5: find your way
+
+Released as 0.5.0. A short tour shows the main places on first start, and the settings show it again.
+
 ## What stays
 
 - No internet permission: your data stays on the phone unless you export it.

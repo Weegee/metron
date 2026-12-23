@@ -4,10 +4,11 @@ All notable changes to Metron are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.5.0 - 2026-12-23
 
-- A short tour shows the main places on first start, in at most five steps; after an update only what is new.
-  **Tour** in the settings shows it again.
+- A short tour shows the main places in at most five steps: your apps, History, Findings, the way to more detail and
+  the settings. It starts once by itself, also after this update.
+- **Tour** in the settings shows it again. Later updates show only the steps that are new.
 
 ## 0.4.0 - 2026-12-23
 

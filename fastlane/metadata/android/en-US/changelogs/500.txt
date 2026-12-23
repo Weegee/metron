@@ -1,0 +1,2 @@
+• New: a short tour shows the main places, once after this update or on first start
+• Settings > Tour shows it again
