@@ -17,11 +17,13 @@ class PhoneSwitchesTest {
     private fun put(key: String, value: Int) = Settings.Global.putInt(resolver, key, value)
 
     @Test
-    fun aSwitchThatWasNeverSetIsOff() {
+    fun offIsUnknownWhileThePhoneHidesItsDeveloperOptions() {
         for (key in listOf(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, Settings.Global.ADB_ENABLED, ADB_WIFI)) {
             Settings.Global.putString(resolver, key, null)
         }
-        assertEquals(Switches(options = false, usb = false, wifi = false), readSwitches(resolver))
+        assertEquals(Switches(options = null, usb = null, wifi = null), readSwitches(resolver))
+        for (key in listOf(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, Settings.Global.ADB_ENABLED, ADB_WIFI)) put(key, 0)
+        assertEquals(Switches(options = null, usb = null, wifi = null), readSwitches(resolver))
     }
 
     @Test
@@ -34,6 +36,6 @@ class PhoneSwitchesTest {
         assertEquals(Switches(options = true, usb = true, wifi = false), readSwitches(resolver))
         put(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0)
         put(ADB_WIFI, 1)
-        assertEquals(Switches(options = false, usb = true, wifi = true), readSwitches(resolver))
+        assertEquals(Switches(options = null, usb = true, wifi = true), readSwitches(resolver))
     }
 }
