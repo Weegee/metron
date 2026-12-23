@@ -34,6 +34,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.core.net.toUri
@@ -91,6 +92,7 @@ class AppExporter(private val context: Context, private val viewModel: MainViewM
 fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
     val nav = rememberNavController()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val export = exporter ?: remember(context, viewModel) { AppExporter(context, viewModel) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     var accessOpen by rememberSaveable { mutableStateOf(false) }
@@ -174,7 +176,7 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
         }
         sheetDone = true
         val note = if (result is ChangeResult.Done && question.changeId == null) " $doneNote" else ""
-        val message = context.getString(text, question.name) + note
+        val message = resources.getString(text, question.name) + note
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
             snackbar.showSnackbar(message, duration = SnackbarDuration.Long)
