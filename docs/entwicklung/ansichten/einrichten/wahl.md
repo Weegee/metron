@@ -15,13 +15,16 @@
 - `variante-c.png`, erst der Wunsch: setzt darauf, dass man nur einrichtet, was man haben will.
 - `variante-a-dunkel.png`: A im dunklen Design.
 
-## Erwartete Wahl (offen)
+## Erwartung und Wahl
 
 A. Sie entspricht der Vorgabe „ein Schritt je Bildschirm, Metron hakt ab“ und lässt je Schritt Platz für Bild
 und Warnung; B ist mit offenem Schritt schon voll. Der Kaltleser hätte C genommen (fragt in einfachen Worten,
 zeigt am Ende, was wieder aus darf). Die Einstiegsfrage und der Schlussbildschirm von C ließen sich mit A verbinden.
 
-Gewählt: noch offen.
+Gewählt: **A**, Assistent, ein Schritt je Bildschirm (Frage enw-x0h, Antwort 2026-12-23). Antwort wörtlich:
+„A: Assistent, ein Schritt je Bildschirm“. Ohne Begründung.
+
+Annahme: Nach Schritt 6 kommt ein Schlussbildschirm, der sagt, was wieder aus darf (Inhalt aus C4).
 
 ## Offene Punkte
 
