@@ -651,6 +651,11 @@
     <string name="advice_cause_radio">Mobilfunk aktiv</string>
     <string name="advice_cause_weak">Schwacher Empfang</string>
 
+    <string name="setup_notice_channel">Einrichtungshilfe</string>
+    <string name="setup_notice_title">Shizuku koppeln: 3 Schritte</string>
+    <string name="setup_notice_short">Zieh nach unten für die Schritte.</string>
+    <string name="setup_notice_steps">1. In Shizuku bei „Über Wireless-Debugging starten“ auf „Kopplung“.\n2. In den Entwickleroptionen auf die Wörter „Debugging über WLAN“, dann „Gerät über einen Kopplungscode koppeln“.\n3. Code offen lassen, von oben wischen und ihn in die Mitteilung von Shizuku eintippen.</string>
+
     <!-- Read by TalkBack for the area beside a sheet, in place of the text Compose brings along. -->
     <string name="close_sheet" tools:override="true" tools:ignore="UnusedResources">Schließen</string>
 </resources>

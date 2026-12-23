@@ -651,6 +651,11 @@
     <string name="advice_cause_radio">Mobile radio active</string>
     <string name="advice_cause_weak">Weak reception</string>
 
+    <string name="setup_notice_channel">Setup guide</string>
+    <string name="setup_notice_title">Pair Shizuku: 3 steps</string>
+    <string name="setup_notice_short">Pull down to see the steps.</string>
+    <string name="setup_notice_steps">1. In Shizuku, under “Start via Wireless debugging”, tap “Pairing”.\n2. In the developer options, tap the words “Wireless debugging”, then “Pair device with pairing code”.\n3. Leave the code open, swipe down from the top and type it into Shizuku’s notification.</string>
+
     <!-- Read by TalkBack for the area beside a sheet, in place of the text Compose brings along. -->
     <string name="close_sheet" tools:override="true" tools:ignore="UnusedResources">Close</string>
 </resources>

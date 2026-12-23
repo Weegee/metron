@@ -21,6 +21,8 @@
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
+    <!-- Only for the pairing steps of the setup guide; asked for in step 4, and the step works without it. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application
         android:name=".MetronApp"
         android:allowBackup="false"
