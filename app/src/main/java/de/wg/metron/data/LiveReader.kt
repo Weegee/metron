@@ -78,8 +78,12 @@ interface LiveReader {
      */
     fun setsAlarms(packageName: String): Boolean = false
 
+    /** True for an app that brings other apps their messages: without it those stay silent too. */
+    fun deliversMessages(packageName: String): Boolean = false
+
     /** True for an app that has to keep running. Whoever asks about many apps asks [inUse] once. */
-    fun isNeeded(packageName: String, inUse: Set<String> = inUse()): Boolean = packageName in inUse || setsAlarms(packageName)
+    fun isNeeded(packageName: String, inUse: Set<String> = inUse()): Boolean =
+        packageName in inUse || setsAlarms(packageName) || deliversMessages(packageName)
 
     /** The state of health the battery itself reports, in percent; null when the phone gives none. */
     fun stateOfHealth(): Int? = null
@@ -217,6 +221,19 @@ class AndroidLiveReader(context: Context) : LiveReader {
         }.getOrDefault(false)
     }
 
+    /**
+     * Google Play services, or microG in its place, and every distributor of UnifiedPush: each has to offer a receiver
+     * for this action (https://unifiedpush.org/developers/spec/android/). Where Google Play services are an ordinary
+     * app, as on GrapheneOS, nothing else marks them as needed.
+     */
+    override fun deliversMessages(packageName: String): Boolean = packageName in GOOGLE_PUSH || runCatching {
+        declared.refresh()
+        declared.of("push:$packageName") {
+            val intent = Intent(UNIFIED_PUSH_REGISTER).setPackage(packageName)
+            app.packageManager.queryBroadcastReceivers(intent, PackageManager.ResolveInfoFlags.of(0)).isNotEmpty()
+        }
+    }.getOrDefault(false)
+
     override fun stateOfHealth(): Int? = try {
         app.getSystemService(BatteryManager::class.java)?.getIntProperty(PROPERTY_STATE_OF_HEALTH)?.takeIf { it in 1..120 }
     } catch (_: Exception) {
@@ -241,6 +258,10 @@ class AndroidLiveReader(context: Context) : LiveReader {
     companion object {
         /** BatteryManager.BATTERY_PROPERTY_STATE_OF_HEALTH, which the SDK does not list. */
         const val PROPERTY_STATE_OF_HEALTH = 10
+
+        /** Google Play services and the part older apps still ask for their messages; microG bears the same names. */
+        private val GOOGLE_PUSH = setOf("com.google.android.gms", "com.google.android.gsf")
+        private const val UNIFIED_PUSH_REGISTER = "org.unifiedpush.android.distributor.REGISTER"
 
         /** The item `battery.capacity` of a power profile; a value up to 1000 mAh is a placeholder, not a phone. */
         fun designCapacity(xml: XmlPullParser): Int? {

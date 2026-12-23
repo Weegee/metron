@@ -12,6 +12,7 @@ All notable changes to Metron are listed here. The format follows
 - More recommendations: apps often above a limit, doing much more in the background than usual, not used for 4 weeks
   but active, or exempt from battery optimisation.
 - An app's page lists its recommendations and says why when there are none; **Show all** opens the rest on Findings.
+- Fixed: Metron no longer recommends to stop Google Play services or another app that brings other apps their messages.
 
 ## 0.3.0 - 2026-12-23
 

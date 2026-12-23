@@ -337,6 +337,21 @@ class UsageReaderTest {
         assertFalse(reader.isNeeded("org.example.music"))
     }
 
+    /** Without them other apps get no messages. */
+    @Test
+    fun appsThatDeliverMessagesAreNeeded() {
+        val packages = shadowOf(context.packageManager)
+        installApps(context, "com.google.android.gms", "org.example.push", "org.example.chat")
+        val register = ComponentName("org.example.push", "org.example.push.Register")
+        packages.addReceiverIfNotPresent(register)
+        packages.addIntentFilterForReceiver(register, IntentFilter("org.unifiedpush.android.distributor.REGISTER"))
+        val reader = AndroidLiveReader(context)
+        assertTrue(reader.isNeeded("com.google.android.gms"))
+        assertTrue(reader.isNeeded("org.example.push"))
+        assertTrue(reader.isProtected("org.example.push", "de.wg.metron"))
+        assertFalse(reader.isNeeded("org.example.chat"))
+    }
+
     /** Restricting one of these would cost more than battery. */
     @Test
     fun appsInUseAreNeeded() {
