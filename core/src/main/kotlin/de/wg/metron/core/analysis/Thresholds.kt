@@ -36,7 +36,8 @@ object Thresholds {
     // Android vitals, stuck partial wake lock: https://developer.android.com/topic/performance/vitals/wakelock
     const val STUCK_WAKELOCK_MS: Long = 60L * 60 * 1000
 
-    // Android vitals, excessive partial wake locks (2 h per day): https://developer.android.com/topic/performance/vitals/wakelock
+    // Android vitals, excessive partial wake locks (2 h or more in 24 hours):
+    // https://developer.android.com/topic/performance/vitals/excessive-wakelock
     const val LONG_WAKELOCKS_MS_PER_DAY: Long = 2L * 60 * 60 * 1000
 
     // Android vitals, excessive wakeups (over 10 per hour): https://developer.android.com/topic/performance/vitals/wakeup
