@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -63,14 +64,13 @@ fun FindingBox(
 /** The icon of the app the finding is about, with the warning symbol at its corner. */
 @Composable
 internal fun FindingLead(finding: FindingUi) {
-    Box(contentAlignment = Alignment.BottomEnd) {
-        Box(Modifier.padding(end = 6.dp, bottom = 6.dp)) {
-            if (finding.kind == FindingKind.MODEM_ACTIVE) PartSymbol(SystemPart.CELL, 32.dp) else AppIcon(finding.packageName, finding.name, 32.dp)
-        }
+    // As wide as an app icon alone, so that the text beside it starts at the same edge in every row.
+    Box(Modifier.size(32.dp)) {
+        if (finding.kind == FindingKind.MODEM_ACTIVE) PartSymbol(SystemPart.CELL, 32.dp) else AppIcon(finding.packageName, finding.name, 32.dp)
         // Weight by symbol as well as by the colour of the card.
         Icon(painterResource(if (finding.strong) R.drawable.ic_warning else R.drawable.ic_alert),
             contentDescription = stringResource(if (finding.strong) R.string.finding_strong else R.string.finding_notice),
-            modifier = Modifier.size(18.dp))
+            modifier = Modifier.align(Alignment.BottomEnd).offset(6.dp, 6.dp).size(18.dp))
     }
 }
 

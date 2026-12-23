@@ -23,6 +23,7 @@ import androidx.test.core.app.ApplicationProvider
 import de.wg.metron.R
 import de.wg.metron.core.analysis.FindingKind
 import de.wg.metron.core.advice.Metric
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -101,6 +102,17 @@ class PagesContentTest {
         show { Findings(UiFixtures.advice) }
         exists("It helped", 1)
         exists(context.resources.getQuantityString(R.plurals.advice_measuring, 4, 4), 1)
+    }
+
+    @Test
+    fun rowsWithAndWithoutAWarningSymbolStartAtTheSameEdge() {
+        show { Findings(UiFixtures.advice) }
+        fun left(text: String) = compose.onNodeWithText(text, useUnmergedTree = true).getUnclippedBoundsInRoot().left.value
+        assertEquals(
+            left(context.getString(R.string.advice_action_stop, "LibrePods")),
+            left(context.getString(R.string.advice_action_location, "Browser")),
+            0.5f,
+        )
     }
 
     @Test
