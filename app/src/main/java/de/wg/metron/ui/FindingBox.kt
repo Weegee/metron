@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.pluralStringResource
 import de.wg.metron.core.advice.Advice
@@ -100,29 +101,34 @@ fun findingText(f: FindingUi, format: Format, nowMs: Long): String {
 /** A row of the Findings page: what to do or what it is about, one tap away from the rest. */
 @Composable
 internal fun AdviceRow(
-    title: String, text: String, values: String?, strong: Boolean, modifier: Modifier, onClick: () -> Unit,
+    title: String, text: String, values: String?, strong: Boolean, modifier: Modifier,
+    /** Null: the row opens nothing and says all there is. */
+    onClick: (() -> Unit)?,
     /** A dimmed last line, such as that the saving is not proven. */
     note: String? = null,
     lead: @Composable () -> Unit,
 ) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = if (strong) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerLow,
-        contentColor = if (strong) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface,
-    ) {
+    val color = if (strong) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerLow
+    val content = if (strong) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface
+    val shape = RoundedCornerShape(16.dp)
+    val body: @Composable () -> Unit = {
         Row(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             lead()
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(title, style = MaterialTheme.typography.titleMedium.splitByRule())
                 Text(text, style = MaterialTheme.typography.bodyMedium)
                 if (values != null) Text(values, style = MaterialTheme.typography.bodyMedium)
                 if (note != null) Text(note, style = MaterialTheme.typography.bodySmall,
                     color = LocalContentColor.current.copy(alpha = 0.75f))
             }
-            Icon(painterResource(R.drawable.ic_chevron), contentDescription = null)
+            if (onClick != null) Icon(painterResource(R.drawable.ic_chevron), contentDescription = null)
         }
+    }
+    if (onClick != null) {
+        Surface(onClick, modifier.fillMaxWidth(), shape = shape, color = color, contentColor = content, content = body)
+    } else {
+        // Read as one by a screen reader, like the rows that open something.
+        Surface(modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, shape, color, content, content = body)
     }
 }
 

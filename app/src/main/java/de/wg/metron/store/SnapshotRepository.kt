@@ -68,6 +68,7 @@ class SnapshotRepository(
     private val noteTips: suspend (Long) -> Unit = {},
 ) {
     private val mutex = Mutex()
+    val database: MetronDatabase get() = db
     val dao: SnapshotDao get() = db.snapshots()
     val days: DayDao get() = db.days()
 
@@ -176,6 +177,14 @@ class SnapshotRepository(
         // After the snapshot is stored: a failure here never costs it.
         runCatching { noteTips(takenAt) }.onFailure { if (it is CancellationException) throw it }
         SnapshotOutcome.Saved(id, level, failure)
+    }
+
+    /**
+     * Notes which settings are as a tip suggests, now, for a page that shows the tips. It does not wait for a reading
+     * on the way: a setting is noted once however often it is seen.
+     */
+    suspend fun noteTipsNow() {
+        runCatching { noteTips(clock()) }.onFailure { if (it is CancellationException) throw it }
     }
 
     /**

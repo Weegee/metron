@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
@@ -94,6 +95,16 @@ private fun Label(text: String, modifier: Modifier = Modifier) {
 
 /** From this font scale on, label and value no longer fit side by side. */
 private const val STACK_FONT_SCALE = 1.5f
+
+/**
+ * With a large font a long word no longer fits its line: it is then split at a syllable with a hyphen rather than
+ * anywhere.
+ */
+@Composable
+internal fun TextStyle.splitByRule(): TextStyle =
+    if (LocalDensity.current.fontScale < LARGE_FONT) this else copy(hyphens = Hyphens.Auto)
+
+private const val LARGE_FONT = 1.5f
 
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier) {

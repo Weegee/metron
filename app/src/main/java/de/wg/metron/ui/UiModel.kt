@@ -141,6 +141,8 @@ data class StartUiState(
     /** What helps, without what was hidden, called fine or is being measured. */
     val advice: List<AdviceUi> = emptyList(),
     val followed: List<FollowedUi> = emptyList(),
+    /** The tips for the settings of the phone; null until the page that shows them has asked. */
+    val tips: TipsUi? = null,
     /** Shizuku can change settings, so the recommendations offer it. */
     val canChange: Boolean = false,
     val changes: List<ChangedUi> = emptyList(),

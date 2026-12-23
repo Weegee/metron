@@ -58,6 +58,13 @@ import de.wg.metron.core.advice.Metric
 import de.wg.metron.core.advice.Rule
 import de.wg.metron.core.advice.Span
 import de.wg.metron.store.AdviceSource
+import de.wg.metron.store.TipMemory
+import de.wg.metron.store.TipSource
+import de.wg.metron.data.PhoneStateReader
+import de.wg.metron.core.tips.PhoneState
+import de.wg.metron.core.tips.TipKind
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import de.wg.metron.store.chargeCapacityMah
 import de.wg.metron.store.learnedCapacityMah
 import de.wg.metron.store.newestRuns
@@ -107,8 +114,14 @@ class MainViewModel(
     private val marks: FindingMarks = FindingMarks(app),
     private val retention: DayRetention = DayRetention(app),
     private val changes: SettingChanges? = null,
+    private val phone: () -> PhoneState = PhoneStateReader(app)::read,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
+    private val tipMemory = TipMemory(app)
+    private val tipSource = TipSource(repository.database, tipMemory, phone, clock)
+    private val tips = MutableStateFlow<TipsUi?>(null)
+    /** One reading of the tips after another, so that the last one asked for is the one shown. */
+    private val tipReading = Mutex()
     private val access = MutableStateFlow<AccessState?>(null)
     /** Refreshes on the way, so that the screen can say that values are being read; [byHand] those the person asked for. */
     private data class Underway(val all: Int = 0, val byHand: Int = 0) {
@@ -194,6 +207,7 @@ class MainViewModel(
                 a.finding?.let { listOf(it).toActOn().isEmpty() } == true
             })
     }.combine(days.onStart { emit(null) }) { s, kept -> s.copy(days = kept) }
+        .combine(tips) { s, t -> s.copy(tips = t) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StartUiState())
 
     /** The state for the detail screens: that values are being read changes nothing there. */
@@ -217,6 +231,31 @@ class MainViewModel(
                 // The background run drops them on its next day.
             }
         }
+    }
+
+    /** Works out the tips for the settings as they are now; the background run does not do this. */
+    fun loadTips() {
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) { readTips() }
+            } catch (_: SQLiteException) {
+                saveFailed.value = true
+            }
+        }
+    }
+
+    private suspend fun readTips() = tipReading.withLock {
+        // So that what was changed a moment ago is followed at once, without waiting for the next reading.
+        repository.noteTipsNow()
+        val now = phone()
+        val day = today()
+        tips.value = TipsUi(now, tipSource.tips(day, now), tipSource.followed(day), tipMemory.hidden())
+    }
+
+    /** "Fine as it is" for a tip, for good; [hidden] false takes it back. */
+    fun hideTip(kind: TipKind, hidden: Boolean) {
+        tipMemory.setHidden(kind, hidden)
+        loadTips()
     }
 
     /** Hides this finding until the next charge. */
@@ -429,6 +468,8 @@ class MainViewModel(
                     services.value = readServices()
                     // A skipped reading wrote nothing, so it says nothing about saving.
                     if (outcome != SnapshotOutcome.Skipped) saveFailed.value = false
+                    // A pull on a page that shows the tips reads them anew as well.
+                    if (byHand && tips.value != null) readTips()
                 }
             } catch (_: SQLiteException) {
                 // Most likely full storage: the screen says so instead of the app ending.

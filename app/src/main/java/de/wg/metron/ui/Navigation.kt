@@ -44,6 +44,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -184,6 +185,7 @@ fun MetronNavHost(
     val doneNote = stringResource(R.string.advice_done_note)
     val adviceHidden = stringResource(R.string.advice_hidden)
     val stopped = stringResource(R.string.advice_stopped)
+    val tipHidden = stringResource(R.string.tip_fine_done)
     fun offerUndo(message: String, takeBack: () -> Unit) {
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
@@ -231,6 +233,11 @@ fun MetronNavHost(
             HistoryPage(state, actions, viewModel::select, viewModel::showTab, openAccess, openApp, openSystem) { exportOpen = true }
         }
         composable(Page.FINDINGS.route) {
+            // The tips are worked out when their page comes to the front, also on the way back from Android's settings.
+            LifecycleResumeEffect(viewModel) {
+                viewModel.loadTips()
+                onPauseOrDispose {}
+            }
             FindingsPage(
                 state, actions, openAccess,
                 onOpen = { if (it.kind != FindingKind.MODEM_ACTIVE) openApp(it.key) else openSystem(SystemPart.CELL) },
@@ -266,6 +273,15 @@ fun MetronNavHost(
                 problem = change?.step == ChangeStep.PROBLEM,
                 closeSheet = sheetDone,
                 onSheetClosed = { sheetDone = false },
+                tips = TipActions(
+                    openPage = { AppSettings.openTip(context, it) },
+                    openSource = { openPage(context, it) },
+                    hide = { kind ->
+                        viewModel.hideTip(kind, true)
+                        offerUndo(tipHidden) { viewModel.hideTip(kind, false) }
+                    },
+                    show = { viewModel.hideTip(it, false) },
+                ),
             )
         }
         composable(Page.BATTERY.route) {

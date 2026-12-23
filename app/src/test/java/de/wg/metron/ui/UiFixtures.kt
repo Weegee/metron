@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.ui
 
+import de.wg.metron.core.tips.PhoneState
+import de.wg.metron.core.tips.Saving
+import de.wg.metron.core.tips.Tip
+import de.wg.metron.core.tips.TipKind
+import de.wg.metron.core.tips.TipResult
+import de.wg.metron.store.FollowedTip
 import de.wg.metron.core.advice.SettingState
 import de.wg.metron.core.advice.Setting
 import de.wg.metron.core.advice.Span
@@ -344,4 +350,51 @@ object UiFixtures {
             FineUi("rule:MODEM_ACTIVE", de.wg.metron.core.analysis.FindingKind.MODEM_ACTIVE),
         ),
     )
+
+    /** The settings of an invented phone to which every tip applies. */
+    val untidyPhone = PhoneState(
+        alwaysOn = true, peakRefreshHz = 120.0, maxRefreshHz = 120.0, brightnessShare = 0.9, brightnessAuto = false,
+        darkTheme = false, oled = true, screenTimeoutMs = 10L * 60_000, wifiScanAlways = true, bluetoothScanAlways = true,
+    )
+
+    private fun followedTip(kind: TipKind, result: TipResult) =
+        FollowedTip(kind, now, java.time.LocalDate.of(2026, 12, 12), result)
+
+    private val offeredTips = listOf(
+        Tip(TipKind.ALWAYS_ON_DISPLAY, Saving(4.6, 9.2)),
+        Tip(TipKind.REFRESH_RATE, Saving(2.1, 4.8)),
+        Tip(TipKind.DARK_THEME, Saving(0.2, 1.6)),
+        Tip(TipKind.SCREEN_TIMEOUT, null),
+    )
+
+    /** The findings page with its recommendations, four tips and two followed ones. */
+    val tips = advice.copy(
+        tips = TipsUi(
+            untidyPhone, offeredTips,
+            listOf(
+                followedTip(TipKind.BRIGHTNESS, TipResult.Less(1.8, 4.4, 9)),
+                followedTip(TipKind.WIFI_SCAN, TipResult.NoDifference(28)),
+            ),
+        ),
+    )
+
+    /** Only the tips, as on a phone with nothing else to say. */
+    val tipsAlone = noFindings.copy(tips = tips.tips)
+
+    /** Every result a followed tip can have. */
+    val tipResults = noFindings.copy(
+        tips = TipsUi(
+            untidyPhone.copy(brightnessAuto = true),
+            followed = listOf(
+                followedTip(TipKind.ALWAYS_ON_DISPLAY, TipResult.Measuring(3, 7)),
+                followedTip(TipKind.REFRESH_RATE, TipResult.More(1.0, 3.0, 28)),
+                followedTip(TipKind.BRIGHTNESS, TipResult.Less(0.1, 2.6, 28)),
+                followedTip(TipKind.DARK_THEME, TipResult.Undecided(28, 2.3)),
+                followedTip(TipKind.SCREEN_TIMEOUT, TipResult.NotMeasurable),
+                followedTip(TipKind.WIFI_SCAN, TipResult.Mixed(setOf(TipKind.ALWAYS_ON_DISPLAY, TipKind.BLUETOOTH_SCAN))),
+                followedTip(TipKind.BLUETOOTH_SCAN, TipResult.NotEnoughBefore(4, 14)),
+            ),
+        ),
+    )
+
 }

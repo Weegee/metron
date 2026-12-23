@@ -26,9 +26,9 @@ class TipSource(
 ) {
     private val days = AdviceSource(db.days())
 
-    /** The tips for the phone as it is now, without the hidden ones. */
-    suspend fun tips(today: LocalDate): List<Tip> =
-        TipRules.tips(phone(), days.comparable(today).map { it.use() }, capacityMah(), memory.hidden())
+    /** The tips for the phone as it is in [state], without the hidden ones. */
+    suspend fun tips(today: LocalDate, state: PhoneState = phone()): List<Tip> =
+        TipRules.tips(state, days.comparable(today).map { it.use() }, capacityMah(), memory.hidden())
 
     /**
      * Each setting that is still as suggested, the oldest first. Compared are days of the access level and power source

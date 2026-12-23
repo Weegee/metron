@@ -67,6 +67,12 @@ class PagesRenderTest(private val look: Look) {
     @Test fun findingsFollowedSheet() = compose.render("findings-followed-sheet", look) {
         Sheet { FollowedSheet(UiFixtures.advice.followed[0], Format(LocalContext.current), {}, {}) }
     }
+    @Test fun findingsTips() = compose.render("findings-tips", look) { Findings(UiFixtures.tips) }
+    @Test fun findingsTipsAlone() = compose.render("findings-tips-alone", look) { Findings(UiFixtures.tipsAlone) }
+    @Test fun findingsTipResults() = compose.render("findings-tip-results", look) { Findings(UiFixtures.tipResults) }
+    @Test fun tipSheet() = compose.render("tip-sheet", look) { TipSheetOf(0) }
+    @Test fun tipSheetRefresh() = compose.render("tip-sheet-refresh", look) { TipSheetOf(1) }
+    @Test fun tipSheetUnproven() = compose.render("tip-sheet-unproven", look) { TipSheetOf(3) }
     @Test fun findingsNone() = compose.render("findings-none", look) { Findings(UiFixtures.noFindings) }
     @Test fun findingsFine() = compose.render("findings-fine", look) { Findings(UiFixtures.fineFindings) }
     @Test fun batteryDeep() = compose.render("battery-deep", look) { Battery(UiFixtures.deep) }

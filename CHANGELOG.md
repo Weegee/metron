@@ -4,6 +4,12 @@ All notable changes to Metron are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- The Findings page has **For your phone**: settings that could save battery on this phone, with an estimate where a
+  measurement shows one, what you lose and a button to the settings page. **Fine as it is** hides a tip.
+- A setting you change is followed: after 7 days Metron says what your own days show, or that they cannot tell.
+
 ## 0.3.0 - 2026-12-23
 
 - A setup guide shows what each level brings and leads you there on the phone, one step per screen, without a

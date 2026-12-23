@@ -7,6 +7,9 @@ import java.time.Instant
 import de.wg.metron.core.advice.setting
 import de.wg.metron.core.advice.laterSetting
 import de.wg.metron.core.advice.Setting
+import de.wg.metron.core.tips.Tip
+import de.wg.metron.core.tips.TipKind
+import de.wg.metron.store.FollowedTip
 import androidx.compose.material3.HorizontalDivider
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
@@ -96,6 +99,7 @@ fun FindingsPage(
     /** A change was made or found made: the open sheet goes. */
     closeSheet: Boolean = false,
     onSheetClosed: () -> Unit = {},
+    tips: TipActions = TipActions(),
 ) {
     val context = LocalContext.current
     val format = remember(context) { Format(context) }
@@ -115,13 +119,21 @@ fun FindingsPage(
         opened = null
         onSheetClosed()
     }
+    // A tip whose setting was changed meanwhile is gone, and its sheet with it, also should the tip return.
+    LaunchedEffect(state.tips) {
+        val keys = state.tips?.offered?.map { Entry.Offered(it).key } ?: return@LaunchedEffect
+        if (opened?.startsWith(TIP_KEY) == true && opened !in keys) opened = null
+    }
+    // Without any access no rule is looked at, so nothing is not the same as nothing to report.
+    val nothing = entries.none { it is Entry.Advised || it is Entry.Bare } && state.hiddenFindings.isEmpty() &&
+        state.level != Level.BASIC
     val at = entries.indexOfFirst { it.key == putAway }
     LaunchedEffect(putAway, at) {
         if (putAway == null) return@LaunchedEffect
         if (at < 0) {
             gone = true
         } else if (gone) {
-            list.animateScrollToItem(at + if (hasAccessNotice(state)) 1 else 0)
+            list.animateScrollToItem(at + (if (hasAccessNotice(state)) 1 else 0) + (if (nothing) 1 else 0))
             putAway = null
             gone = false
         }
@@ -130,10 +142,7 @@ fun FindingsPage(
         LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             if (hasAccessNotice(state)) item(key = "locked") { AccessNotice(state, onOpenAccess, PageWidth) }
-            // Without any access no rule is looked at, so nothing is not the same as nothing to report.
-            if (entries.none { it is Entry.Advised || it is Entry.Bare } && state.hiddenFindings.isEmpty() &&
-                state.level != Level.BASIC
-            ) item(key = "none") {
+            if (nothing) item(key = "none") {
                 Text(stringResource(R.string.findings_none), style = MaterialTheme.typography.bodyLarge,
                     modifier = PageWidth.padding(vertical = 12.dp))
             }
@@ -152,6 +161,11 @@ fun FindingsPage(
                     is Entry.Bare -> AdviceRow(subjectName(entry.f.key, entry.f.name), findingText(entry.f, format, state.nowMs), null, entry.f.strong,
                         PageWidth, open) { FindingLead(entry.f) }
                     is Entry.Changes -> ChangeCard(entry.rows, format, state.nowMs, advice.takeBack, PageWidth)
+                    is Entry.EachAlone -> Text(stringResource(R.string.tips_each),
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = PageWidth)
+                    is Entry.Offered -> TipRow(entry.tip, state.tips!!.phone, format, PageWidth, open)
+                    is Entry.Result -> FollowedTipRow(entry.f, state.tips!!.phone, format, PageWidth)
                     is Entry.Followed -> entry.f.let { f ->
                         AdviceRow(followedTitle(f), followedText(f, format), null, false, PageWidth, open) {
                             SubjectIcon(f.subject, f.packageName, f.name)
@@ -162,7 +176,10 @@ fun FindingsPage(
             if (state.hiddenFindings.isNotEmpty()) item(key = "hidden") {
                 HiddenLine(state.hiddenFindings.size, onShowHidden, PageWidth)
             }
-            if (state.fine.isNotEmpty()) item(key = "fine") { FineCard(state.fine, onReportAgain, PageWidth) }
+            val hidden = state.tips?.hidden.orEmpty().sorted()
+            if (state.fine.isNotEmpty() || hidden.isNotEmpty()) item(key = "fine") {
+                FineCard(state.fine, onReportAgain, hidden, tips.show, PageWidth)
+            }
         }
     }
     val shown = entries.firstOrNull { it.key == opened } ?: return
@@ -208,7 +225,8 @@ fun FindingsPage(
                 onClose = { close { advice.end(shown.f) } },
                 onMore = { close { advice.more(shown.f.subject) } },
             )
-            is Entry.Section, is Entry.Missing, is Entry.Changes -> {}
+            is Entry.Offered -> TipSheet(shown.tip, state.tips!!.phone, format, tips) { away { tips.hide(shown.tip.kind) } }
+            is Entry.Section, is Entry.Missing, is Entry.Changes, is Entry.EachAlone, is Entry.Result -> {}
         }
     }
 }
@@ -223,7 +241,12 @@ private sealed class Entry(val key: String) {
     class Bare(val f: FindingUi) : Entry(itemKey(f))
     class Changes(val rows: List<ChangedUi>) : Entry("changes")
     class Followed(val f: FollowedUi) : Entry("d:${f.id}")
+    data object EachAlone : Entry("each")
+    class Offered(val tip: Tip) : Entry(TIP_KEY + tip.kind)
+    class Result(val f: FollowedTip) : Entry("r:${f.kind}")
 }
+
+private const val TIP_KEY = "t:"
 
 private fun itemKey(finding: FindingUi) = "f:${finding.kind}:${finding.key}"
 
@@ -249,10 +272,17 @@ private fun entries(state: StartUiState): List<Entry> = buildList {
     section(R.string.advice_today, of(Span.TODAY) + bare(state).map { Entry.Bare(it) })
     section(R.string.advice_week, longer(Span.WEEK))
     section(R.string.advice_long, longer(Span.LONG))
+    val offered = state.tips?.offered.orEmpty()
+    // Only with an estimate is there something the line is about.
+    section(
+        R.string.tips_title,
+        listOfNotNull(Entry.EachAlone.takeIf { offered.any { it.saving != null } }) + offered.map { Entry.Offered(it) },
+    )
     val changes = state.changes.sortedByDescending { it.atMs }
     section(
         R.string.advice_followed,
-        listOfNotNull(changes.takeIf { it.isNotEmpty() }?.let { Entry.Changes(it) }) + state.followed.map { Entry.Followed(it) },
+        listOfNotNull(changes.takeIf { it.isNotEmpty() }?.let { Entry.Changes(it) }) + state.followed.map { Entry.Followed(it) } +
+            state.tips?.followed.orEmpty().map { Entry.Result(it) },
     )
 }
 
@@ -267,19 +297,19 @@ private fun followedTitle(f: FollowedUi) =
 
 /** The body of a sheet: it scrolls when a large font or a small screen needs more. */
 @Composable
-private fun SheetBody(content: @Composable ColumnScope.() -> Unit) = Column(
+internal fun SheetBody(content: @Composable ColumnScope.() -> Unit) = Column(
     Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp), content = content,
 )
 
 @Composable
-private fun SheetHead(above: String?, title: String, lead: @Composable () -> Unit) {
+internal fun SheetHead(above: String?, title: String, lead: @Composable () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         lead()
         Column(Modifier.weight(1f)) {
             if (above != null) Text(above, style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+            Text(title, style = MaterialTheme.typography.headlineSmall.splitByRule(), modifier = Modifier.semantics { heading() })
         }
     }
 }
@@ -429,7 +459,7 @@ internal fun FollowedSheet(f: FollowedUi, format: Format, onClose: () -> Unit, o
 }
 
 @Composable
-private fun SheetButton(text: Int, onClick: () -> Unit) {
+internal fun SheetButton(text: Int, onClick: () -> Unit) {
     TextButton(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(text)) }
 }
 
@@ -492,23 +522,32 @@ private fun HiddenLine(count: Int, onShow: () -> Unit, modifier: Modifier) {
 }
 
 @Composable
-private fun FineCard(fine: List<FineUi>, onReportAgain: (FineUi) -> Unit, modifier: Modifier) {
+private fun FineCard(
+    fine: List<FineUi>, onReportAgain: (FineUi) -> Unit, tips: List<TipKind>, onTipAgain: (TipKind) -> Unit,
+    modifier: Modifier,
+) {
     PageCard(modifier) {
         SectionTitle(stringResource(R.string.findings_fine_title))
         Text(stringResource(R.string.findings_fine_text), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         fine.forEach { entry ->
-            // The name and its button are one group for a screen reader, so that the button has a subject. The button
-            // has a line of its own, so that it is in the same place under a short name, a long one and a large font.
-            Column(Modifier.fillMaxWidth().semantics { isTraversalGroup = true }) {
-                Text(
-                    if (entry.rule != null) stringResource(R.string.findings_rule_modem) else entry.name,
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                TextButton(onClick = { onReportAgain(entry) }, modifier = Modifier.align(Alignment.End)) {
-                    Text(stringResource(R.string.findings_report_again))
-                }
-            }
+            val name = if (entry.rule != null) stringResource(R.string.findings_rule_modem) else entry.name
+            FineLine(name) { onReportAgain(entry) }
+        }
+        tips.forEach { FineLine(tipAction(it)) { onTipAgain(it) } }
+    }
+}
+
+/**
+ * The name and its button are one group for a screen reader, so that the button has a subject. The button has a line of
+ * its own, so that it is in the same place under a short name, a long one and a large font.
+ */
+@Composable
+private fun FineLine(name: String, onReportAgain: () -> Unit) {
+    Column(Modifier.fillMaxWidth().semantics { isTraversalGroup = true }) {
+        Text(name, style = MaterialTheme.typography.bodyLarge)
+        TextButton(onClick = onReportAgain, modifier = Modifier.align(Alignment.End)) {
+            Text(stringResource(R.string.findings_report_again))
         }
     }
 }

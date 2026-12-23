@@ -61,7 +61,7 @@ internal fun switchHint(setting: Setting, page: FixPage, wanted: SettingState): 
 
 /** [text] with the name [label] in it in bold. */
 @Composable
-private fun boldName(text: Int, label: Int): AnnotatedString {
+internal fun boldName(text: Int, label: Int): AnnotatedString {
     val name = stringResource(label)
     val sentence = stringResource(text, name)
     return buildAnnotatedString {
