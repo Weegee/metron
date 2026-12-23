@@ -26,7 +26,8 @@ limits are in `core/src/main/kotlin/de/wg/metron/core/analysis/Thresholds.kt`, e
 The **Findings** page lists one line per recommendation or finding, and the number at its icon counts them. A tap
 opens a sheet with these answers:
 
-- **Done, measure again**: you did what it says. Metron measures again, see below.
+- **Done, measure again**: you did what it says. Metron measures again, see below. For Wi-Fi calling the button reads
+  **Done, hide for 4 weeks**: Metron cannot see whether it is on, and the reception itself does not change.
 - **This is fine** takes away everything about this app for good. For the mobile radio and reception, which name no
   app, it takes away that kind. **Report again** below the list takes it back.
 - **Hide**: today's until the phone comes off the charger the next time, a week's for 7 days, a longer one for 4
@@ -69,7 +70,7 @@ four weeks, at most three are shown each.
 | More battery use | an app needed twice its usual and more than in any week before, at least 5 % of the week's use more, not explained by longer screen time | 3 to 8 earlier weeks of at least 5 days and 48 hours |
 | More background data | the same for mobile data, at least 350 MB a week more | the same |
 | Always in the background | 5 % of the use over 4 weeks, at least 3 % in each, screen time at most 10 minutes a day, processor or service time more than twice the screen time | the other apps |
-| Weak reception | weak or no signal for a quarter of the time on at least 20 days of 4 weeks, on workdays or weekends twice as much as on the others, or on all days | the other days, or the better days |
+| Weak reception | weak or no signal for a quarter of the time on at least 20 days of 4 weeks, on workdays or weekends twice as much as on the others, or on all days | the other days; for all days the value that a quarter of the days stay below |
 
 The limits are in `core/src/main/kotlin/de/wg/metron/core/advice/AdviceLimits.kt`. Sources: at least 7 days as in
 [Apple Vitals](https://support.apple.com/en-us/120142), three weeks for a weekly comparison as in Garmin's HRV status,
@@ -77,11 +78,10 @@ the median as the
 [NIST handbook](https://www.itl.nist.gov/div898/handbook/eda/section3/eda35h.htm) advises; the rest is derived by
 Metron.
 
-After **Done, measure again** the line moves to **Followed**. After 7 days with values it says whether it helped,
-which means at least 30 % less. Until it has 28 such days the result is marked **Provisional** with the count, for
-example "Provisional, 9 of 28 days", and can still change; from 28 days on it stays. Reception
-that was weak only on workdays or only at the weekend is measured on those days alone, so a weekend takes about four
-weeks. Battery use is only compared between days whose values come from the same source of Android. Other reasons for
+After **Done, measure again** the line moves to **Followed**. After 7 days with values it says **Less than before**
+when it is at least 30 % less, else that there is no clear difference. Until it has 28 such days the result is marked
+**Provisional** with the count, for example "Provisional, 9 of 28 days", and can still change; from 28 days on it
+stays. Battery use is only compared between days whose values come from the same source of Android. Other reasons for
 the change are possible. **Stop following** in that line's sheet ends the measurement; **Undo** brings it back.
 
 ## What "saving not proven" means
@@ -114,7 +114,7 @@ changes that and shows the storage it takes. The values stay on the phone.
 | Normal value for today's finding | the last 28 days, at least 7 | below 7 days one unusual day weighs too much |
 | Recommendation for the last 7 days | that week against the 8 weeks before, at least 3 | weekdays and weekends are in every week, so they compare fairly |
 | Recommendation for the last 4 weeks | 28 days: at least 20 for reception, at least 5 in each week for apps | shows what is always so, not what happened once |
-| Did a step help? | the first 28 days with values after it; a provisional result from 7 | an early answer that gets firmer |
+| Is it less since a step? | the first 28 days with values after it; a provisional result from 7 | an early answer that gets firmer |
 
 Recommendations look back nine weeks at most, so three months of daily values are enough for them. Older values are
 kept for longer comparisons, which Metron does not show yet.

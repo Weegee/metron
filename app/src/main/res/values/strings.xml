@@ -319,7 +319,7 @@
     <string name="info_jobs">Small tasks Android ran for the app, such as syncing or checking for news.</string>
     <string name="info_gps">How long the app used the satellite location receiver.</string>
     <string name="info_mobile_data">What the app sent and received over the mobile network. The amount alone does not say what it cost: many small transfers can use more power than one large download, and a weak signal makes every transfer more expensive.</string>
-    <string name="info_wifi_data">What the app sent and received over Wi-Fi. Small transfers cost much less here than over the mobile network, because Wi-Fi goes back to rest much faster.</string>
+    <string name="info_wifi_data">What the app sent and received over Wi-Fi. Google advises Wi-Fi instead of the mobile network to save battery; we found no measurement of how much it saves.</string>
     <string name="info_packages">These apps share one user ID, so Android counts their use together.</string>
     <string name="info_active">How long this part was working.</string>
     <string name="info_radio_share">How much of the time the mobile radio was active. That is time, not data: after each transfer it stays active for some seconds. Many small transfers can therefore keep it active all the time, even with little data.</string>
@@ -526,8 +526,10 @@
     <string name="advice_action_restrict">Restrict battery use of %1$s</string>
     <string name="advice_action_wifi_calling">Turn on Wi-Fi calling</string>
     <string name="advice_action_radio">Use Wi-Fi at home, else airplane mode at night</string>
-    <string name="advice_then_restrict">If it happens again: set battery use to \"Restricted\" in the app info.</string>
+    <string name="advice_then_restrict">If it happens again: set battery use to \"Restricted\" in the app info. Not for an app that warns you about health or safety.</string>
     <string name="advice_stop_effect">After “Force stop”, messages of the app do not arrive until you open it again. On Android 15 and later, its widgets rest until then too.</string>
+    <string name="advice_lost_location">While the app is closed, it then gets no location: reminders at a place and sharing your location stop.</string>
+    <string name="advice_lost_airplane">In airplane mode, calls and texts do not reach you.</string>
     <string name="advice_cause">%1$s: %2$s, normally %3$s.</string>
     <string name="advice_cause_cpu">Processor time</string>
     <string name="advice_cause_wakelock">Awake</string>
@@ -543,6 +545,8 @@
     <string name="advice_unproven_unchecked">Not proven: we found no measurement of how much this saves.</string>
     <string name="advice_unproven_short">saving not proven</string>
     <string name="advice_done">Done, measure again</string>
+    <string name="advice_done_hide">Done, hide for 4 weeks</string>
+    <string name="advice_calling_unseen">Metron cannot see whether Wi-Fi calling is already on, or whether it helped.</string>
     <string name="advice_done_note">From 7 days with values, \"Followed\" shows a provisional result, from 28 days the full one.</string>
     <string name="fix_open_battery">Open battery page of %1$s</string>
     <string name="fix_open_data">Open data usage of %1$s</string>
@@ -561,6 +565,7 @@
     <string name="fix_hint_via_battery_unrestricted">Then on that page, under Battery, turn on %1$s, tap its name and choose “Unrestricted”.</string>
     <string name="fix_hint_via_data_on">Then on that page, under mobile data, turn on %1$s.</string>
     <string name="fix_hint_network">Then on that page, turn on Wi-Fi or airplane mode.</string>
+    <string name="fix_hint_via_network">Then find %1$s on that page and turn it on. It is often under calls or the SIM.</string>
     <string name="fix_label_background">“Allow background usage”</string>
     <string name="fix_label_data">“Background data”</string>
     <string name="fix_label_force_stop">“Force stop”</string>
@@ -624,9 +629,9 @@
         <item quantity="other">Measuring, %1$d more days</item>
     </plurals>
     <string name="advice_provisional">Provisional, %1$d of %2$d days: %3$s</string>
-    <string name="advice_less">It helped, per day: %1$s before, %2$s since %3$s</string>
+    <string name="advice_less">Less than before, per day: %1$s before, %2$s since %3$s</string>
     <string name="advice_same">No clear difference, per day: %1$s before, %2$s since %3$s</string>
-    <string name="advice_less_share">It helped: %1$s before, %2$s since %3$s</string>
+    <string name="advice_less_share">Less than before: %1$s before, %2$s since %3$s</string>
     <string name="advice_same_share">No clear difference: %1$s before, %2$s since %3$s</string>
     <string name="advice_less_note">There may be other reasons for it.</string>
     <string name="advice_stop">Stop following</string>

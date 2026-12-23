@@ -36,7 +36,8 @@ internal fun fixHint(advice: Advice, page: FixPage): AnnotatedString {
             (if (instead) R.string.fix_hint_via_data else R.string.fix_hint_off) to R.string.fix_label_data
         Metric.WAKEUPS, Metric.JOBS, Metric.WIFI_SCANS, Metric.POWER, Metric.POWER_SHARE ->
             (if (instead) R.string.fix_hint_via_battery else R.string.fix_hint_off) to R.string.fix_label_background
-        Metric.WEAK_SIGNAL -> R.string.fix_hint_on to R.string.fix_label_wifi_calling
+        Metric.WEAK_SIGNAL ->
+            (if (page == FixPage.NETWORK) R.string.fix_hint_via_network else R.string.fix_hint_on) to R.string.fix_label_wifi_calling
         Metric.RADIO -> R.string.fix_hint_network to null
     }
     if (label == null) return AnnotatedString(stringResource(text))

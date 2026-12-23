@@ -589,11 +589,14 @@ class MainViewModel(
         )
     }
 
-    /** The reactions that are being followed with what the days since show; rows of unknown names are left out. */
+    /**
+     * The reactions that are being followed with what the days since show; rows of unknown names are left out, and so are
+     * those about reception, which older versions took down: calls over Wi-Fi do not change it.
+     */
     private fun followResults(daily: Known?): List<Pair<ReactionEntity, FollowResult>> =
         daily?.reactions.orEmpty()
             .filter { r ->
-                r.kind == FOLLOWED && Metric.entries.any { it.name == r.metric } && Rule.entries.any { it.name == r.rule }
+                r.kind == FOLLOWED && r.rule != Rule.WEAK_SIGNAL.name && Metric.entries.any { it.name == r.metric } && Rule.entries.any { it.name == r.rule }
             }
             .map { it to FollowUp.judge(it.measured, daily?.ratesAfter?.get(it.id).orEmpty()) }
 
@@ -625,7 +628,7 @@ class MainViewModel(
             Span.LONG -> 28
         }
         val today = today().toEpochDay()
-        return reactions.any { it.kind == HIDDEN && matches(it, advice) && today - it.epochDay < days }
+        return reactions.any { (it.kind == HIDDEN || it.rule == Rule.WEAK_SIGNAL.name) && matches(it, advice) && today - it.epochDay < days }
     }
 
     private fun fineKind(advice: Advice): FindingKind = advice.finding

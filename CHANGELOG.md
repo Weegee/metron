@@ -26,6 +26,9 @@ All notable changes to Metron are listed here. The format follows
 - Fixed: a change can be taken back even when Metron does not understand the current setting.
 - Your keyboard, home screen, accessibility services and apps that read notifications get no recommendation, and an
   app you have already restricted is not advised to be restricted again.
+- Results say "Less than before" instead of "It helped". Wi-Fi calling is no longer measured again, because the
+  reception it is about does not change.
+- When you change a setting in Android yourself, the recommendation names what stops working.
 
 ## 0.2.0 - 2026-12-23
 

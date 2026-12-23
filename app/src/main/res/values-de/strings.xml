@@ -319,7 +319,7 @@
     <string name="info_jobs">Kleine Aufgaben, die Android für die App ausgeführt hat, etwa Abgleichen oder nach Neuem sehen.</string>
     <string name="info_gps">Wie lange die App den Satellitenempfänger für den Standort genutzt hat.</string>
     <string name="info_mobile_data">Was die App über das Mobilfunknetz gesendet und empfangen hat. Die Menge allein sagt nicht, was es gekostet hat: Viele kleine Übertragungen können mehr Strom brauchen als ein großer Download, und schlechter Empfang macht jede Übertragung teurer.</string>
-    <string name="info_wifi_data">Was die App über WLAN gesendet und empfangen hat. Kleine Übertragungen kosten hier viel weniger als über Mobilfunk, weil WLAN viel schneller wieder zur Ruhe kommt.</string>
+    <string name="info_wifi_data">Was die App über WLAN gesendet und empfangen hat. Google rät zu WLAN statt Mobilfunk, um Akku zu sparen; wie viel es spart, dazu fanden wir keine Messung.</string>
     <string name="info_packages">Diese Apps teilen sich eine Nutzer-ID, Android zählt ihren Verbrauch deshalb zusammen.</string>
     <string name="info_active">Wie lange dieser Teil gearbeitet hat.</string>
     <string name="info_radio_share">Wie viel der Zeit der Mobilfunk aktiv war. Das ist Zeit, keine Datenmenge: Nach jeder Übertragung bleibt er einige Sekunden aktiv. Viele kleine Übertragungen können ihn deshalb dauernd wach halten, auch bei wenig Daten.</string>
@@ -446,10 +446,10 @@
     <string name="sheet_top_core" formatted="false">100\u00A0% eines Prozessorkerns</string>
     <string name="sheet_bar_one">Jeder Balken ist %1$s lang, von einer Messung zur nächsten.</string>
     <string name="sheet_bar_range">Jeder Balken reicht von einer Messung zur nächsten, hier %1$s bis %2$s.</string>
-    <string name="sheet_screen_height">So hoch wie ein Balken ist, so lange war der Bildschirm in diesem Abschnitt an. Das ist die Zeit, nicht der Verbrauch.</string>
-    <string name="sheet_cell_height">So hoch wie ein Balken ist, so lange war der Mobilfunk in diesem Abschnitt aktiv. Das ist die Zeit, nicht der Verbrauch.</string>
+    <string name="sheet_screen_height">Je höher ein Balken, desto länger war der Bildschirm in diesem Abschnitt an. Das ist die Zeit, nicht der Verbrauch.</string>
+    <string name="sheet_cell_height">Je höher ein Balken, desto länger war der Mobilfunk in diesem Abschnitt aktiv. Das ist die Zeit, nicht der Verbrauch.</string>
     <string name="sheet_cpu_height">Je höher ein Balken, desto mehr wurde in diesem Abschnitt gerechnet: Volle Höhe ist so viel wie ein Kern ohne Pause. Das ist die Zeit, nicht der Verbrauch.</string>
-    <string name="sheet_gps_height">So hoch wie ein Balken ist, so lange lief GPS in diesem Abschnitt. Das ist die Zeit, nicht der Verbrauch.</string>
+    <string name="sheet_gps_height">Je höher ein Balken, desto länger lief GPS in diesem Abschnitt. Das ist die Zeit, nicht der Verbrauch.</string>
     <string name="sheet_radio_active">Mobilfunk aktiv</string>
     <string name="sheet_cpu_time">Rechenzeit der Apps</string>
     <string name="sheet_gps_time">GPS-Zeit der Apps</string>
@@ -525,9 +525,11 @@
     <string name="advice_action_data">Hintergrunddaten für %1$s ausschalten</string>
     <string name="advice_action_restrict">Akkunutzung von %1$s einschränken</string>
     <string name="advice_action_wifi_calling">WLAN-Telefonie einschalten</string>
-    <string name="advice_action_radio">Zu Hause WLAN nutzen, nachts Flugmodus</string>
-    <string name="advice_then_restrict">Passiert es wieder: Akkunutzung in der App-Info auf „Eingeschränkt“ stellen.</string>
+    <string name="advice_action_radio">Zu Hause WLAN nutzen, sonst nachts Flugmodus</string>
+    <string name="advice_then_restrict">Passiert es wieder: Akkunutzung in der App-Info auf „Eingeschränkt“ stellen. Nicht bei einer App, die vor Gefahren für Gesundheit oder Sicherheit warnt.</string>
     <string name="advice_stop_effect">Nach „Beenden erzwingen“ kommen keine Nachrichten der App an, bis du sie wieder öffnest. Ab Android 15 ruhen so lange auch ihre Widgets.</string>
+    <string name="advice_lost_location">Solange die App zu ist, bekommt sie dann keinen Standort: Ortserinnerungen und das Teilen deines Standorts stehen still.</string>
+    <string name="advice_lost_airplane">Im Flugmodus erreichen dich keine Anrufe und SMS.</string>
     <string name="advice_cause">%1$s: %2$s, sonst %3$s.</string>
     <string name="advice_cause_cpu">Rechenzeit</string>
     <string name="advice_cause_wakelock">Wach gehalten</string>
@@ -543,6 +545,8 @@
     <string name="advice_unproven_unchecked">Nicht belegt: Wir haben keine Messung gefunden, wie viel das spart.</string>
     <string name="advice_unproven_short">Ersparnis nicht belegt</string>
     <string name="advice_done">Erledigt, nachmessen</string>
+    <string name="advice_done_hide">Erledigt, 4 Wochen ausblenden</string>
+    <string name="advice_calling_unseen">Metron sieht nicht, ob WLAN-Telefonie schon an ist und ob sie etwas gebracht hat.</string>
     <string name="advice_done_note">Ab 7 Tagen mit Werten steht unter „Befolgt“ ein vorläufiges Ergebnis, ab 28 Tagen das volle.</string>
     <string name="fix_open_battery">Akkuseite von %1$s öffnen</string>
     <string name="fix_open_data">Datennutzung von %1$s öffnen</string>
@@ -561,6 +565,7 @@
     <string name="fix_hint_via_battery_unrestricted">Auf der Seite dann unter Akku %1$s einschalten, auf den Namen tippen und „Uneingeschränkt“ wählen.</string>
     <string name="fix_hint_via_data_on">Auf der Seite dann unter Mobile Daten %1$s einschalten.</string>
     <string name="fix_hint_network">Auf der Seite dann WLAN oder den Flugmodus einschalten.</string>
+    <string name="fix_hint_via_network">Dort dann %1$s suchen und einschalten. Oft steht es bei den Anrufen oder der SIM.</string>
     <string name="fix_label_background">„Hintergrundnutzung zulassen“</string>
     <string name="fix_label_data">„Hintergrunddaten“</string>
     <string name="fix_label_force_stop">„Beenden erzwingen“</string>
@@ -624,9 +629,9 @@
         <item quantity="other">Wird gemessen, noch %1$d Tage</item>
     </plurals>
     <string name="advice_provisional">Vorläufig, %1$d von %2$d Tagen: %3$s</string>
-    <string name="advice_less">Hat geholfen, je Tag: vorher %1$s, seit dem %3$s %2$s</string>
+    <string name="advice_less">Weniger als vorher, je Tag: vorher %1$s, seit dem %3$s %2$s</string>
     <string name="advice_same">Kein deutlicher Unterschied, je Tag: vorher %1$s, seit dem %3$s %2$s</string>
-    <string name="advice_less_share">Hat geholfen: vorher %1$s, seit dem %3$s %2$s</string>
+    <string name="advice_less_share">Weniger als vorher: vorher %1$s, seit dem %3$s %2$s</string>
     <string name="advice_same_share">Kein deutlicher Unterschied: vorher %1$s, seit dem %3$s %2$s</string>
     <string name="advice_less_note">Es kann auch andere Gründe haben.</string>
     <string name="advice_stop">Nicht mehr verfolgen</string>

@@ -11,7 +11,6 @@ import de.wg.metron.core.advice.Metric
 import de.wg.metron.core.advice.Rule
 import de.wg.metron.core.advice.Week
 import de.wg.metron.core.analysis.Level
-import java.time.DayOfWeek
 import java.time.LocalDate
 
 /** What the rules read from the daily values. */
@@ -75,13 +74,10 @@ class AdviceSource(private val dao: DayDao) {
             val source = comparable(LocalDate.ofEpochDay(reaction.epochDay)).lastOrNull()?.powerSource
             if (source != null) days = days.filter { it.powerSource == source }
         }
-        if (metric == Metric.WEAK_SIGNAL) {
-            val group = weekendOf(reaction)
-            if (group != null) days = days.filter { isWeekend(it.epochDay) == group }
-        }
         return when (metric) {
             Metric.RADIO -> days.mapNotNull { share(it.radioScreenOffMs, it.screenOffMs) }.take(AdviceLimits.FOLLOW_FULL_DAYS)
-            Metric.WEAK_SIGNAL -> days.mapNotNull { it.weakShare() }.take(AdviceLimits.FOLLOW_FULL_DAYS)
+            // Nothing a person does about reception shows in it.
+            Metric.WEAK_SIGNAL -> emptyList()
             else -> {
                 if (metric == Metric.POWER_SHARE) days = days.filter { (it.baseMah ?: 0.0) > 0 }
                 days = days.take(AdviceLimits.FOLLOW_FULL_DAYS)
@@ -99,22 +95,10 @@ class AdviceSource(private val dao: DayDao) {
         }
     }
 
-    /** True when the reception advice was about weekends, false about workdays, null about all days: as the rule says. */
-    private suspend fun weekendOf(reaction: ReactionEntity): Boolean? {
-        val then = AdviceRules.long(comparable(LocalDate.ofEpochDay(reaction.epochDay)).map { it.facts() }, emptyList())
-            .firstOrNull { it.rule == Rule.WEAK_SIGNAL }
-        return then?.workdays?.let { !it }
-    }
-
-    private fun isWeekend(epochDay: Long) =
-        LocalDate.ofEpochDay(epochDay).dayOfWeek.let { it == DayOfWeek.SATURDAY || it == DayOfWeek.SUNDAY }
-
     private fun share(part: Long?, whole: Long?): Double? =
         if (part == null || whole == null || whole <= 0) null else part.toDouble() / whole
 
     private fun DayEntity.weakMs(): Long? = signalNoneMs?.let { none -> signalPoorMs?.let { none + it } }
-
-    private fun DayEntity.weakShare(): Double? = share(weakMs(), signalTotalMs)
 
     private fun DayEntity.facts() = DayFacts(
         LocalDate.ofEpochDay(epochDay), lengthMs, baseMah, cellMah, radioScreenOffMs, screenOffMs, weakMs(), signalTotalMs,
