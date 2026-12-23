@@ -10,6 +10,7 @@ import android.provider.Settings
 import androidx.core.content.edit
 import de.wg.metron.core.advice.FixPage
 import de.wg.metron.core.analysis.FindingKind
+import de.wg.metron.core.tips.TipKind
 import de.wg.metron.data.AccessDetector
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,6 +22,12 @@ object AppSettings {
 
     /** Not in the SDK either. */
     const val ACTION_WIFI_CALLING = "android.settings.WIFI_CALLING_SETTINGS"
+
+    /** Pages of Android Settings the SDK does not list. */
+    const val ACTION_LOCK_SCREEN = "android.settings.LOCK_SCREEN_SETTINGS"
+    const val ACTION_DARK_THEME = "android.settings.DARK_THEME_SETTINGS"
+    const val ACTION_SCREEN_TIMEOUT = "android.settings.SCREEN_TIMEOUT_SETTINGS"
+    const val ACTION_SCANNING = "android.settings.LOCATION_SCANNING_SETTINGS"
 
     /** Android Settings marks the row with this key; the SDK does not list the extra. */
     private const val EXTRA_ROW = ":settings:fragment_args_key"
@@ -68,6 +75,19 @@ object AppSettings {
     fun open(context: Context, wanted: FixPage, pkg: String?) {
         if (chain(wanted).any { page -> intents(page, pkg).any { start(context, it) } }) return
         start(context, Intent(Settings.ACTION_SETTINGS))
+    }
+
+    /** The page with the switch of a tip, else the general one it hangs under, else the start of the settings. */
+    fun openTip(context: Context, kind: TipKind) {
+        val pages = when (kind) {
+            TipKind.ALWAYS_ON_DISPLAY -> listOf(ACTION_LOCK_SCREEN, Settings.ACTION_DISPLAY_SETTINGS)
+            TipKind.REFRESH_RATE, TipKind.BRIGHTNESS -> listOf(Settings.ACTION_DISPLAY_SETTINGS)
+            TipKind.DARK_THEME -> listOf(ACTION_DARK_THEME, Settings.ACTION_DISPLAY_SETTINGS)
+            TipKind.SCREEN_TIMEOUT -> listOf(ACTION_SCREEN_TIMEOUT, Settings.ACTION_DISPLAY_SETTINGS)
+            TipKind.WIFI_SCAN, TipKind.BLUETOOTH_SCAN ->
+                listOf(ACTION_SCANNING, Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+        }
+        if (pages.none { start(context, Intent(it)) }) start(context, Intent(Settings.ACTION_SETTINGS))
     }
 
     /** The page where usage access is allowed. */

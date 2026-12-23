@@ -68,6 +68,13 @@ class StoreScreenshotTest {
     @Test fun findings() = shoot("3_findings") { Findings(UiFixtures.deep.renamed()) }
     @Test fun battery() = shoot("4_battery") { Battery(UiFixtures.deep.renamed()) }
     @Test fun app() = shoot("5_app") {
-        AppDetailScreen(UiFixtures.appDeep.copy(name = "Earbuds", findings = UiFixtures.appDeep.findings.renamed()), {}, {}, {})
+        val detail = UiFixtures.appAdvised
+        val rows = detail.advice.rows.map { a ->
+            a.copy(name = "Earbuds", strong = false, finding = a.finding?.let { listOf(it).renamed().single() })
+        }
+        AppDetailScreen(
+            detail.copy(name = "Earbuds", findings = detail.findings.renamed(), advice = detail.advice.copy(rows = rows)),
+            {}, {}, {},
+        )
     }
 }

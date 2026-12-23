@@ -40,6 +40,25 @@ object AdviceLimits {
     const val ALWAYS_SHARE_EACH_WEEK = 0.03
     const val ALWAYS_SCREEN_MS_PER_DAY = 10L * 60 * 1000
 
+    // Derived by Metron: a limit of the findings crossed on half of the days, and on five, is the rule for this app.
+    const val OFTEN_SHARE = 0.5
+    const val MIN_OFTEN_DAYS = 5
+
+    // Apple Vitals: a personal range needs at least 7 days (support.apple.com/en-us/120142, read 2026-12-23).
+    const val MIN_VALID_DAYS_OFTEN = 7
+
+    // Derived by Metron: an app nobody opened is named from one percent of the battery use of four weeks.
+    const val UNUSED_SHARE = 0.01
+
+    // Derived by Metron: or from this much mobile data in the background in a week, half of CAUSE_MINIMUM.
+    const val UNUSED_DATA_PER_WEEK = 100 * MEGABYTE
+
+    // Derived by Metron: an exemption from battery optimisation matters from one percent of the battery use.
+    const val UNRESTRICTED_SHARE = 0.01
+
+    // Apple Vitals: at least 7 days, as above.
+    const val MIN_DAYS_UNRESTRICTED = 7
+
     // Derived by Metron: weak reception from a quarter of the time, on days with enough signal time.
     const val WEAK_SHARE = 0.25
     const val MIN_SIGNAL_MS = 4 * HOUR_MS

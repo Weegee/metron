@@ -82,6 +82,10 @@ abstract class DayDao {
     @Query("SELECT * FROM app_day WHERE appKey = :appKey AND epochDay BETWEEN :from AND :to ORDER BY epochDay")
     abstract suspend fun appDays(appKey: String, from: Long, to: Long): List<AppDayEntity>
 
+    /** Every app's rows of these days at once. */
+    @Query("SELECT * FROM app_day WHERE epochDay BETWEEN :from AND :to")
+    abstract suspend fun allAppDays(from: Long, to: Long): List<AppDayEntity>
+
     @Query(
         "SELECT (SELECT COUNT(*) FROM day) AS days, (SELECT COUNT(*) FROM app_day) AS appRows, " +
             "(SELECT IFNULL(SUM(LENGTH(appKey)), 0) FROM app_day) AS keyChars, (SELECT MIN(epochDay) FROM day) AS firstDay",

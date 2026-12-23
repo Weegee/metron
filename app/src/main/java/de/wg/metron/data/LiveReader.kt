@@ -7,6 +7,7 @@ import android.annotation.SuppressLint
 import android.app.AlarmManager
 import android.app.AppOpsManager
 import android.app.admin.DevicePolicyManager
+import android.app.usage.UsageStatsManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -15,6 +16,7 @@ import android.content.pm.PackageManager
 import android.content.res.Resources
 import android.os.BatteryManager
 import android.os.Build
+import android.os.PowerManager
 import android.provider.AlarmClock
 import android.provider.Settings
 import android.provider.Telephony
@@ -45,6 +47,21 @@ interface LiveReader {
 
     /** An app with a system image and no launcher icon: part of Android, not something a person opens. */
     fun isAndroidService(packageName: String): Boolean = false
+
+    /** An app that came with Android: the person cannot uninstall it or change its battery optimisation. */
+    fun isSystemApp(packageName: String): Boolean = true
+
+    /** True for an app with an icon to open it. */
+    fun hasLauncherIcon(packageName: String): Boolean = false
+
+    /** When the app was first installed on this phone; 0 when that cannot be told. */
+    fun installedMs(packageName: String): Long = 0
+
+    /** True when the app is exempt from battery optimisation, null when that cannot be told. */
+    fun batteryExempt(packageName: String): Boolean? = null
+
+    /** The apps that were on screen since [sinceMs], also while charging; empty when that cannot be told. */
+    fun shownSince(sinceMs: Long): Set<String> = emptySet()
 
     /** True for an app that offers a VPN: its service runs for as long as the VPN is connected. */
     fun isVpnApp(packageName: String): Boolean = false
@@ -115,6 +132,31 @@ class AndroidLiveReader(context: Context) : LiveReader {
     } catch (_: PackageManager.NameNotFoundException) {
         false
     }
+
+    override fun isSystemApp(packageName: String): Boolean = try {
+        val info = app.packageManager.getApplicationInfo(packageName, PackageManager.ApplicationInfoFlags.of(0))
+        info.flags and ApplicationInfo.FLAG_SYSTEM != 0
+    } catch (_: PackageManager.NameNotFoundException) {
+        true
+    }
+
+    override fun hasLauncherIcon(packageName: String): Boolean = app.packageManager.getLaunchIntentForPackage(packageName) != null
+
+    override fun installedMs(packageName: String): Long = try {
+        app.packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0)).firstInstallTime
+    } catch (_: PackageManager.NameNotFoundException) {
+        0
+    }
+
+    override fun batteryExempt(packageName: String): Boolean? =
+        app.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(packageName)
+
+    // Without usage access Android gives nothing, and the daily values decide alone.
+    override fun shownSince(sinceMs: Long): Set<String> = runCatching {
+        app.getSystemService(UsageStatsManager::class.java)
+            .queryAndAggregateUsageStats(sinceMs, System.currentTimeMillis())
+            .filterValues { it.lastTimeVisible >= sinceMs }.keys.toSet()
+    }.getOrDefault(emptySet())
 
     override fun isVpnApp(packageName: String): Boolean = try {
         val flags = PackageManager.PackageInfoFlags.of(PackageManager.GET_SERVICES.toLong())

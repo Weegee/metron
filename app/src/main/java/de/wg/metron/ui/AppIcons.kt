@@ -89,7 +89,7 @@ val SystemPart.symbol: Int
 fun PartSymbol(part: SystemPart, size: Dp = 40.dp) = Symbol(part.symbol, size, LocalChartColors.current.of(part))
 
 @Composable
-private fun Symbol(drawable: Int, size: Dp, color: Color? = null) {
+internal fun Symbol(drawable: Int, size: Dp, color: Color? = null) {
     val circle = if (color != null) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.secondaryContainer
     Box(Modifier.size(size).background(circle, CircleShape), contentAlignment = Alignment.Center) {
         Icon(painterResource(drawable), contentDescription = null, tint = color ?: MaterialTheme.colorScheme.onSecondaryContainer,

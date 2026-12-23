@@ -64,7 +64,10 @@ class SnapshotRepositoryTest {
     private fun battery() = BatteryReading(now, 64, 3_000_000, -200_000, -180_000, 300, 3900, false, 3, 2, 582, false)
         .copy(plugged = plugged, levelPercent = levelPercent)
 
-    private fun repo(access: AccessState, dump: DumpResult = DumpResult.Success(libRePods, DeepSource.ADB_GRANT, 900)) =
+    private fun repo(
+        access: AccessState, dump: DumpResult = DumpResult.Success(libRePods, DeepSource.ADB_GRANT, 900),
+        noteTips: suspend (Long) -> Unit = {},
+    ) =
         SnapshotRepository(
             db = db,
             readBattery = ::battery,
@@ -86,7 +89,24 @@ class SnapshotRepositoryTest {
             clock = { now },
             elapsedRealtime = { elapsed },
             bootId = { boot },
+            noteTips = noteTips,
         )
+
+    @Test
+    fun theTipsAreNotedOnceForEachStoredSnapshot() = runTest {
+        val noted = ArrayList<Pair<Long, Int>>()
+        val repo = repo(basic, noteTips = { noted += it to db.snapshots().count() })
+        repo.takeSnapshot()
+        assertEquals(SnapshotOutcome.Skipped, repo.takeSnapshot())
+        assertEquals(listOf(now to 1), noted)
+    }
+
+    @Test
+    fun aFailingNoteOfTheTipsKeepsTheSnapshot() = runTest {
+        val outcome = repo(basic, noteTips = { throw SecurityException("invented") }).takeSnapshot()
+        assertTrue(outcome is SnapshotOutcome.Saved)
+        assertEquals(1, db.snapshots().count())
+    }
 
     @Test
     fun basicWritesOnlyTheSnapshot() = runTest {

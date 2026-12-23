@@ -44,6 +44,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -184,6 +185,7 @@ fun MetronNavHost(
     val doneNote = stringResource(R.string.advice_done_note)
     val adviceHidden = stringResource(R.string.advice_hidden)
     val stopped = stringResource(R.string.advice_stopped)
+    val tipHidden = stringResource(R.string.tip_fine_done)
     fun offerUndo(message: String, takeBack: () -> Unit) {
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
@@ -214,6 +216,34 @@ fun MetronNavHost(
     val openAccess = { nav.navigate(Routes.SETUP) { launchSingleTop = true } }
     val openApp = { key: String -> nav.navigate(Routes.app(key)) }
     val openSystem = { part: SystemPart -> nav.navigate(Routes.system(part)) }
+    // What the person can do with a finding and a recommendation, on the Findings page and on an app's page.
+    fun hideFinding(finding: FindingUi) {
+        viewModel.hide(finding)
+        offerUndo(hidden) { viewModel.unhide(finding) }
+    }
+    fun fineFinding(finding: FindingUi) {
+        viewModel.markFine(finding)
+        val id = FindingMarks.fineId(finding.kind, finding.key)
+        val message = if (FindingMarks.appOf(id) != null) String.format(fineApp, finding.name) else fineRule
+        offerUndo(message) { viewModel.unmarkFine(id) }
+    }
+    val adviceActions = AdviceActions(
+        follow = { a -> viewModel.follow(a) { id -> offerUndo(doneNote) { viewModel.endReaction(id) } } },
+        hide = { a -> viewModel.hideAdvice(a) { id -> offerUndo(adviceHidden) { viewModel.endReaction(id) } } },
+        fine = { a ->
+            viewModel.fineAdvice(a)
+            val id = viewModel.fineIdOf(a)
+            val message = if (FindingMarks.appOf(id) != null) String.format(fineApp, a.name) else fineRule
+            offerUndo(message) { viewModel.unmarkFine(id) }
+        },
+        end = {
+            viewModel.endReaction(it.id)
+            offerUndo(stopped) { viewModel.resumeReaction(it.id) }
+        },
+        more = { if (it != SYSTEM_SUBJECT) openApp(it) else openSystem(SystemPart.CELL) },
+        change = { a, setting -> viewModel.askChange(a, setting, ::changed) },
+        takeBack = { viewModel.askTakeBack(it, ::changed) },
+    )
     CompositionLocalProvider(LocalAppIcons provides icons) { NavHost(
         nav,
         startDestination = Page.OVERVIEW.route,
@@ -231,41 +261,31 @@ fun MetronNavHost(
             HistoryPage(state, actions, viewModel::select, viewModel::showTab, openAccess, openApp, openSystem) { exportOpen = true }
         }
         composable(Page.FINDINGS.route) {
+            // The tips are worked out when their page comes to the front, also on the way back from Android's settings.
+            LifecycleResumeEffect(viewModel) {
+                viewModel.loadTips()
+                onPauseOrDispose {}
+            }
             FindingsPage(
                 state, actions, openAccess,
                 onOpen = { if (it.kind != FindingKind.MODEM_ACTIVE) openApp(it.key) else openSystem(SystemPart.CELL) },
-                onHide = { finding ->
-                    viewModel.hide(finding)
-                    offerUndo(hidden) { viewModel.unhide(finding) }
-                },
-                onFine = { finding ->
-                    viewModel.markFine(finding)
-                    val id = FindingMarks.fineId(finding.kind, finding.key)
-                    val message = if (FindingMarks.appOf(id) != null) String.format(fineApp, finding.name) else fineRule
-                    offerUndo(message) { viewModel.unmarkFine(id) }
-                },
+                onHide = ::hideFinding,
+                onFine = ::fineFinding,
                 onShowHidden = { state.hiddenFindings.forEach(viewModel::unhide) },
                 onReportAgain = { viewModel.unmarkFine(it.id) },
-                advice = AdviceActions(
-                    follow = { a -> viewModel.follow(a) { id -> offerUndo(doneNote) { viewModel.endReaction(id) } } },
-                    hide = { a -> viewModel.hideAdvice(a) { id -> offerUndo(adviceHidden) { viewModel.endReaction(id) } } },
-                    fine = { a ->
-                        viewModel.fineAdvice(a)
-                        val id = viewModel.fineIdOf(a)
-                        val message = if (FindingMarks.appOf(id) != null) String.format(fineApp, a.name) else fineRule
-                        offerUndo(message) { viewModel.unmarkFine(id) }
-                    },
-                    end = {
-                        viewModel.endReaction(it.id)
-                        offerUndo(stopped) { viewModel.resumeReaction(it.id) }
-                    },
-                    more = { if (it != SYSTEM_SUBJECT) openApp(it) else openSystem(SystemPart.CELL) },
-                    change = { a, setting -> viewModel.askChange(a, setting, ::changed) },
-                    takeBack = { viewModel.askTakeBack(it, ::changed) },
-                ),
+                advice = adviceActions,
                 problem = change?.step == ChangeStep.PROBLEM,
                 closeSheet = sheetDone,
                 onSheetClosed = { sheetDone = false },
+                tips = TipActions(
+                    openPage = { AppSettings.openTip(context, it) },
+                    openSource = { openPage(context, it) },
+                    hide = { kind ->
+                        viewModel.hideTip(kind, true)
+                        offerUndo(tipHidden) { viewModel.hideTip(kind, false) }
+                    },
+                    show = { viewModel.hideTip(it, false) },
+                ),
             )
         }
         composable(Page.BATTERY.route) {
@@ -277,10 +297,21 @@ fun MetronNavHost(
         }
         composable(Routes.APP) { entry ->
             val key = Uri.decode(entry.arguments?.getString("key").orEmpty())
+            // Values older than the reading of the front gives are read once on opening; no timer of its own.
+            LaunchedEffect(key) { viewModel.refresh(REFRESH_EVERY_MS) }
             val detail by remember(key) { viewModel.appDetail(key) }.collectAsStateWithLifecycle(null)
             detail?.let {
                 val pages = remember(key, it.isProtected, it.findings) { detailPages(context, it) }
-                AppDetailScreen(it, { nav.navigateUp() }, openAccess, { page -> AppSettings.open(context, page, key) }, pages)
+                AppDetailScreen(
+                    it, { nav.navigateUp() }, openAccess, { page -> AppSettings.open(context, page, key) }, pages,
+                    actions = AppPageActions(
+                        adviceActions, ::hideFinding, ::fineFinding, viewModel::unmarkFine, viewModel::showHidden,
+                    ),
+                    snackbar = snackbar,
+                    problem = change?.step == ChangeStep.PROBLEM,
+                    closeSheet = sheetDone,
+                    onSheetClosed = { sheetDone = false },
+                )
             }
         }
         composable(Routes.SYSTEM) { entry ->

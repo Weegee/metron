@@ -18,6 +18,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -43,8 +45,9 @@ import de.wg.metron.core.analysis.Level
 import de.wg.metron.data.ServiceState
 
 /**
- * One app since the charge: its finding first, then its activity as a timeline (structure C) and the values.
- * Values that need deep access sit in one locked row.
+ * One app: what is recommended for it from all spans, or why nothing is, then since the charge the findings without a
+ * recommendation, its activity as a timeline (structure C) and the values. Values that need deep access sit in one
+ * locked row.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -54,8 +57,16 @@ fun AppDetailScreen(
     onOpenAccess: () -> Unit,
     onOpenSettings: (FixPage) -> Unit,
     pages: List<FixPage> = listOf(FixPage.APP_BATTERY),
+    actions: AppPageActions = AppPageActions(),
+    snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    /** A question about a change shows what failed. */
+    problem: Boolean = false,
+    /** A change was made or found made: the open sheet goes. */
+    closeSheet: Boolean = false,
+    onSheetClosed: () -> Unit = {},
 ) {
-    Scaffold(topBar = {
+    val sheetState = rememberOpenSheet(problem, closeSheet, onSheetClosed)
+    Scaffold(snackbarHost = { SnackbarHost(snackbar) }, topBar = {
         TopAppBar(
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -78,11 +89,9 @@ fun AppDetailScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 NameNote(detail.nameKind)
-                detail.findings.forEach { FindingBox(it, format, detail.nowMs) }
+                AppRecommendations(detail, format, actions, onOpenAccess) { sheetState.opened = it }
+                findingsWithoutRow(detail).forEach { FindingBox(it, format, detail.nowMs) }
                 if (detail.sharesPending) Text(stringResource(R.string.shares_pending), style = MaterialTheme.typography.bodyLarge)
-                if (detail.restricted) {
-                    Text(stringResource(R.string.detail_restricted), style = MaterialTheme.typography.bodyLarge)
-                }
                 detail.timeline?.let {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         TimelineTitle(stringResource(if (it.share) R.string.detail_activity_share else R.string.detail_activity),
@@ -142,10 +151,11 @@ fun AppDetailScreen(
                             explain.of(R.string.fact_packages, R.string.info_packages, R.string.term_shared_uid, Counted.ALWAYS)))
                     })
                 }
-                if (detail.level != Level.DEEP) LockedRow(stringResource(R.string.locked_app_values), onOpenAccess)
+                if (detail.level != Level.DEEP && noAdvice(detail) != NoAdvice.LOCKED) LockedRow(stringResource(R.string.locked_app_values), onOpenAccess)
                 if (pages.isNotEmpty() && ownSettings(detail)) SettingsButtons(detail, pages, onOpenSettings)
             }
         }
+        AppSheet(detail, format, actions, sheetState)
     }
 }
 

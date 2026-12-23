@@ -39,6 +39,7 @@ import de.wg.metron.store.MetronDatabase
 import de.wg.metron.store.SnapshotRepository
 import de.wg.metron.store.upToLastDeep
 import de.wg.metron.core.advice.FollowResult
+import de.wg.metron.core.advice.Rule
 import de.wg.metron.store.AppDayEntity
 import kotlinx.coroutines.flow.first
 import java.io.File
@@ -714,7 +715,8 @@ class MainViewModelTest {
         }
         val other = open(null)
         settle { other().advice.isNotEmpty() }
-        assertEquals(listOf("vpn LONG"), other().spans())
+        // To be restricted for running all the time, and its service to be ended for being above the limit every day.
+        assertEquals(listOf(Rule.ALWAYS_BACKGROUND, Rule.OFTEN_OVER), other().advice.map { it.advice.rule })
         val vpn = open("org.example.vpn")
         settle { false }
         assertEquals(false, vpn().loading)
@@ -870,6 +872,38 @@ class MainViewModelTest {
             }
             repository.takeSnapshot()
         }
+    }
+
+    @Test
+    fun theAppPageHasTheRecommendationAndWhatWasHiddenComesBack() {
+        busyWeek()
+        val (vm, state) = open()
+        var page: AppDetailUi? = null
+        kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) {
+            vm.appDetail("org.example.sync").collect { page = it }
+        }
+        settle { page?.advice?.rows?.isNotEmpty() == true }
+        val row = page!!.advice.rows.single()
+        assertEquals(state().advice.single(), row)
+        assertTrue(page!!.advice.canChange)
+
+        vm.hideAdvice(row)
+        settle { page!!.advice.hiddenIds.isNotEmpty() }
+        assertEquals(emptyList<AdviceUi>(), page!!.advice.rows)
+        assertEquals(NoAdvice.HIDDEN, noAdvice(page!!))
+
+        vm.showHidden(page!!.advice.hiddenFindings, page!!.advice.hiddenIds)
+        settle { page!!.advice.rows.isNotEmpty() }
+        assertEquals(listOf(row), page!!.advice.rows)
+        assertEquals(emptyList<Long>(), page!!.advice.hiddenIds)
+    }
+
+    @Test
+    fun theAppPageTakesWhatIsAboutItsAppTheShortestSpanFirst() {
+        val (today, week, long) = UiFixtures.appAdvised.advice.rows
+        val other = week.copy(advice = week.advice.copy(subject = "org.example.music"))
+        val state = StartUiState(advice = listOf(long, other, week, today))
+        assertEquals(listOf(today, week, long), appAdvice(state, "org.example.pods").rows)
     }
 
     private fun asked(vm: MainViewModel, step: ChangeStep) = settle { vm.change.value?.step == step }
@@ -1136,32 +1170,34 @@ class MainViewModelTest {
         val vm = MainViewModel(context as android.app.Application, SavedStateHandle(), repository, detector) { now }
         var shown = StartUiState()
         kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) { vm.state.collect { shown = it } }
-        settle { shown.advice.size == 2 }
+        settle { shown.advice.size == 3 }
         return vm to { shown }
     }
 
     private fun StartUiState.spans() = advice.map { it.advice.subject.removePrefix("org.example.") + " " + it.advice.span }
 
-    private val both = listOf("music TODAY", "sync WEEK")
+    // Each action once: the service of the music app today, its data in the week.
+    private val both = listOf("music TODAY", "music WEEK", "sync WEEK")
+    private val withoutSync = listOf("music TODAY", "music WEEK")
 
     @Test
     fun whatWasFollowedIsMeasuredUntilItIsEnded() {
         val (vm, shown) = advised()
         assertEquals(both, shown().spans())
         var id = 0L
-        vm.follow(shown().advice[1]) { id = it }
+        vm.follow(shown().advice[2]) { id = it }
         settle { shown().followed.size == 1 && id > 0 }
-        assertEquals(listOf("music TODAY"), shown().spans())
+        assertEquals(withoutSync, shown().spans())
         assertEquals(FollowResult.Measuring::class, shown().followed.single().result::class)
         vm.endReaction(id)
         settle { shown().followed.isEmpty() }
         assertEquals(both, shown().spans())
         vm.resumeReaction(id)
         settle { shown().followed.size == 1 }
-        assertEquals(listOf("music TODAY"), shown().spans())
+        assertEquals(withoutSync, shown().spans())
         vm.endReaction(id)
         settle { shown().followed.isEmpty() }
-        // The finding of today goes with its recommendation; the longer one about the same app takes its place.
+        // The finding of today goes with its recommendation; what the week asks of the same app stays.
         vm.follow(shown().advice[0]) { id = it }
         settle { shown().findings.isEmpty() }
         assertEquals(emptyList<FindingKind>(), shown().findings.map { it.kind })
@@ -1175,9 +1211,9 @@ class MainViewModelTest {
     fun aHiddenWeekComesBackAfterSevenDays() {
         val (vm, shown) = advised()
         var id = 0L
-        vm.hideAdvice(shown().advice[1]) { id = it }
-        settle { shown().advice.size == 1 && id > 0 }
-        assertEquals(listOf("music TODAY"), shown().spans())
+        vm.hideAdvice(shown().advice[2]) { id = it }
+        settle { shown().advice.size == 2 && id > 0 }
+        assertEquals(withoutSync, shown().spans())
         val kept = runBlocking { db.days().observeReactions().first() }.single()
         fun hiddenFor(days: Long) = runBlocking {
             repository.endReaction(id)
@@ -1185,9 +1221,9 @@ class MainViewModelTest {
         }
         hiddenFor(6)
         settle { false }
-        assertEquals(listOf("music TODAY"), shown().spans())
+        assertEquals(withoutSync, shown().spans())
         hiddenFor(7)
-        settle { shown().advice.size == 2 }
+        settle { shown().advice.size == 3 }
         assertEquals(both, shown().spans())
     }
 
@@ -1201,10 +1237,68 @@ class MainViewModelTest {
     }
 
     @Test
+    fun whatAndroidSaysNowDecidesAboutUnusedAndExemptApps() {
+        access = UiFixtures.accessUsage
+        usage = emptyList()
+        val hour = 60 * 60_000L
+        fun row(day: Long, name: String, power: Double, cpu: Long) =
+            AppDayEntity(day, "org.example.$name", power, 0, 0, cpu, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+        runBlocking {
+            for (ago in 1..28) {
+                val day = today - ago
+                db.days().keep(
+                    DayEntity(day, "DEEP", "CHECKIN", 24 * hour, 50, null, null, null, null, null, null, null, 1000.0, null, null, null),
+                    listOf(row(day, "music", 100.0, 3 * hour), row(day, "sync", 1.0, 0)),
+                )
+            }
+            repository.takeSnapshot()
+        }
+        val detector = object : AccessDetector(context) {
+            override fun current() = access
+        }
+        fun rules(system: Boolean = false, exempt: Boolean = true, opened: Set<String> = emptySet(), installed: Long = 0): List<Rule> {
+            val reader = object : LiveReader {
+                override fun services(fromMs: Long, toMs: Long) = emptyMap<String, ServiceState>()
+                override fun backgroundRestricted(packageName: String): Boolean? = null
+                override fun isSystemApp(packageName: String) = system
+                override fun hasLauncherIcon(packageName: String) = true
+                override fun batteryExempt(packageName: String) = exempt
+                override fun shownSince(sinceMs: Long) = opened
+                override fun installedMs(packageName: String) = installed
+            }
+            val vm = MainViewModel(context as android.app.Application, SavedStateHandle(), repository, detector, reader) { now }
+            var shown = StartUiState()
+            kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) { vm.state.collect { shown = it } }
+            settle { shown.advice.isNotEmpty() }
+            return shown.advice.map { it.advice.rule }
+        }
+        assertEquals(listOf(Rule.UNUSED, Rule.OFTEN_OVER, Rule.UNRESTRICTED), rules())
+        // The exemption was ended in Android's settings.
+        assertEquals(listOf(Rule.UNUSED, Rule.OFTEN_OVER), rules(exempt = false))
+        // Opened on the charger, which the daily values do not see: it runs all the time, but it is used.
+        assertEquals(
+            listOf(Rule.ALWAYS_BACKGROUND, Rule.OFTEN_OVER, Rule.UNRESTRICTED), rules(opened = setOf("org.example.music")),
+        )
+        assertEquals(listOf(Rule.ALWAYS_BACKGROUND, Rule.OFTEN_OVER), rules(system = true))
+        // Installed a week ago: nobody can say it was not used for four weeks.
+        assertFalse(Rule.UNUSED in rules(installed = now - 7L * 24 * 60 * 60 * 1000))
+        // Who follows or hides stopping the app after a finding of today is not asked for it again by the days before.
+        for (kind in listOf("FOLLOWED", "HIDDEN")) {
+            val answered = ReactionEntity(
+                kind = kind, span = "TODAY", rule = "FINDING", finding = "STUCK_WAKELOCK", metric = "WAKELOCK",
+                subject = "org.example.music", atMs = now, epochDay = today, measured = 1.0, normal = null,
+            )
+            val id = runBlocking { repository.react(answered) }
+            assertEquals(kind, listOf(Rule.UNUSED, Rule.UNRESTRICTED), rules())
+            runBlocking { repository.endReaction(id) }
+        }
+    }
+
+    @Test
     fun aRemovedAppGetsNoRecommendationAndIsNotCounted() {
         val (vm, shown) = advised()
-        assertEquals(2, openCount(shown()))
-        vm.follow(shown().advice[1])
+        assertEquals(3, openCount(shown()))
+        vm.follow(shown().advice[2])
         settle { shown().followed.size == 1 }
         remove("music")
         remove("sync")

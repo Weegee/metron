@@ -30,10 +30,10 @@ class MeasureRunTest(unittest.TestCase):
         self.assertIn("1000 ms in 9 s", done.stdout)
 
     def test_over_the_limit(self):
-        done = self.run_with("run 84 52 3 14 server 0 0 0 0 seconds 9")
+        done = self.run_with("run 96 60 3 14 server 0 0 0 0 seconds 9")
         self.assertEqual(done.returncode, 1)
-        self.assertIn("more than 1080 ms", done.stderr)
-        self.assertEqual(self.run_with("run 84 52 3 14 server 0 0 0 0 seconds 9", "--max-ms", "1400").returncode, 0)
+        self.assertIn("more than 1500 ms", done.stderr)
+        self.assertEqual(self.run_with("run 96 60 3 14 server 0 0 0 0 seconds 9", "--max-ms", "1600").returncode, 0)
 
     def test_without_a_reading_there_is_no_limit(self):
         done = self.run_with("run 84 52 0 0 server 0 0 0 0 seconds 9")

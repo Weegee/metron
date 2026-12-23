@@ -7,7 +7,9 @@ set -euo pipefail
 
 prog=${0##*/}
 pkg=de.wg.metron
-max=1080
+# 0.2.0 took 1080 and 1240 ms with a reading, 0.3.0 1260 and 1360 ms (Pixel 8 Pro, 2026-12-23): the time changes
+# with the clock speed of the processor, so the limit lies about a tenth above the highest.
+max=1500
 usage() {
   cat <<EOF
 Usage: $prog [--package NAME] [--max-ms N]
@@ -15,10 +17,11 @@ Usage: $prog [--package NAME] [--max-ms N]
 Measure the CPU time of one background run of Metron on the connected phone (needs adb).
 Close Metron first. A run within 5 minutes of the last reading takes no new one and costs less, and so
 does a run on a charger (USB too) at an unchanged level, for up to 2 hours; the output says which kind it was.
-For a reading, connect adb over Wi-Fi, unplug the cable and wait 5 minutes.
+For a reading, connect adb over Wi-Fi, unplug the cable and wait 5 minutes. The first run after an update
+may take twice as long: run it again.
 
   --package NAME  the app to measure (default $pkg)
-  --max-ms N      fail when Metron itself needs more than N ms with a reading (default $max, 0.2.0 on a Pixel 8 Pro)
+  --max-ms N      fail when Metron itself needs more than N ms with a reading (default $max, for a Pixel 8 Pro)
   -h, --help      show this help
 
 Exit status: 0 measured, and under the limit when there was a reading,

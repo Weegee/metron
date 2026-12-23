@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.core.advice
 
+import de.wg.metron.core.analysis.FindingKind
+
 /** Whether a measurement shows how much a recommendation saves. */
 enum class Proof { NOT_PROVEN, PROVEN }
 
@@ -24,9 +26,30 @@ enum class AdviceKind(val evidence: Evidence) {
     RESTRICT(Evidence.NOT_PROVEN),
     WIFI_CALLING(Evidence.NOT_PROVEN),
     NETWORK(Evidence.NOT_PROVEN),
+    UNINSTALL(Evidence.NOT_PROVEN),
+    OPTIMISE(Evidence.NOT_PROVEN),
 }
 
-val Advice.kind: AdviceKind get() = kindOf(cause)
+val Advice.kind: AdviceKind
+    get() = when (rule) {
+        Rule.UNUSED -> AdviceKind.UNINSTALL
+        Rule.UNRESTRICTED -> AdviceKind.OPTIMISE
+        else -> kindOf(cause)
+    }
+
+/**
+ * The action that [rule] asked for when it named [metric]; null where only its cause can tell, which is not kept.
+ * As [Advice.kind], for what is left of a recommendation once it was answered.
+ */
+fun kindOf(rule: Rule, metric: Metric): AdviceKind? = when (rule) {
+    Rule.UNUSED -> AdviceKind.UNINSTALL
+    Rule.UNRESTRICTED -> AdviceKind.OPTIMISE
+    Rule.MORE_POWER, Rule.MORE_DATA -> null
+    Rule.FINDING, Rule.OFTEN_OVER, Rule.MORE_BACKGROUND, Rule.ALWAYS_BACKGROUND, Rule.WEAK_SIGNAL -> kindOf(metric)
+}
+
+/** The action that answers a finding of this kind. */
+val FindingKind.action: AdviceKind get() = kindOf(AdviceRules.metricOf(this))
 
 internal fun kindOf(cause: Metric): AdviceKind = when (cause) {
     Metric.CPU, Metric.WAKELOCK -> AdviceKind.STOP

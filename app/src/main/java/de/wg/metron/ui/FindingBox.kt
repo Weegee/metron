@@ -22,10 +22,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.pluralStringResource
 import de.wg.metron.core.advice.Advice
 import de.wg.metron.core.advice.AdviceKind
+import de.wg.metron.core.advice.measurable
+import de.wg.metron.core.analysis.Thresholds
 import de.wg.metron.core.advice.AdviceLimits
 import de.wg.metron.core.advice.Proof
 import de.wg.metron.core.advice.kind
@@ -97,32 +100,41 @@ fun findingText(f: FindingUi, format: Format, nowMs: Long): String {
     }
 }
 
-/** A row of the Findings page: what to do or what it is about, one tap away from the rest. */
+/** A row of the Findings page and of an app's page: what to do or what it is about, one tap away from the rest. */
 @Composable
 internal fun AdviceRow(
-    title: String, text: String, values: String?, strong: Boolean, modifier: Modifier, onClick: () -> Unit,
+    title: String, text: String, values: String?, strong: Boolean, modifier: Modifier,
+    /** Null: the row opens nothing and says all there is. */
+    onClick: (() -> Unit)?,
     /** A dimmed last line, such as that the saving is not proven. */
     note: String? = null,
+    /** A small first line, such as how far back the row looks. */
+    above: String? = null,
     lead: @Composable () -> Unit,
 ) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = if (strong) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerLow,
-        contentColor = if (strong) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface,
-    ) {
+    val color = if (strong) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerLow
+    val content = if (strong) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface
+    val shape = RoundedCornerShape(16.dp)
+    val body: @Composable () -> Unit = {
         Row(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             lead()
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
+                if (above != null) Text(above, style = MaterialTheme.typography.labelMedium,
+                    color = LocalContentColor.current.copy(alpha = 0.75f))
+                Text(title, style = MaterialTheme.typography.titleMedium.splitByRule())
                 Text(text, style = MaterialTheme.typography.bodyMedium)
                 if (values != null) Text(values, style = MaterialTheme.typography.bodyMedium)
                 if (note != null) Text(note, style = MaterialTheme.typography.bodySmall,
                     color = LocalContentColor.current.copy(alpha = 0.75f))
             }
-            Icon(painterResource(R.drawable.ic_chevron), contentDescription = null)
+            if (onClick != null) Icon(painterResource(R.drawable.ic_chevron), contentDescription = null)
         }
+    }
+    if (onClick != null) {
+        Surface(onClick, modifier.fillMaxWidth(), shape = shape, color = color, contentColor = content, content = body)
+    } else {
+        // Read as one by a screen reader, like the rows that open something.
+        Surface(modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, shape, color, content, content = body)
     }
 }
 
@@ -167,6 +179,8 @@ internal fun adviceAction(advice: Advice, name: String): String {
         AdviceKind.RESTRICT -> R.string.advice_action_restrict
         AdviceKind.WIFI_CALLING -> R.string.advice_action_wifi_calling
         AdviceKind.NETWORK -> R.string.advice_action_radio
+        AdviceKind.UNINSTALL -> R.string.advice_action_uninstall
+        AdviceKind.OPTIMISE -> R.string.advice_action_optimise
     }
     return stringResource(id, name)
 }
@@ -175,10 +189,8 @@ internal fun adviceAction(advice: Advice, name: String): String {
 @Composable
 internal fun adviceEvidence(advice: Advice): String? {
     if (advice.kind.evidence.proof == Proof.PROVEN) return null
-    // What is measured after Wi-Fi calling is the reception, which it does not change.
-    return stringResource(
-        if (advice.kind == AdviceKind.WIFI_CALLING) R.string.advice_unproven_unchecked else R.string.advice_unproven,
-    )
+    // Where the days after it can show nothing, as after Wi-Fi calling, Metron does not say that it checks.
+    return stringResource(if (advice.measurable) R.string.advice_unproven else R.string.advice_unproven_unchecked)
 }
 
 /** The same in two words, for a row of the list. */
@@ -224,12 +236,23 @@ internal fun adviceFinding(a: AdviceUi, format: Format, nowMs: Long): String {
             },
         )
         Rule.MORE_POWER, Rule.FINDING -> stringResource(R.string.advice_more_power, a.name, times())
+        Rule.MORE_BACKGROUND -> stringResource(R.string.advice_more_background, a.name, times())
+        Rule.OFTEN_OVER -> stringResource(R.string.advice_often_over, a.name, advice.overDays, advice.basis)
+        Rule.UNUSED -> stringResource(R.string.advice_unused, a.name)
+        Rule.UNRESTRICTED -> stringResource(R.string.advice_unrestricted, a.name)
     }
 }
 
 /** Measured and normal value in one line; only the normal one where the finding's sentence names the other. */
 @Composable
 internal fun adviceValues(advice: Advice, format: Format): String {
+    val name = stringResource(metricName(advice.metric))
+    when (advice.rule) {
+        Rule.OFTEN_OVER -> return stringResource(R.string.advice_over_limit, name)
+        Rule.UNUSED, Rule.UNRESTRICTED ->
+            return stringResource(R.string.advice_total, name, adviceAmount(advice, advice.metric, advice.value, format))
+        else -> Unit
+    }
     val normal = advice.normal ?: return stringResource(R.string.advice_normal_unknown)
     if (advice.rule == Rule.FINDING) {
         return stringResource(R.string.advice_normally, adviceAmount(advice, advice.metric, normal, format))
@@ -239,8 +262,33 @@ internal fun adviceValues(advice: Advice, format: Format): String {
         false -> R.string.advice_values_workdays
         null -> R.string.advice_values
     }
-    return stringResource(text, adviceAmount(advice, advice.metric, advice.value, format),
+    val values = stringResource(text, adviceAmount(advice, advice.metric, advice.value, format),
         adviceAmount(advice, advice.metric, normal, format))
+    // The sentence above does not say what is measured.
+    return if (advice.rule == Rule.MORE_BACKGROUND) stringResource(R.string.advice_named, name, values) else values
+}
+
+/** The limit of the findings that [kind] stands for, as a sentence. */
+@Composable
+private fun limitText(kind: FindingKind, format: Format): String {
+    fun per(value: Double) = format.number(value, 0)
+    return when (kind) {
+        FindingKind.BACKGROUND_CPU -> stringResource(R.string.advice_limit_cpu, format.duration(Thresholds.BACKGROUND_CPU_MIN_MS),
+            format.percent(Thresholds.BACKGROUND_CPU_WINDOW_SHARE * 100))
+        FindingKind.STUCK_WAKELOCK -> stringResource(R.string.advice_limit_stuck, format.duration(Thresholds.STUCK_WAKELOCK_MS))
+        FindingKind.LONG_WAKELOCKS ->
+            stringResource(R.string.advice_limit_awake, format.duration(Thresholds.LONG_WAKELOCKS_MS_PER_DAY))
+        FindingKind.FREQUENT_WAKEUPS -> stringResource(R.string.advice_limit_wakeups, per(Thresholds.WAKEUPS_PER_HOUR))
+        FindingKind.WIFI_SCANS -> stringResource(R.string.advice_limit_scans, per(Thresholds.WIFI_SCANS_PER_HOUR))
+        FindingKind.FREQUENT_JOBS -> stringResource(R.string.advice_limit_jobs, per(Thresholds.JOBS_PER_HOUR))
+        FindingKind.BACKGROUND_GPS -> stringResource(R.string.advice_limit_gps, format.duration(Thresholds.BACKGROUND_GPS_MIN_MS))
+        FindingKind.LONG_FOREGROUND_SERVICE ->
+            stringResource(R.string.advice_limit_service, format.duration(Thresholds.FOREGROUND_SERVICE_MS_PER_DAY))
+        FindingKind.BACKGROUND_DATA ->
+            stringResource(R.string.advice_limit_data, format.megabytes(Thresholds.BACKGROUND_DATA_BYTES_PER_DAY))
+        // No app has this one.
+        FindingKind.MODEM_ACTIVE -> ""
+    }
 }
 
 /** Why the action is this one, one sentence per reason; empty when the finding says it all. */
@@ -253,7 +301,12 @@ internal fun adviceReasons(advice: Advice, format: Format): List<String> {
         reasons += stringResource(R.string.advice_cause, stringResource(metricName(advice.cause)),
             adviceAmount(advice, advice.cause, causeValue, format), adviceAmount(advice, advice.cause, causeNormal, format))
     }
-    if (advice.rule == Rule.MORE_POWER) reasons += stringResource(R.string.advice_not_screen)
+    val screenRuledOut = advice.rule == Rule.MORE_POWER ||
+        advice.rule == Rule.MORE_BACKGROUND && (advice.cause == Metric.CPU || advice.cause == Metric.GPS)
+    if (screenRuledOut) reasons += stringResource(R.string.advice_not_screen)
+    if (advice.rule == Rule.OFTEN_OVER) advice.finding?.let { reasons += limitText(it, format) }
+    if (advice.rule == Rule.UNUSED) reasons += stringResource(R.string.advice_unused_caveat)
+    if (advice.rule == Rule.UNRESTRICTED) reasons += stringResource(R.string.advice_unrestricted_reason)
     if (advice.rule == Rule.WEAK_SIGNAL) reasons += stringResource(R.string.advice_weak_share)
     val cell = advice.cellShare
     val other = advice.cellShareOther
