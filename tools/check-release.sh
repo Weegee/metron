@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Check a release APK: no network or storage permission, the version of gradle.properties, not debuggable,
+# Check a release APK: no network or storage permission, the version of gradle.properties, not debuggable, not over the size limit,
 # the Shizuku helper class still in the code, and a signature that is not the debug key (unless --debug-key is given). With --cert-sha256 FILE the
 # signing certificate must also match the fingerprint in FILE.
 set -euo pipefail
 
 prog=${0##*/}
+max_bytes=4000000
 usage() {
   cat <<EOF
 Usage: $prog [--debug-key | --cert-sha256 FILE] APK
@@ -84,6 +85,14 @@ case $badging in
   *application-debuggable*) bad "the APK is debuggable: build the release type (make release)" ;;
   *) ok "not debuggable" ;;
 esac
+
+# A library that makes the APK much larger should not slip in unseen; raise the limit on purpose.
+size=$(stat -c %s "$apk")
+if [ "$size" -le "$max_bytes" ]; then
+  ok "size $((size / 1000)) kB, at most $((max_bytes / 1000)) kB"
+else
+  bad "the APK has $((size / 1000)) kB, more than $((max_bytes / 1000)) kB: check new libraries, or raise max_bytes in ${0##*/}"
+fi
 
 # Shizuku creates the helper by its class name, which R8 cannot see: without the keep rule it strips the class.
 helper=de.wg.metron.data.shell.ShellUserService
