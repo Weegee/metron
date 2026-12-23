@@ -80,6 +80,30 @@ data class AdviceUi(
     val advice: Advice, val name: String, val packageName: String?, val strong: Boolean, val finding: FindingUi?,
 )
 
+/** What the pages of the apps need beyond what the Findings page shows. */
+data class PerAppUi(
+    /** As [StartUiState.advice], but of every span, before the Findings page picks the shortest per subject. */
+    val advice: List<AdviceUi> = emptyList(),
+    /** By subject: the ids of what hides a recommendation for a while. */
+    val hidden: Map<String, List<Long>> = emptyMap(),
+    /** Days still to come until four weeks are known, all of them before the first daily value; null while unread. */
+    val missingDays: Int? = null,
+)
+
+/** What the section with the recommendations on the page of one app is made of. */
+data class AppAdviceUi(
+    /** Each action once, from the shortest span that asks for it. */
+    val rows: List<AdviceUi> = emptyList(),
+    val followed: List<FollowedUi> = emptyList(),
+    val changes: List<ChangedUi> = emptyList(),
+    /** The id to report the app again; null unless it was called fine. */
+    val fineId: String? = null,
+    val hiddenFindings: List<FindingUi> = emptyList(),
+    val hiddenIds: List<Long> = emptyList(),
+    val missingDays: Int? = null,
+    val canChange: Boolean = false,
+)
+
 /** Something the person did, and what the days since show. */
 data class FollowedUi(
     val id: Long, val metric: Metric, val rule: Rule, val finding: FindingKind?, val subject: String, val name: String,
@@ -140,6 +164,7 @@ data class StartUiState(
     val days: DaysUi? = null,
     /** What helps, without what was hidden, called fine or is being measured. */
     val advice: List<AdviceUi> = emptyList(),
+    val perApp: PerAppUi = PerAppUi(),
     val followed: List<FollowedUi> = emptyList(),
     /** The tips for the settings of the phone; null until the page that shows them has asked. */
     val tips: TipsUi? = null,
@@ -207,6 +232,7 @@ data class AppDetailUi(
     val sharesPending: Boolean = false,
     val noCpu: Boolean = false,
     val cpuUnattributed: Boolean = false,
+    val advice: AppAdviceUi = AppAdviceUi(),
 )
 
 data class SystemDetailUi(

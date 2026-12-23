@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -95,6 +96,30 @@ class PagesContentTest {
     fun tooLittleDataNamesTheDaysStillMissing() {
         show { Findings(UiFixtures.adviceMissing) }
         exists(context.resources.getQuantityString(R.plurals.advice_missing, 9, 9), 2)
+    }
+
+    @Test
+    fun ofAWeekThreeStandThereAndOneLineOpensTheRest() {
+        val one = UiFixtures.advice.advice[2]
+        val week = (1..7).map { one.copy(advice = one.advice.copy(subject = "org.example.app$it"), name = "App no. $it") }
+        val state = UiFixtures.noFindings.copy(advice = week)
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent { MetronTheme { Findings(state) } }
+        exists("App no. ", 3)
+        assertEquals(7, openCount(state))
+        compose.onNodeWithText(context.getString(R.string.advice_show_all, 7)).assertHeightIsAtLeast(48.dp).performClick()
+        exists("App no. 7", 1)
+        exists(context.getString(R.string.advice_show_all, 7), 0)
+        restoration.emulateSavedInstanceStateRestore()
+        exists("App no. 7", 1)
+    }
+
+    @Test
+    @Config(qualifiers = "de-w411dp-h2000dp")
+    fun theLineThatOpensTheRestIsGerman() {
+        val one = UiFixtures.advice.advice[3]
+        show { Findings(UiFixtures.noFindings.copy(advice = List(4) { one.copy(advice = one.advice.copy(subject = "s$it")) })) }
+        exists("Alle 4 zeigen", 1)
     }
 
     @Test

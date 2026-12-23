@@ -624,6 +624,14 @@
     <string name="advice_hidden">Hidden</string>
     <string name="advice_more">App details and settings</string>
     <string name="advice_more_radio">More about the mobile network</string>
+    <string name="app_advice_title">Recommendations</string>
+    <string name="app_advice_protected">This app needs to keep running, so Metron recommends nothing.</string>
+    <string name="app_advice_removed">This app was removed, so there is nothing to recommend.</string>
+    <string name="app_advice_fine">You called this app fine.</string>
+    <string name="app_advice_hidden">You have hidden what Metron found here.</string>
+    <string name="app_advice_none">Nothing stands out: not since the charge and not in the last 4 weeks.</string>
+    <string name="app_advice_no_action">Metron has no recommendation for the finding below.</string>
+    <string name="advice_show_all">Show all %1$d</string>
     <plurals name="advice_measuring">
         <item quantity="one">Measuring, %1$d more day</item>
         <item quantity="other">Measuring, %1$d more days</item>

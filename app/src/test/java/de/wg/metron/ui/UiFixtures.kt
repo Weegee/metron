@@ -154,10 +154,44 @@ object UiFixtures {
         timeline = appTimeline(), wakelockCount = 2,
     )
 
+    /** [appDeep] with a recommendation of every span. */
+    val appAdvised by lazy {
+        appDeep.copy(
+            advice = AppAdviceUi(
+                rows = listOf(
+                    advice(Span.TODAY, Rule.FINDING, "org.example.pods", Metric.CPU, 142.0 * MIN, 21.0 * MIN, "LibrePods", appDeep.findings[0]),
+                    advice(Span.WEEK, Rule.MORE_DATA, "org.example.pods", Metric.BACKGROUND_DATA, 420_000_000.0, 60_000_000.0, "LibrePods"),
+                    advice(Span.LONG, Rule.ALWAYS_BACKGROUND, "org.example.pods", Metric.POWER_SHARE, 0.09, 0.01, "LibrePods"),
+                ),
+                missingDays = 0,
+            ),
+        )
+    }
+
+    /** Nothing to recommend and nothing found. */
+    val appNothing get() = appDeep.copy(findings = emptyList(), advice = AppAdviceUi(missingDays = 0))
+
+    val appProtected get() = appDeep.copy(isProtected = true, advice = AppAdviceUi(missingDays = 0))
+
+    /** One action is being measured again, set by Metron, another one was done by hand and helped. */
+    val appMeasuring get() = appNothing.copy(
+        advice = AppAdviceUi(
+            changes = listOf(
+                changed(11, Setting.BACKGROUND_USE, "pods", "LibrePods", now - 60 * MIN, true, Metric.POWER,
+                    FollowResult.Measuring(5.0, 3, 7)),
+            ),
+            followed = listOf(
+                followed(1, "org.example.pods", "LibrePods", Metric.BACKGROUND_DATA, FollowResult.Less(9_000_000.0, 3_000_000.0, 9)),
+            ),
+            missingDays = 0,
+        ),
+    )
+
     val appUsage = AppDetailUi(
         key = "org.example.music", name = "Tidal", nowMs = now, level = Level.USAGE, app = usageApps[1],
         findings = listOf(FindingUi(FindingKind.BACKGROUND_DATA, "org.example.music", "Tidal", 283_000_000.0, since)),
         timeline = timeline(false), wakelockCount = null, service = ServiceState.Ended(since + 613 * MIN, 100 * MIN), restricted = true,
+        advice = AppAdviceUi(missingDays = 0),
     )
 
     val systemDeep = SystemDetailUi(
@@ -339,7 +373,7 @@ object UiFixtures {
     )
 
     val appEarly = appDeep.copy(
-        findings = emptyList(), sharesPending = true, app = appDeep.app!!.copy(sharePercent = null),
+        findings = emptyList(), advice = AppAdviceUi(missingDays = 9), sharesPending = true, app = appDeep.app!!.copy(sharePercent = null),
         timeline = appDeep.timeline!!.copy(points = timeline(true).points, share = false, yMax = 100),
     )
 

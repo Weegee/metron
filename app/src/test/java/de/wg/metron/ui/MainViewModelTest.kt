@@ -872,6 +872,40 @@ class MainViewModelTest {
         }
     }
 
+    @Test
+    fun theAppPageHasTheRecommendationAndWhatWasHiddenComesBack() {
+        busyWeek()
+        val (vm, state) = open()
+        var page: AppDetailUi? = null
+        kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) {
+            vm.appDetail("org.example.sync").collect { page = it }
+        }
+        settle { page?.advice?.rows?.isNotEmpty() == true }
+        val row = page!!.advice.rows.single()
+        assertEquals(state().advice.single(), row)
+        assertTrue(page!!.advice.canChange)
+
+        vm.hideAdvice(row)
+        settle { page!!.advice.hiddenIds.isNotEmpty() }
+        assertEquals(emptyList<AdviceUi>(), page!!.advice.rows)
+        assertEquals(NoAdvice.HIDDEN, noAdvice(page!!))
+
+        vm.showHidden(page!!.advice.hiddenFindings, page!!.advice.hiddenIds)
+        settle { page!!.advice.rows.isNotEmpty() }
+        assertEquals(listOf(row), page!!.advice.rows)
+        assertEquals(emptyList<Long>(), page!!.advice.hiddenIds)
+    }
+
+    @Test
+    fun theAppPageTakesEveryActionOnceFromItsShortestSpan() {
+        val (today, week, long) = UiFixtures.appAdvised.advice.rows
+        // The same action of a longer span, and another app's recommendation.
+        val again = today.copy(advice = today.advice.copy(span = de.wg.metron.core.advice.Span.LONG))
+        val other = week.copy(advice = week.advice.copy(subject = "org.example.music"))
+        val state = StartUiState(perApp = PerAppUi(advice = listOf(again, long, other, week, today)))
+        assertEquals(listOf(today, week, long), appAdvice(state, "org.example.pods").rows)
+    }
+
     private fun asked(vm: MainViewModel, step: ChangeStep) = settle { vm.change.value?.step == step }
 
     @Test

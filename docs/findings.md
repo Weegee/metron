@@ -62,7 +62,18 @@ Background data applies to all apps that share an app ID; the question names the
 
 A recommendation names what to do, the measured value, your normal value and the reason. The normal value is the
 middle value (median), so that one unusual day does not move it. Days under 4 hours do not count. Of a week and of
-four weeks, at most three are shown each.
+four weeks, the **Findings** page shows three each; **Show all** opens the rest.
+
+## Recommendations on an app's page
+
+The page of an app, opened from the overview, lists under **Recommendations** everything that applies to it: since the
+charge, over 7 days and over 4 weeks. An action stands there once, from the shortest of these. A tap opens the same
+sheet as on **Findings**, and what you followed for this app stands below. Opening a page with values older than 5
+minutes reads them again.
+
+Where nothing is recommended, one line says why: the app needs to keep running or was removed, it is restricted or
+being measured, you called it fine or hid it (with a button to bring it back), days are still missing for the
+comparison, the access level does not allow it, or nothing stands out.
 
 | Rule | When it appears | Normal value |
 | --- | --- | --- |

@@ -15,6 +15,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import de.wg.metron.MetronApp
 import de.wg.metron.change.ChangeResult
 import de.wg.metron.change.SettingChanges
+import de.wg.metron.core.advice.AdviceLimits
 import de.wg.metron.core.advice.Setting
 import de.wg.metron.core.advice.SettingState
 import de.wg.metron.core.advice.setting
@@ -200,12 +201,12 @@ class MainViewModel(
         // A service that has ended is a fact in the detail, not something to act on at the top.
         fun List<FindingUi>.toActOn() =
             filterNot { it.kind == FindingKind.LONG_FOREGROUND_SERVICE && now[it.key] is ServiceState.Ended }
+        fun List<AdviceUi>.toAct() = filterNot { a -> a.finding?.let { listOf(it).toActOn().isEmpty() } == true }
         s.copy(updating = running.all > 0, pulling = running.byHand > 0, tab = ListTab.valueOf(tab), saveFailed = unsaved,
             services = now, findings = s.findings.toActOn(),
             hiddenFindings = s.hiddenFindings.toActOn(),
-            advice = s.advice.filterNot { a ->
-                a.finding?.let { listOf(it).toActOn().isEmpty() } == true
-            })
+            advice = s.advice.toAct(),
+            perApp = s.perApp.copy(advice = s.perApp.advice.toAct()))
     }.combine(days.onStart { emit(null) }) { s, kept -> s.copy(days = kept) }
         .combine(tips) { s, t -> s.copy(tips = t) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StartUiState())
@@ -556,9 +557,12 @@ class MainViewModel(
         val shownFindings = stillThere.filterNot { (it.kind.name to it.subject) in followedFindings }.map(::shown)
         val today = todayAdvice(stillThere, report, latest, daily)
         val inUse = live.inUse()
-        val wanted = (today + daily?.longer?.advice.orEmpty().filterNot { fine(current, it) })
+        val reactions = daily?.reactions.orEmpty()
+        val asked = (today + daily?.longer?.advice.orEmpty().filterNot { fine(current, it) })
             .filterNot { gone(it.subject) }
-            .filterNot { a -> measuring.any { matches(it, a) } || hiddenByReaction(daily?.reactions.orEmpty(), a) }
+            .filterNot { a -> measuring.any { matches(it, a) } }
+        val wanted = asked
+            .filterNot { hiddenByReaction(reactions, it) }
             // What Metron has set already is not asked for again, also after the measuring.
             .filterNot { a ->
                 daily?.changes.orEmpty().any {
@@ -569,10 +573,15 @@ class MainViewModel(
             .filterNot { it.setting == Setting.BACKGROUND_USE && live.backgroundRestricted(it.subject) == true }
             // Apps that have to keep running get no recommendation.
             .filterNot { isProtected(it.subject, packagesOf[it.subject], inUse) }
-        val advice = AdviceRules.top(AdviceRules.distinct(wanted)).map { a ->
+        fun adviceUi(a: Advice): AdviceUi {
             val finding = shownFindings.firstOrNull { it.kind == a.finding && it.key == a.subject }
-            AdviceUi(a, names[a.subject] ?: a.subject, resolved[a.subject]?.packageName, finding?.strong == true, finding)
+            return AdviceUi(a, names[a.subject] ?: a.subject, resolved[a.subject]?.packageName, finding?.strong == true, finding)
         }
+        val perApp = PerAppUi(
+            advice = wanted.map(::adviceUi),
+            hidden = reactions.filter { r -> asked.any { hiddenByReaction(listOf(r), it) } }.groupBy({ it.subject }, { it.id }),
+            missingDays = daily?.let { it.longer?.missingDays ?: AdviceLimits.LONG_DAYS },
+        )
         val followed = results.map { (r, result) ->
             FollowedUi(
                 r.id, Metric.valueOf(r.metric), Rule.valueOf(r.rule), FindingKind.entries.firstOrNull { it.name == r.finding },
@@ -610,7 +619,8 @@ class MainViewModel(
             report = report,
             names = names,
             health = health,
-            advice = advice,
+            advice = AdviceRules.distinct(wanted).map(::adviceUi),
+            perApp = perApp,
             followed = followed.filterNot { it.id in ofChanges },
             canChange = changes != null && accessState?.let { it.shizukuRunning && it.shizukuPermitted } == true &&
                 Process.myUid() / PER_USER == 0,
@@ -747,8 +757,15 @@ class MainViewModel(
             sharesPending = s.report?.sharesPending == true,
             noCpu = s.report?.noCpu == true,
             cpuUnattributed = s.report?.cpuUnattributed == true,
+            advice = appAdvice(s, key),
         )
     }.flowOn(Dispatchers.Default)
+
+    /** "Show" on an app's page: what was hidden of it comes back. */
+    fun showHidden(findings: List<FindingUi>, ids: List<Long>) {
+        findings.forEach(::unhide)
+        ids.forEach(::endReaction)
+    }
 
     /** All system parts since the charge with the largest kernel wakelocks and wakeup reasons. */
     fun systemDetail(part: SystemPart): Flow<SystemDetailUi> = settled.map { s ->
