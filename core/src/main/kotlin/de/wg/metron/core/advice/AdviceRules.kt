@@ -116,8 +116,10 @@ object AdviceRules {
             return if (jumped) rate to usual else null
         }
 
+        // All system UIDs together are no app that could be stopped or restricted.
+        val keys = current.apps.keys - SYSTEM_PACKAGE
         val base = current.baseMah
-        val power = current.apps.keys.mapNotNull { key ->
+        val power = keys.mapNotNull { key ->
             val (rate, usual) = jump(key, Metric.POWER) ?: return@mapNotNull null
             val extra = (rate - usual) * hours
             if (base == null || base <= 0 || extra < L.MIN_EXTRA_SHARE * base) return@mapNotNull null
@@ -133,7 +135,7 @@ object AdviceRules {
         }.sortedByDescending { it.second }.map { it.first }
 
         val more = power.mapTo(HashSet()) { it.subject }
-        val data = current.apps.keys.filterNot { it in more }.mapNotNull { key ->
+        val data = keys.filterNot { it in more }.mapNotNull { key ->
             val (rate, usual) = jump(key, Metric.BACKGROUND_DATA) ?: return@mapNotNull null
             val extra = (rate - usual) * hours
             if (extra < L.MIN_EXTRA_DATA_PER_WEEK) return@mapNotNull null

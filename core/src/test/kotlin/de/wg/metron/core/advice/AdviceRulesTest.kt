@@ -127,6 +127,15 @@ class AdviceRulesTest {
         assertTrue(AdviceRules.week(listOf(week(100.0, data = 440e6)) + usual(data = 100e6)).isEmpty())
     }
 
+    @Test
+    fun theAndroidSystemAsAWholeIsNotNamed() {
+        fun system(power: Double, data: Double) =
+            Week(100 * HOUR, 7, 1000.0, mapOf("android" to AppWeek(0, mapOf(Metric.POWER to power, Metric.BACKGROUND_DATA to data))))
+        val usual = List(3) { system(100.0, 100e6) }
+        assertTrue(AdviceRules.week(listOf(system(250.0, 100e6)) + usual).isEmpty())
+        assertTrue(AdviceRules.week(listOf(system(100.0, 500e6)) + usual).isEmpty())
+    }
+
     private fun quiet(power: Double = 60.0, screenMs: Long = 0, cpu: Double = 1e6) = Week(
         100 * HOUR, 7, 1000.0,
         mapOf(
