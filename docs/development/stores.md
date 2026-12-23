@@ -2,7 +2,8 @@
 
 State of 2026-12-23. What is ready, what is missing, and what only the owner can do.
 
-**Metron is not in a store yet.** It ships on GitHub releases, for Obtainium or by hand.
+**Both stores are postponed (2026-12-23).** Metron ships on GitHub releases, for Obtainium or by hand. Look again when it
+has users or has been public for six months, from 2027-06-22.
 
 | | F-Droid | Google Play |
 | --- | --- | --- |
