@@ -527,6 +527,7 @@
     <string name="advice_action_wifi_calling">WLAN-Telefonie einschalten</string>
     <string name="advice_action_radio">Zu Hause WLAN nutzen, nachts Flugmodus</string>
     <string name="advice_then_restrict">Passiert es wieder: Akkunutzung in der App-Info auf „Eingeschränkt“ stellen.</string>
+    <string name="advice_stop_effect">Nach „Beenden erzwingen“ kommen keine Nachrichten der App an, bis du sie wieder öffnest. Ab Android 15 ruhen so lange auch ihre Widgets.</string>
     <string name="advice_cause">%1$s: %2$s, sonst %3$s.</string>
     <string name="advice_cause_cpu">Rechenzeit</string>
     <string name="advice_cause_wakelock">Wach gehalten</string>

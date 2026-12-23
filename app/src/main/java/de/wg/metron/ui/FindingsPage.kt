@@ -334,6 +334,10 @@ internal fun AdviceSheet(
         }
         val reasons = adviceReasons(advice, format)
         if (reasons.isNotEmpty()) Text(reasons.joinToString(" "), style = MaterialTheme.typography.bodyMedium)
+        // A running service is ended in the app first, and stopped by force where that does not help.
+        if (advice.cause == Metric.CPU || advice.cause == Metric.WAKELOCK || advice.cause == Metric.SERVICE) {
+            Text(stringResource(R.string.advice_stop_effect), style = MaterialTheme.typography.bodyMedium)
+        }
         if (advice.cause == Metric.CPU || advice.cause == Metric.WAKELOCK) {
             Text(stringResource(R.string.advice_then_restrict), style = MaterialTheme.typography.bodyMedium)
         }

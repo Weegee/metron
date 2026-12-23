@@ -527,6 +527,7 @@
     <string name="advice_action_wifi_calling">Turn on Wi-Fi calling</string>
     <string name="advice_action_radio">Use Wi-Fi at home, else airplane mode at night</string>
     <string name="advice_then_restrict">If it happens again: set battery use to \"Restricted\" in the app info.</string>
+    <string name="advice_stop_effect">After “Force stop”, messages of the app do not arrive until you open it again. On Android 15 and later, its widgets rest until then too.</string>
     <string name="advice_cause">%1$s: %2$s, normally %3$s.</string>
     <string name="advice_cause_cpu">Processor time</string>
     <string name="advice_cause_wakelock">Awake</string>
