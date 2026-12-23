@@ -46,8 +46,8 @@ The background run turns finished days into rows of `day` and `app_day` (`store/
 opening the app does not. A step between two snapshots belongs to the day its middle lies in. Within one set of
 statistics the counters go on, so only the snapshots at the ends of a run and at a restart are read in full. After the
 update the days still covered by the 10 days of snapshots are written at once. The person chooses how long they are
-kept (`DayRetention`, 2 years by default). When yesterday is there, a run costs one query. What was called fine stays
-in the preferences of `FindingMarks`; other reactions to recommendations are rows of `reaction`.
+kept (`DayRetention`, 2 years by default). When yesterday is there, and on the first day, a run costs one query. What
+was called fine stays in the preferences of `FindingMarks`; other reactions to recommendations are rows of `reaction`.
 Recommendations of a week and longer are worked out when a new day is there or a reaction changes, those of today with
 each state.
 
@@ -57,7 +57,9 @@ Every snapshot notes the installed apps (table `known_app`: UID, package, label,
 a person can remove), so a removed app keeps its name; rows go 60 days after they were last seen. `ui/AppNames.kt`
 names a row from the installed app, else from that table, else from a short list of widespread apps
 (`ui/KnownApps.kt`), else from the number of the UID: another user, an SDK sandbox (20000 to 29999) or an isolated
-process (90000 to 99999). Nothing is looked up outside the phone.
+process (90000 to 99999). Nothing is looked up outside the phone. The apps are read again only after a package or the
+language changed or the phone was restarted, and once a day (`store/AppsNoted.kt`): every name costs a look into
+another app.
 
 ## Battery health and the two lists
 

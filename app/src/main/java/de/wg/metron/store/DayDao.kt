@@ -10,6 +10,9 @@ import kotlinx.coroutines.flow.Flow
 /** How much the daily values hold. */
 class DaySize(val days: Int, val appRows: Int, val keyChars: Long, val firstDay: Long?)
 
+/** The newest finished day and the time of the oldest snapshot. */
+class DayEdge(val lastDay: Long?, val firstReadingMs: Long?)
+
 /** What one app did in the usage slices of one day. */
 class UsageSum(
     val packageName: String,
@@ -43,6 +46,9 @@ class AppWeekRow(
 abstract class DayDao {
     @Query("SELECT MAX(epochDay) FROM day")
     abstract suspend fun lastDay(): Long?
+
+    @Query("SELECT (SELECT MAX(epochDay) FROM day) AS lastDay, (SELECT MIN(timeMs) FROM snapshot) AS firstReadingMs")
+    abstract suspend fun edge(): DayEdge
 
     @Query("SELECT MAX(epochDay) FROM day")
     abstract fun observeLastDay(): Flow<Long?>

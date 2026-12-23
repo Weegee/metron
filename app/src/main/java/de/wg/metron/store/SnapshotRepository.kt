@@ -61,6 +61,8 @@ class SnapshotRepository(
     private val bootId: () -> String? = { null },
     /** Where exports lie: a raw one goes with the text it was made from. */
     private val exportDirectory: File? = null,
+    /** Says when the installed apps need to be read again; null reads them with every snapshot. */
+    private val appsNoted: AppsNoted? = null,
 ) {
     private val mutex = Mutex()
     val dao: SnapshotDao get() = db.snapshots()
@@ -223,18 +225,22 @@ class SnapshotRepository(
     /** Names and icons of what is installed now; a failure here never costs the snapshot. */
     private suspend fun rememberApps(now: Long) {
         runCatching {
-            // Icons are large: a row that has what it needs gets its name and date, and its icon is not touched.
-            val hasIcon = dao.knownAppIcons().associate { (it.uid to it.packageName) to it.hasIcon }
-            val (kept, new) = installedApps().partition { app ->
-                val icon = hasIcon[app.uid to app.packageName]
-                icon != null && (icon || !app.removable)
-            }
-            dao.seenAgain(kept.map { KnownAppSeen(it.uid, it.packageName, it.label, now) })
-            dao.rememberApps(new.map {
-                KnownAppEntity(it.uid, it.packageName, it.label, now, if (it.removable) appIcon(it.packageName) else null)
-            })
-            dao.forgetAppsUnseenSince(now - KNOWN_APPS_MS)
+            if (appsNoted == null) noteApps(now) else appsNoted.unlessCurrent(now) { noteApps(now) }
         }.onFailure { if (it is CancellationException) throw it }
+    }
+
+    private suspend fun noteApps(now: Long) {
+        // Icons are large: a row that has what it needs gets its name and date, and its icon is not touched.
+        val hasIcon = dao.knownAppIcons().associate { (it.uid to it.packageName) to it.hasIcon }
+        val (kept, new) = installedApps().partition { app ->
+            val icon = hasIcon[app.uid to app.packageName]
+            icon != null && (icon || !app.removable)
+        }
+        dao.seenAgain(kept.map { KnownAppSeen(it.uid, it.packageName, it.label, now) })
+        dao.rememberApps(new.map {
+            KnownAppEntity(it.uid, it.packageName, it.label, now, if (it.removable) appIcon(it.packageName) else null)
+        })
+        dao.forgetAppsUnseenSince(now - KNOWN_APPS_MS)
     }
 
     /**
@@ -356,6 +362,7 @@ class SnapshotRepository(
             val usage = UsageReader(app)
             val network = NetworkReader(app)
             val installed = InstalledApps(app)
+            val boot = { runCatching { File(BOOT_ID).readText().trim() }.getOrNull()?.ifEmpty { null } }
             return SnapshotRepository(
                 db = MetronDatabase.open(app),
                 readBattery = battery::read,
@@ -368,7 +375,11 @@ class SnapshotRepository(
                 exportDirectory = File(app.cacheDir, ExportWriter.DIRECTORY),
                 installedApps = installed::read,
                 appIcon = installed::icon,
-                bootId = { runCatching { File(BOOT_ID).readText().trim() }.getOrNull()?.ifEmpty { null } },
+                bootId = boot,
+                // Android counts the changes of packages from 0 again with every start of the phone.
+                appsNoted = AppsNoted(app.getSharedPreferences("apps", Context.MODE_PRIVATE)) {
+                    boot()?.let { "$it ${installed.state()}" }
+                },
             )
         }
     }

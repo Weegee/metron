@@ -124,19 +124,18 @@ private class ParseState {
             dropped++
             return
         }
-        val parts = splitCheckinLine(line)
-        if (parts.size < 4) {
-            dropped++
-            return
-        }
-        val uid = parts[1].trim().toIntOrNull()
+        // The first four fields are never quoted. Most lines are of no known type and need not be split up.
+        val second = line.indexOf(',', 2)
+        val third = if (second < 0) -1 else line.indexOf(',', second + 1)
+        val uid = if (third < 0) null else line.substring(2, second).trim().toIntOrNull()
         if (uid == null) {
             dropped++
             return
         }
-        val type = parts[3]
+        val end = line.indexOf(',', third + 1).let { if (it < 0) line.length else it }
+        val type = line.substring(third + 1, end)
         if (type !in KNOWN_TYPES) return
-        val f = Fields(parts, 4)
+        val f = Fields(splitCheckinLine(line), 4)
         try {
             if (type == "vers") {
                 f.require(1)

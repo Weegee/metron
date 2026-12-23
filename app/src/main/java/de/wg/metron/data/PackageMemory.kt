@@ -14,10 +14,7 @@ import android.content.res.Resources
 class PackageMemory(private val changedSince: (Int) -> Int?, private val language: () -> String) {
     constructor(context: Context) : this(
         { context.packageManager.getChangedPackages(it)?.sequenceNumber },
-        {
-            Resources.getSystem().configuration.locales.toLanguageTags() + " " +
-                context.resources.configuration.locales.toLanguageTags()
-        },
+        { languages(context) },
     )
 
     private val answers = HashMap<String, Any?>()
@@ -40,4 +37,13 @@ class PackageMemory(private val changedSince: (Int) -> Int?, private val languag
     @Suppress("UNCHECKED_CAST")
     fun <T> of(question: String, ask: () -> T): T =
         if (question in answers) answers[question] as T else ask().also { answers[question] = it }
+
+    companion object {
+        /** The number of the last change of a package since the phone started, and the languages. */
+        fun state(context: Context): String =
+            "${context.packageManager.getChangedPackages(0)?.sequenceNumber ?: 0} ${languages(context)}"
+
+        private fun languages(context: Context) = Resources.getSystem().configuration.locales.toLanguageTags() + " " +
+            context.resources.configuration.locales.toLanguageTags()
+    }
 }

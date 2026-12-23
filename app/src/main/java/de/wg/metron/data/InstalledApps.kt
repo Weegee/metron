@@ -13,7 +13,8 @@ data class InstalledApp(val uid: Int, val packageName: String, val label: String
 
 /** What is installed now, so that an app keeps its name and icon after it is removed. */
 class InstalledApps(context: Context, private val memory: PackageMemory = PackageMemory(context.applicationContext)) {
-    private val pm = context.applicationContext.packageManager
+    private val app = context.applicationContext
+    private val pm = app.packageManager
 
     /** Read from the package service only after a change: every label costs a look into another app. */
     fun read(): List<InstalledApp> {
@@ -25,6 +26,9 @@ class InstalledApps(context: Context, private val memory: PackageMemory = Packag
             }
         }
     }
+
+    /** Changes when a package or the language does. */
+    fun state(): String = PackageMemory.state(app)
 
     /** The icon as a small PNG; null when the package is gone. */
     fun icon(packageName: String): ByteArray? = try {

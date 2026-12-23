@@ -454,6 +454,41 @@ class SnapshotRepositoryTest {
         assertEquals(listOf("android"), repo.dao.knownApps().map { it.packageName })
     }
 
+    @Test
+    fun theAppsAreNotedOnlyAfterAChangeOrADay() = runTest {
+        var state: String? = "boot 1 de"
+        var reads = 0
+        val dumps = object : DumpsysRunner {
+            override suspend fun batterystatsCheckin() = DumpResult.Failure(DumpFailure.NO_ACCESS, "test")
+            override suspend fun batterystatsUsage() = batterystatsCheckin()
+        }
+        // Not the file of the app itself, whose own background run may write to it during the test.
+        val context: Context = ApplicationProvider.getApplicationContext()
+        val preferences = context.getSharedPreferences("apps-test", Context.MODE_PRIVATE)
+        // A new repository each time, as in a new process.
+        suspend fun run() = SnapshotRepository(
+            db, ::battery, { basic }, { _, _ -> null }, { _, _ -> null }, dumps, { emptyList() }, lastCheckin, { now },
+            { reads++; listOf(InstalledApp(10101, "org.example.notes", "Notes", removable = false)) },
+            appsNoted = AppsNoted(preferences) { state },
+        ).takeSnapshot(0)
+        run()
+        now += HOUR
+        run()
+        assertEquals(1, reads)
+        state = "boot 2 de"
+        run()
+        assertEquals(2, reads)
+        now += 24 * HOUR
+        run()
+        assertEquals(3, reads)
+        assertEquals(now, db.snapshots().knownApps().single().lastSeenMs)
+        // A phone that does not tell its state is read every time.
+        state = null
+        run()
+        run()
+        assertEquals(5, reads)
+    }
+
     private companion object {
         const val HALF_HOUR = 1_800_000L
         const val TEN_MINUTES = 10 * 60_000L

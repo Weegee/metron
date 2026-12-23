@@ -13,19 +13,22 @@ import java.time.ZoneId
 
 /** Turns finished days of snapshots into daily values, once a day. */
 class DayKeeper(private val db: MetronDatabase, private val zone: () -> ZoneId = ZoneId::systemDefault) {
-    /** Returns how many days were written. Does nothing but one query when yesterday is already there. */
+    /** Returns how many days were written. Costs one query when no finished day is missing. */
     suspend fun keep(nowMs: Long, keepDays: Int): Int {
         val zone = zone()
         fun dateOf(ms: Long) = Instant.ofEpochMilli(ms).atZone(zone).toLocalDate()
         val dao = db.days()
         val today = dateOf(nowMs).toEpochDay()
-        var last = dao.lastDay()
+        val edge = dao.edge()
+        var last = edge.lastDay
         if (last != null && last >= today) {
             // The clock was wrong when those were written.
             dao.deleteFrom(today)
             last = dao.lastDay()
         }
         if (last == today - 1) return 0
+        // On the first day there is no finished one yet.
+        if (last == null && (edge.firstReadingMs == null || dateOf(edge.firstReadingMs).toEpochDay() >= today)) return 0
 
         val rows = db.snapshots().between(nowMs - SnapshotRepository.RETENTION_MS - ONE_DAY_MS, nowMs).withoutWrongTimes()
         // Without a reading of today the step over midnight is still missing.

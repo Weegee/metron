@@ -32,12 +32,20 @@ class DayCostTest {
     @After
     fun close() = db.close()
 
-    private fun queries() = statements.filter { it.startsWith("SELECT") }
+    private fun queries() = statements.filter { it.startsWith("SELECT") && "room_table_modification_log" !in it }
 
     private fun ms(block: suspend () -> Unit): Long {
         val before = System.nanoTime()
         runBlocking { block() }
         return (System.nanoTime() - before) / 1_000_000
+    }
+
+    @Test
+    fun theFirstDayCostsOneQueryPerRun() = runBlocking {
+        repeat(20) { db.snapshots().insertSnapshot(DayRows.deep(DayRows.START_OF_TODAY + it * HOUR / 2, it * HOUR / 4), emptyList(), emptyList(), emptyList()) }
+        statements.clear()
+        assertEquals(0, DayKeeper(db) { ZoneOffset.UTC }.keep(DayRows.START_OF_TODAY + 10 * HOUR, 730))
+        assertEquals(queries().toString(), 1, queries().size)
     }
 
     @Test
