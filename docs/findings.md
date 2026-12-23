@@ -12,6 +12,7 @@ limits are in `core/src/main/kotlin/de/wg/metron/core/analysis/Thresholds.kt`, e
 - Findings are ordered by how far the value is above its limit; at twice the limit the card stands out more. A
   service that keeps running never does. An app that offers a VPN gets no card for its long service and no
   recommendation of any kind: a VPN has to keep running.
+- An app that was removed gets neither a card nor a recommendation. What you followed stays under **Followed**.
 - With deep values Android counts CPU time, jobs, GPS and data only while the phone runs on battery, and wakelocks
   and wake-up alarms only while the screen is off too.
 
@@ -32,14 +33,15 @@ finding.
 ## Recommendations
 
 A recommendation names what to do, the measured value, your normal value and the reason. The normal value is the
-middle value (median), so that one unusual day does not move it. Days under 4 hours do not count.
+middle value (median), so that one unusual day does not move it. Days under 4 hours do not count. Of a week and of
+four weeks, at most three are shown each.
 
 | Rule | When it appears | Normal value |
 | --- | --- | --- |
 | Today's finding | a finding below is open | your daily values of the last 28 days, at least 7 |
 | More battery use | an app needed twice its usual and more than in any week before, at least 5 % of the week's use more, not explained by longer screen time | 3 to 8 earlier weeks of at least 5 days and 48 hours |
 | More background data | the same for mobile data, at least 350 MB a week more | the same |
-| Always in the background | 5 % of the use over 4 weeks, at least 3 % in each, screen time at most 10 minutes a day | the other apps |
+| Always in the background | 5 % of the use over 4 weeks, at least 3 % in each, screen time at most 10 minutes a day, processor or service time more than twice the screen time | the other apps |
 | Weak reception | weak or no signal for a quarter of the time on at least 20 days of 4 weeks, on workdays or weekends twice as much as on the others, or on all days | the other days, or the better days |
 
 The limits are in `core/src/main/kotlin/de/wg/metron/core/advice/AdviceLimits.kt`. Sources: at least 7 days as in
@@ -48,8 +50,10 @@ the median as the
 [NIST handbook](https://www.itl.nist.gov/div898/handbook/eda/section3/eda35h.htm) advises; the rest is derived by
 Metron.
 
-After **Done, measure again** the line moves to **Followed**. After 7 days it says whether it helped, which means at
-least 30 % less. Other reasons for the change are possible. **Stop following** in that line's sheet ends the
+After **Done, measure again** the line moves to **Followed**. After 7 days with values it says whether it helped,
+which means at least 30 % less. Reception that was weak only on workdays or only at the weekend is measured on those
+days alone, so a weekend takes about four weeks. Battery use is only compared between days whose values come from the
+same source of Android. Other reasons for the change are possible. **Stop following** in that line's sheet ends the
 measurement; **Undo** brings it back.
 
 ## Daily values

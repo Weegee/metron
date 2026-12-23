@@ -1,9 +1,9 @@
 Metron shows what drains your battery, app by app, including use in the background.
 
 <b>Four pages</b>
-• Overview: where the power went since the last charge
+• Overview: where the power went in the current period
 • History: battery level, screen, mobile network, CPU and GPS over time
-• Findings: what stands out, such as an app that keeps the phone awake
+• Findings: what stands out, what you can do about it, and whether it helped
 • Battery: health, charge cycles, temperature and capacity
 
 <b>Access, step by step</b>

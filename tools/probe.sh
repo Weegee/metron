@@ -78,6 +78,6 @@ echo "$prog: dump lines=$lines types: $types" >&2
 
 count() { printf '%s\n' "$results" "$live" | grep -c "^probe: $1 " || true; }
 printf 'probe: %s PASS, %s FAIL, %s SKIP\n' "$(count PASS)" "$(count FAIL)" "$(count SKIP)"
-if grep -qE '^probe: FAIL (dumpsys|parse):' <<<"$results" || [ -z "$results" ]; then
+if grep -qE '^probe: FAIL (dumpsys|parse|live-parse):' <<<"$results"$'\n'"$live" || [ -z "$results" ]; then
   exit 1
 fi

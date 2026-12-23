@@ -1,9 +1,9 @@
 Metron zeigt, was deinen Akku leert, App für App, auch im Hintergrund.
 
 <b>Vier Seiten</b>
-• Überblick: wohin der Strom seit dem letzten Laden ging
+• Überblick: wohin der Strom im aktuellen Zeitraum ging
 • Verlauf: Akkustand, Bildschirm, Mobilfunk, CPU und GPS über die Zeit
-• Hinweise: was auffällt, etwa eine App, die das Handy wach hält
+• Hinweise: was auffällt, was du tun kannst und ob es geholfen hat
 • Akku: Zustand, Ladezyklen, Temperatur und Kapazität
 
 <b>Zugriff in Stufen</b>

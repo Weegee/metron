@@ -14,19 +14,24 @@ crash reports.
 | Battery level, temperature, charge cycles, capacity | battery curve and battery health | always |
 | Names and icons of installed apps | to name the apps that use the battery | always |
 | Time on screen, services and data per app | use per app | only after you allow usage access |
-| Android's battery statistics | share of the battery use per app | only after you unlock them with adb or Shizuku |
+| Android's battery statistics | share of the battery use per app, time with weak reception | only after you unlock them with adb or Shizuku |
 
 ## Where it is kept
 
-In Metron's own storage on the phone, which other apps cannot read. Metron takes no part in Android's backup. How long
+In Metron's own storage on the phone, which other apps cannot read. Values per day and app stay for two years unless
+you choose otherwise. Metron takes no part in Android's backup. How long
 each value is kept: [Export, How long Metron keeps values](docs/export.md#how-long-metron-keeps-values).
 
 To delete everything, uninstall Metron or clear its storage in Android's settings.
 
 ## When data leaves the phone
 
-Only when you export a report and share it yourself. A report contains the names of your apps. The app you share it with
-then handles it by its own rules.
+Only in two cases, and only when you tap:
+
+- You export a report and share it. It contains the names of your apps. The app you share it with then handles it by its
+  own rules.
+- You tap **Search in browser** to find the capacity of your battery when new. Your browser then opens a search at
+  DuckDuckGo with the maker and model of your phone.
 
 ## Questions
 
