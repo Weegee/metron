@@ -49,6 +49,9 @@ object AdviceLimits {
     const val HELPED = 0.7
     const val FOLLOW_DAYS = 7
 
+    // Derived by Metron: four weeks, as for a normal value; until then the result of a step is provisional.
+    const val FOLLOW_FULL_DAYS = 28
+
     // Derived by Metron: more than three at once are not read.
     const val TOP = 3
 

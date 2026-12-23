@@ -59,9 +59,9 @@ class AdviceSource(private val dao: DayDao) {
             .map { AppDay(LocalDate.ofEpochDay(it.epochDay), it.values()) }
 
     /**
-     * The daily rates of the reaction's metric on the first [AFTER_DAYS] valid days after it, however long they take:
-     * a weekend has only two, and days are missing while the phone is off or has less access. Charge is only compared
-     * with days of the source it was measured with.
+     * The daily rates of the reaction's metric on the first [AdviceLimits.FOLLOW_FULL_DAYS] valid days after it,
+     * however long they take: a weekend has only two, and days are missing while the phone is off or has less access.
+     * Charge is only compared with days of the source it was measured with.
      */
     suspend fun after(reaction: ReactionEntity, today: LocalDate): List<Double> {
         val metric = Metric.entries.firstOrNull { it.name == reaction.metric } ?: return emptyList()
@@ -80,11 +80,11 @@ class AdviceSource(private val dao: DayDao) {
             if (group != null) days = days.filter { isWeekend(it.epochDay) == group }
         }
         return when (metric) {
-            Metric.RADIO -> days.mapNotNull { share(it.radioScreenOffMs, it.screenOffMs) }.take(AFTER_DAYS)
-            Metric.WEAK_SIGNAL -> days.mapNotNull { it.weakShare() }.take(AFTER_DAYS)
+            Metric.RADIO -> days.mapNotNull { share(it.radioScreenOffMs, it.screenOffMs) }.take(AdviceLimits.FOLLOW_FULL_DAYS)
+            Metric.WEAK_SIGNAL -> days.mapNotNull { it.weakShare() }.take(AdviceLimits.FOLLOW_FULL_DAYS)
             else -> {
                 if (metric == Metric.POWER_SHARE) days = days.filter { (it.baseMah ?: 0.0) > 0 }
-                days = days.take(AFTER_DAYS)
+                days = days.take(AdviceLimits.FOLLOW_FULL_DAYS)
                 if (days.isEmpty()) return emptyList()
                 val byDay = dao.appDays(reaction.subject, days.first().epochDay, days.last().epochDay).associateBy { it.epochDay }
                 days.map { day ->
@@ -138,7 +138,6 @@ class AdviceSource(private val dao: DayDao) {
     private companion object {
         /** The week looked at and the eight before. */
         const val WEEKS = AdviceLimits.MAX_WEEKS + 1
-        const val AFTER_DAYS = 28
         const val HOUR_MS = 60.0 * 60 * 1000
     }
 }

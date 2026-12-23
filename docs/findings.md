@@ -12,8 +12,9 @@ limits are in `core/src/main/kotlin/de/wg/metron/core/analysis/Thresholds.kt`, e
 - Findings are ordered by how far the value is above its limit; at twice the limit the card stands out more. A
   service that keeps running never does. An app that offers a VPN gets no card for its long service and no
   recommendation of any kind: a VPN has to keep running.
-  Metron itself, Shizuku, parts of Android, your phone and SMS app and device admins get no recommendation either,
-  but their findings stay visible.
+  Metron itself, Shizuku, parts of Android, your phone and SMS app, device admins and alarm clock and calendar apps
+  get no recommendation either, but their findings stay visible. A restricted app's alarms do not fire. Metron knows
+  these apps by what they offer or ask of Android, and by who set the next alarm.
 - An app that was removed gets neither a card nor a recommendation. What you followed stays under **Followed**.
 - With **Use per app**, Android counts CPU time, jobs, GPS and data only while the phone runs on battery, and wakelocks
   and wake-up alarms only while the screen is off too.
@@ -75,10 +76,28 @@ the median as the
 Metron.
 
 After **Done, measure again** the line moves to **Followed**. After 7 days with values it says whether it helped,
-which means at least 30 % less. That first result can still change: Metron goes on until it has 28 days. Reception
+which means at least 30 % less. Until it has 28 such days the result is marked **Provisional** with the count, for
+example "Provisional, 9 of 28 days", and can still change; from 28 days on it stays. Reception
 that was weak only on workdays or only at the weekend is measured on those days alone, so a weekend takes about four
 weeks. Battery use is only compared between days whose values come from the same source of Android. Other reasons for
 the change are possible. **Stop following** in that line's sheet ends the measurement; **Undo** brings it back.
+
+## What "saving not proven" means
+
+A recommendation marked **saving not proven** does something known, but we found no measurement of how much battery it saves
+on a current phone. That is not the same as saving nothing. Today every recommendation carries the mark.
+
+| Recommendation | What it does | Saving |
+| --- | --- | --- |
+| Stop an app, end its service | until you open it again, [push messages are dropped](https://firebase.blog/posts/2024/07/understand-fcm-delivery-rates/); from Android 15, [its widgets are off](https://developer.android.com/about/versions/15/behavior-changes-all) | no measurement found |
+| Restrict battery use | [alarms do not fire, jobs do not run](https://developer.android.com/topic/performance/background-optimization) | no measurement found for Android's setting |
+| Turn off background data | without Wi-Fi, the app loads nothing while it is closed | no measurement found |
+| Location only while in use | the app gets no location in the background | no measurement found |
+| Wi-Fi calling in weak reception | calls go over Wi-Fi where the carrier offers it | no measurement found |
+| Wi-Fi at home, airplane mode at night | the mobile radio has less to do; in airplane mode no calls arrive | no measurement found |
+
+Alarm clock and calendar apps are never offered for restricting, and neither are the other protected apps above.
+Metron cannot tell which apps warn about health or safety: do not restrict those.
 
 ## Daily values
 
@@ -93,7 +112,7 @@ changes that and shows the storage it takes. The values stay on the phone.
 | Normal value for today's finding | the last 28 days, at least 7 | below 7 days one unusual day weighs too much |
 | Recommendation for the last 7 days | that week against the 8 weeks before, at least 3 | weekdays and weekends are in every week, so they compare fairly |
 | Recommendation for the last 4 weeks | 28 days: at least 20 for reception, at least 5 in each week for apps | shows what is always so, not what happened once |
-| Did a step help? | from 7 days after it, then up to 28 | an early answer that gets firmer; only days with values count |
+| Did a step help? | the first 28 days with values after it; a provisional result from 7 | an early answer that gets firmer |
 
 Recommendations look back nine weeks at most, so three months of daily values are enough for them. Older values are
 kept for longer comparisons, which Metron does not show yet.

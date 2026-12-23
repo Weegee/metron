@@ -13,6 +13,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.lifecycle.SavedStateHandle
 import androidx.room.Room
@@ -131,7 +132,7 @@ class PagesNavigationTest {
         compose.onNodeWithContentDescription(one).assertExists()
         page(R.string.page_findings).performClick()
         open()
-        compose.onNodeWithText(text(R.string.findings_hide)).performClick()
+        compose.onNodeWithText(text(R.string.findings_hide)).performScrollTo().performClick()
         waitFor(context.resources.getQuantityString(R.plurals.findings_hidden_count, 1, 1))
         compose.onNodeWithContentDescription(one).assertDoesNotExist()
         compose.onNodeWithText(text(R.string.action_undo)).performClick()
@@ -185,7 +186,7 @@ class PagesNavigationTest {
     fun showBringsAHiddenFindingBack() {
         page(R.string.page_findings).performClick()
         open()
-        compose.onNodeWithText(text(R.string.findings_hide)).performClick()
+        compose.onNodeWithText(text(R.string.findings_hide)).performScrollTo().performClick()
         waitFor(context.resources.getQuantityString(R.plurals.findings_hidden_count, 1, 1))
         compose.onNodeWithText(text(R.string.findings_show)).performClick()
         waitFor(row())

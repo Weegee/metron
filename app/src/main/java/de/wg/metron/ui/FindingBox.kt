@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -24,6 +25,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.pluralStringResource
 import de.wg.metron.core.advice.Advice
+import de.wg.metron.core.advice.AdviceKind
+import de.wg.metron.core.advice.AdviceLimits
+import de.wg.metron.core.advice.Proof
+import de.wg.metron.core.advice.kind
 import de.wg.metron.core.advice.FollowResult
 import de.wg.metron.core.advice.Metric
 import de.wg.metron.core.advice.Rule
@@ -96,6 +101,8 @@ fun findingText(f: FindingUi, format: Format, nowMs: Long): String {
 @Composable
 internal fun AdviceRow(
     title: String, text: String, values: String?, strong: Boolean, modifier: Modifier, onClick: () -> Unit,
+    /** A dimmed last line, such as that the saving is not proven. */
+    note: String? = null,
     lead: @Composable () -> Unit,
 ) {
     Surface(
@@ -111,6 +118,8 @@ internal fun AdviceRow(
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(text, style = MaterialTheme.typography.bodyMedium)
                 if (values != null) Text(values, style = MaterialTheme.typography.bodyMedium)
+                if (note != null) Text(note, style = MaterialTheme.typography.bodySmall,
+                    color = LocalContentColor.current.copy(alpha = 0.75f))
             }
             Icon(painterResource(R.drawable.ic_chevron), contentDescription = null)
         }
@@ -150,17 +159,32 @@ internal fun adviceAmount(advice: Advice, metric: Metric, value: Double, format:
 /** What to do about it, naming the app. */
 @Composable
 internal fun adviceAction(advice: Advice, name: String): String {
-    val id = when (advice.cause) {
-        Metric.CPU, Metric.WAKELOCK -> R.string.advice_action_stop
-        Metric.SERVICE -> R.string.advice_action_service
-        Metric.GPS -> R.string.advice_action_location
-        Metric.BACKGROUND_DATA -> R.string.advice_action_data
-        Metric.WAKEUPS, Metric.JOBS, Metric.WIFI_SCANS, Metric.POWER, Metric.POWER_SHARE -> R.string.advice_action_restrict
-        Metric.WEAK_SIGNAL -> R.string.advice_action_wifi_calling
-        Metric.RADIO -> R.string.advice_action_radio
+    val id = when (advice.kind) {
+        AdviceKind.STOP -> R.string.advice_action_stop
+        AdviceKind.END_SERVICE -> R.string.advice_action_service
+        AdviceKind.LOCATION -> R.string.advice_action_location
+        AdviceKind.DATA_OFF -> R.string.advice_action_data
+        AdviceKind.RESTRICT -> R.string.advice_action_restrict
+        AdviceKind.WIFI_CALLING -> R.string.advice_action_wifi_calling
+        AdviceKind.NETWORK -> R.string.advice_action_radio
     }
     return stringResource(id, name)
 }
+
+/** The line about what is known of the saving; null where it is proven. */
+@Composable
+internal fun adviceEvidence(advice: Advice): String? {
+    if (advice.kind.evidence.proof == Proof.PROVEN) return null
+    // What is measured after Wi-Fi calling is the reception, which it does not change.
+    return stringResource(
+        if (advice.kind == AdviceKind.WIFI_CALLING) R.string.advice_unproven_unchecked else R.string.advice_unproven,
+    )
+}
+
+/** The same in two words, for a row of the list. */
+@Composable
+internal fun adviceEvidenceShort(advice: Advice): String? =
+    if (advice.kind.evidence.proof == Proof.PROVEN) null else stringResource(R.string.advice_unproven_short)
 
 /** What a value of [metric] measures. */
 internal fun metricName(metric: Metric): Int = when (metric) {
@@ -251,6 +275,12 @@ internal fun adviceBasis(advice: Advice): String? {
     return pluralStringResource(plural, advice.basis, advice.basis)
 }
 
+/** [result] on [days] valid days: provisional, with the count, until four weeks of them are there. */
+@Composable
+private fun counted(result: String, days: Int): String =
+    if (days >= AdviceLimits.FOLLOW_FULL_DAYS) result
+    else stringResource(R.string.advice_provisional, days, AdviceLimits.FOLLOW_FULL_DAYS, result)
+
 /** What the days since the action show. */
 @Composable
 internal fun followedText(f: FollowedUi, format: Format): String {
@@ -265,7 +295,11 @@ internal fun followedText(f: FollowedUi, format: Format): String {
     )
     return when (val result = f.result) {
         is FollowResult.Measuring -> (result.needed - result.days).let { pluralStringResource(R.plurals.advice_measuring, it, it) }
-        is FollowResult.Less -> judged(result.before, result.after, R.string.advice_less, R.string.advice_less_share)
-        is FollowResult.Same -> judged(result.before, result.after, R.string.advice_same, R.string.advice_same_share)
+        is FollowResult.Less -> counted(
+            judged(result.before, result.after, R.string.advice_less, R.string.advice_less_share), result.days,
+        )
+        is FollowResult.Same -> counted(
+            judged(result.before, result.after, R.string.advice_same, R.string.advice_same_share), result.days,
+        )
     }
 }

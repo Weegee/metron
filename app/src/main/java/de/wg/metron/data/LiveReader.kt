@@ -8,7 +8,10 @@ import android.content.res.Resources
 import android.content.pm.ApplicationInfo
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.AlarmManager
 import android.app.AppOpsManager
+import android.content.Intent
+import android.provider.AlarmClock
 import android.app.admin.DevicePolicyManager
 import android.provider.Telephony
 import android.telecom.TelecomManager
@@ -41,7 +44,11 @@ interface LiveReader {
     /** True for an app that offers a VPN: its service runs for as long as the VPN is connected. */
     fun isVpnApp(packageName: String): Boolean = false
 
-    /** True for the phone and SMS app in use and for device admins: Android keeps these running itself. */
+    /**
+     * True for an app that has to keep running: the phone and SMS app in use and device admins, which Android keeps
+     * running itself, and alarm clock and calendar apps, whose alarms do not fire while restricted
+     * (https://developer.android.com/topic/performance/background-optimization).
+     */
     fun isNeeded(packageName: String): Boolean = false
 
     /** The state of health the battery itself reports, in percent; null when the phone gives none. */
@@ -104,12 +111,45 @@ class AndroidLiveReader(context: Context) : LiveReader {
         false
     }
 
+    // What an app declares, kept until a package changes; what is in use now is asked again every time.
+    private val declared = PackageMemory(app)
+
     // Each query on its own: a tablet has no phone or SMS app.
     override fun isNeeded(packageName: String): Boolean =
         runCatching { app.getSystemService(TelecomManager::class.java)?.defaultDialerPackage }.getOrNull() == packageName ||
             runCatching { Telephony.Sms.getDefaultSmsPackage(app) }.getOrNull() == packageName ||
             runCatching { app.getSystemService(DevicePolicyManager::class.java)?.activeAdmins }.getOrNull()
-                .orEmpty().any { it.packageName == packageName }
+                .orEmpty().any { it.packageName == packageName } ||
+            setNextAlarm(packageName) || setsAlarms(packageName)
+
+    // The next alarm clock names no app itself; the app behind the screen that shows it set it.
+    private fun setNextAlarm(packageName: String): Boolean = runCatching {
+        app.getSystemService(AlarmManager::class.java)?.nextAlarmClock?.showIntent?.creatorPackage
+    }.getOrNull() == packageName
+
+    /**
+     * An app that takes over "set an alarm", or that asks for USE_EXACT_ALARM. Android reserves that permission for
+     * apps whose core function needs exact alarms, and names alarm clock and calendar apps
+     * (https://developer.android.com/reference/android/Manifest.permission#USE_EXACT_ALARM,
+     * https://developer.android.com/about/versions/14/changes/schedule-exact-alarms).
+     * A query that fails is not kept and is asked again.
+     */
+    private fun setsAlarms(packageName: String): Boolean {
+        val handles = runCatching {
+            declared.refresh()
+            declared.of("set:$packageName") {
+                val intent = Intent(AlarmClock.ACTION_SET_ALARM).setPackage(packageName)
+                app.packageManager.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0)).isNotEmpty()
+            }
+        }.getOrDefault(false)
+        return handles || runCatching {
+            declared.of("exact:$packageName") {
+                val flags = PackageManager.PackageInfoFlags.of(PackageManager.GET_PERMISSIONS.toLong())
+                app.packageManager.getPackageInfo(packageName, flags).requestedPermissions.orEmpty()
+                    .contains(Manifest.permission.USE_EXACT_ALARM)
+            }
+        }.getOrDefault(false)
+    }
 
     override fun stateOfHealth(): Int? = try {
         app.getSystemService(BatteryManager::class.java)?.getIntProperty(PROPERTY_STATE_OF_HEALTH)?.takeIf { it in 1..120 }
