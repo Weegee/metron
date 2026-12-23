@@ -571,6 +571,8 @@
     <string name="fix_hint_location">Then on that page, under %1$s, allow the location only while the app is in use.</string>
     <string name="fix_hint_via_battery">Then on that page, under Battery, turn off %1$s.</string>
     <string name="fix_hint_via_data">Then on that page, under mobile data, turn off %1$s.</string>
+    <string name="fix_hint_via_battery_on">Then on that page, under Battery, turn on %1$s.</string>
+    <string name="fix_hint_via_data_on">Then on that page, under mobile data, turn on %1$s.</string>
     <string name="fix_hint_network">Then on that page, turn on Wi-Fi or airplane mode.</string>
     <string name="fix_label_background">“Allow background usage”</string>
     <string name="fix_label_data">“Background data”</string>
@@ -620,6 +622,7 @@
     <string name="change_problem_not_kept">Android did not take over the change. Everything is as before. Change it yourself on the settings page.</string>
     <string name="change_problem_not_back">Android still reports another setting than before. Try again, or change it yourself on the settings page.</string>
     <string name="change_problem_not_saved">The storage is full, so Metron could not note the change. Free some space, then look under Followed.</string>
+    <string name="change_problem_interrupted">Metron could not check what applies now. Start Shizuku if it has stopped, then tap Take back under Followed.</string>
     <string name="change_open_page">Open settings page</string>
     <string name="advice_hide_week">Hide for 7 days</string>
     <string name="advice_hide_long">Hide for 4 weeks</string>

@@ -140,8 +140,16 @@ class SettingChangesTest {
     @Test
     fun shizukuEndingBetweenTheCommandsLeavesTheRowVisible() {
         phone.endsAfter = 1
-        assertEquals(ChangeResult.Failed(ChangeProblem.NOT_TAKEN_BACK), restrict())
+        assertEquals(ChangeResult.Failed(ChangeProblem.INTERRUPTED), restrict())
         assertNull(open().single().stateAfter)
+    }
+
+    @Test
+    fun shizukuEndingWhileTakingBackKeepsTheRowOpen() {
+        restrict()
+        phone.endsAfter = phone.writes.size + 1
+        assertEquals(ChangeResult.Failed(ChangeProblem.INTERRUPTED), takeBack(1))
+        assertEquals(1, open().size)
     }
 
     @Test

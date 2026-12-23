@@ -282,11 +282,17 @@ class MainViewModel(
             val problem = (reading as? SettingReading.Unknown)?.problem
             val state = (reading as? SettingReading.Known)?.state
             val atTarget = reading == SettingReading.Known(question.to, settled = true)
+            val id = question.changeId
             if (problem == ChangeProblem.NOT_INSTALLED || atTarget) {
                 // Taking back closes the row without running anything.
                 val result = question.changeId?.let { takeBackNow(it) }
                     ?: state?.let { ChangeResult.Already(it) } ?: ChangeResult.Gone
                 finish(question, result, onDone)
+            } else if (id != null && state == question.to) {
+                // Set back already, only Android does not act on it yet: there is nothing to ask.
+                val working = question.copy(step = ChangeStep.WORKING)
+                asked.value = working
+                finish(working, takeBackNow(id), onDone)
             } else {
                 asked.value = when {
                     problem != null -> question.copy(step = ChangeStep.PROBLEM, problem = problem)

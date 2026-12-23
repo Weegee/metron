@@ -264,6 +264,7 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
     change?.let {
         ChangeDialog(
             it,
+            page = remember(it.setting, it.packageName) { AppSettings.page(context, pageOf(it.setting), it.packageName) },
             onConfirm = { viewModel.confirmChange(::changed) },
             onDismiss = viewModel::dismissChange,
             onOpenPage = { AppSettings.open(context, pageOf(it.setting), it.packageName) },

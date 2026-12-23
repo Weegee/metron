@@ -83,7 +83,8 @@ class SettingChanges(
         }
         // The row stays open, so that the person sees it and can take it back.
         repository.finishChange(id, (back as? SettingReading.Known)?.state?.name, null)
-        return ChangeResult.Failed(ChangeProblem.NOT_TAKEN_BACK)
+        val unread = back is SettingReading.Unknown
+        return ChangeResult.Failed(if (unread) ChangeProblem.INTERRUPTED else ChangeProblem.NOT_TAKEN_BACK)
     }
 
     suspend fun takeBack(id: Long): ChangeResult {
@@ -107,9 +108,12 @@ class SettingChanges(
             return ChangeResult.Already(before)
         }
         return withContext(NonCancellable) {
-            if (control.set(setting, row.packageName, before) == SettingReading.Known(before, settled = true)) {
+            val after = control.set(setting, row.packageName, before)
+            if (after == SettingReading.Known(before, settled = true)) {
                 repository.closeChange(id, ChangeDao.TAKEN_BACK)
                 ChangeResult.Done(before)
+            } else if (after is SettingReading.Unknown) {
+                ChangeResult.Failed(ChangeProblem.INTERRUPTED)
             } else {
                 ChangeResult.Failed(ChangeProblem.NOT_TAKEN_BACK)
             }

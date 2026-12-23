@@ -13,7 +13,7 @@ fun interface Shell {
     suspend fun run(command: CommandId, target: ShellTarget?): ShizukuBridge.RunResult
 }
 
-enum class ChangeProblem { NO_SHIZUKU, NOT_INSTALLED, PROTECTED, UNCLEAR, NOT_KEPT, NOT_TAKEN_BACK, NOT_SAVED }
+enum class ChangeProblem { NO_SHIZUKU, NOT_INSTALLED, PROTECTED, UNCLEAR, NOT_KEPT, NOT_TAKEN_BACK, NOT_SAVED, INTERRUPTED }
 
 sealed interface SettingReading {
     /** [settled]: what Android acts on fits the setting. */

@@ -11,6 +11,7 @@ import de.wg.metron.R
 import de.wg.metron.core.advice.Advice
 import de.wg.metron.core.advice.FixPage
 import de.wg.metron.core.advice.Metric
+import de.wg.metron.core.advice.Setting
 
 /** The button that opens [page]. */
 @Composable
@@ -38,6 +39,24 @@ internal fun fixHint(advice: Advice, page: FixPage): AnnotatedString {
         Metric.RADIO -> R.string.fix_hint_network to null
     }
     if (label == null) return AnnotatedString(stringResource(text))
+    return boldName(text, label)
+}
+
+/** What to switch on [page] to set [setting] without Metron; the switch's name is bold. */
+@Composable
+internal fun switchHint(setting: Setting, page: FixPage, off: Boolean): AnnotatedString {
+    val data = setting == Setting.BACKGROUND_DATA
+    val text = when {
+        page != FixPage.APP_INFO -> if (off) R.string.fix_hint_off else R.string.fix_hint_on
+        data -> if (off) R.string.fix_hint_via_data else R.string.fix_hint_via_data_on
+        else -> if (off) R.string.fix_hint_via_battery else R.string.fix_hint_via_battery_on
+    }
+    return boldName(text, if (data) R.string.fix_label_data else R.string.fix_label_background)
+}
+
+/** [text] with the name [label] in it in bold. */
+@Composable
+private fun boldName(text: Int, label: Int): AnnotatedString {
     val name = stringResource(label)
     val sentence = stringResource(text, name)
     return buildAnnotatedString {

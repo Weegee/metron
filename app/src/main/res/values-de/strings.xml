@@ -571,6 +571,8 @@
     <string name="fix_hint_location">Auf der Seite dann unter %1$s den Standort nur bei Nutzung der App erlauben.</string>
     <string name="fix_hint_via_battery">Auf der Seite dann unter Akku %1$s ausschalten.</string>
     <string name="fix_hint_via_data">Auf der Seite dann unter Mobile Daten %1$s ausschalten.</string>
+    <string name="fix_hint_via_battery_on">Auf der Seite dann unter Akku %1$s einschalten.</string>
+    <string name="fix_hint_via_data_on">Auf der Seite dann unter Mobile Daten %1$s einschalten.</string>
     <string name="fix_hint_network">Auf der Seite dann WLAN oder den Flugmodus einschalten.</string>
     <string name="fix_label_background">„Hintergrundnutzung zulassen“</string>
     <string name="fix_label_data">„Hintergrunddaten“</string>
@@ -620,6 +622,7 @@
     <string name="change_problem_not_kept">Android hat die Änderung nicht übernommen. Alles ist wie vorher. Stell es selbst auf der Einstellungsseite um.</string>
     <string name="change_problem_not_back">Android meldet noch eine andere Einstellung als vorher. Versuch es noch einmal, oder stell es selbst auf der Einstellungsseite um.</string>
     <string name="change_problem_not_saved">Der Speicher ist voll, darum konnte Metron die Änderung nicht notieren. Schaff Platz und sieh dann unter „Befolgt“ nach.</string>
+    <string name="change_problem_interrupted">Metron konnte nicht nachsehen, was jetzt gilt. Starte Shizuku, falls es nicht mehr läuft, und tippe dann unter „Befolgt“ auf „Zurücknehmen“.</string>
     <string name="change_open_page">Einstellungsseite öffnen</string>
     <string name="advice_hide_week">7 Tage ausblenden</string>
     <string name="advice_hide_long">4 Wochen ausblenden</string>

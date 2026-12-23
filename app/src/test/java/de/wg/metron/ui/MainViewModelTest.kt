@@ -793,6 +793,31 @@ class MainViewModelTest {
     }
 
     @Test
+    fun whatIsSetBackAlreadyIsTakenBackWithoutAQuestion() {
+        busyWeek()
+        runBlocking {
+            val id = repository.startChange(SettingChangeEntity(0, "BACKGROUND_USE", "org.example.sync", now, "ALLOWED", "RESTRICTED"))
+            repository.finishChange(id, "RESTRICTED", null)
+            phone.run(CommandId.BACKGROUND_OP_IGNORE, null)
+            phone.run(CommandId.RESTRICTION_LEVEL, null)
+            // Set back by hand; the level follows two readings later.
+            phone.lag = 2
+            phone.run(CommandId.BACKGROUND_OP_ALLOW, null)
+        }
+        val (vm, state) = open()
+        settle { state().changes.isNotEmpty() }
+        val steps = mutableListOf<ChangeStep>()
+        kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) {
+            vm.change.collect { it?.let { change -> steps += change.step } }
+        }
+        val results = mutableListOf<ChangeResult>()
+        vm.askTakeBack(state().changes.single()) { _, r -> results += r }
+        settle { results.isNotEmpty() }
+        assertEquals(listOf<ChangeResult>(ChangeResult.Done(SettingState.ALLOWED)), results)
+        assertEquals(listOf(ChangeStep.READING, ChangeStep.WORKING), steps)
+    }
+
+    @Test
     fun withoutShizukuNothingCanBeChanged() {
         busyWeek()
         val (_, state) = open(UiFixtures.accessUsage)

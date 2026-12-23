@@ -54,9 +54,12 @@ internal fun pageOf(setting: Setting): FixPage =
  * While something runs on the phone it cannot be closed; what failed stays until it is closed.
  */
 @Composable
-fun ChangeDialog(change: ChangeUi, onConfirm: () -> Unit, onDismiss: () -> Unit, onOpenPage: () -> Unit, onByHand: () -> Unit) {
+fun ChangeDialog(
+    change: ChangeUi, page: FixPage?, onConfirm: () -> Unit, onDismiss: () -> Unit, onOpenPage: () -> Unit, onByHand: () -> Unit,
+) {
     val back = change.changeId != null
     val working = change.step == ChangeStep.WORKING
+    val offersPage = change.problem != ChangeProblem.PROTECTED && change.problem != ChangeProblem.NOT_SAVED
     AlertDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(dismissOnBackPress = !working, dismissOnClickOutside = !working),
@@ -73,7 +76,12 @@ fun ChangeDialog(change: ChangeUi, onConfirm: () -> Unit, onDismiss: () -> Unit,
                 when (change.step) {
                     ChangeStep.READING -> Busy(R.string.change_reading)
                     ChangeStep.WORKING -> Busy(R.string.change_working)
-                    ChangeStep.PROBLEM -> Text(stringResource(problemText(change.problem)))
+                    ChangeStep.PROBLEM -> {
+                        Text(stringResource(problemText(change.problem)))
+                        if (offersPage && page != null) {
+                            Text(switchHint(change.setting, page, off = change.to == SettingState.RESTRICTED))
+                        }
+                    }
                     ChangeStep.ASK -> Question(change, back)
                 }
             }
@@ -91,7 +99,7 @@ fun ChangeDialog(change: ChangeUi, onConfirm: () -> Unit, onDismiss: () -> Unit,
                 ChangeStep.PROBLEM -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                     if (back) DialogButton(R.string.change_by_hand, onByHand)
                     DialogButton(R.string.access_close, onDismiss)
-                    if (change.problem != ChangeProblem.PROTECTED && change.problem != ChangeProblem.NOT_SAVED) {
+                    if (offersPage) {
                         DialogButton(R.string.change_open_page, onOpenPage)
                     }
                 }
@@ -160,5 +168,6 @@ private fun problemText(problem: ChangeProblem?): Int = when (problem) {
     ChangeProblem.NOT_KEPT -> R.string.change_problem_not_kept
     ChangeProblem.NOT_TAKEN_BACK -> R.string.change_problem_not_back
     ChangeProblem.NOT_SAVED -> R.string.change_problem_not_saved
+    ChangeProblem.INTERRUPTED -> R.string.change_problem_interrupted
     ChangeProblem.UNCLEAR, ChangeProblem.NOT_INSTALLED, null -> R.string.change_problem_unclear
 }

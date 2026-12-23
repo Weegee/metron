@@ -11,8 +11,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnySibling
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.unit.dp
@@ -162,26 +162,28 @@ class ChangeNavigationTest {
         phone.accepts = false
         tap(text(R.string.change_do_data))
         waitFor(text(R.string.change_problem_not_kept))
+        // Robolectric has no data page, so the app info stands in.
+        val hint = text(R.string.fix_hint_via_data, text(R.string.fix_label_data))
+        // The sheet behind has the same sentence; the message's neighbour is meant.
+        compose.onNode(hasText(hint) and hasAnySibling(hasText(text(R.string.change_problem_not_kept)))).assertExists()
         tap(text(R.string.access_close))
         waitFor(text(R.string.advice_done))
-        compose.onNodeWithText(text(R.string.change_data_off)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.change_data_off)).assertExists()
     }
 
     @Test
-    fun aClosedSheetOffersTheChangeAgainAfterAFailure() {
+    fun theOpenSheetOffersTheChangeAgainAfterAFailure() {
         ask()
         phone.shizuku = false
         tap(text(R.string.change_do_data))
         waitFor(text(R.string.change_problem_shizuku))
         tap(text(R.string.access_close))
         waitFor(text(R.string.advice_done))
-        compose.onNodeWithText(text(R.string.change_data_off)).assertDoesNotExist()
 
         phone.shizuku = true
-        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
-            .performSemanticsAction(SemanticsActions.Dismiss)
-        compose.waitForIdle()
-        compose.onNodeWithText(row).performClick()
-        waitFor(text(R.string.change_data_off))
+        tap(text(R.string.change_data_off))
+        tap(text(R.string.change_do_data))
+        waitFor(text(R.string.change_row_data, app))
+        assertTrue(phone.blocked)
     }
 }

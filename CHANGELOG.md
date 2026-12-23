@@ -9,6 +9,7 @@ All notable changes to Metron are listed here. The format follows
 - Recommendations open the fitting settings page. With Shizuku, Metron restricts an app or its background data after
   you confirm, and takes it back.
 - Apps that must keep running, such as your VPN or phone app, get no recommendation.
+- When a change fails, Metron says what applies, names the switch and lets you try again.
 
 ## 0.2.0 - 2026-12-23
 
