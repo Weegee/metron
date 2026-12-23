@@ -97,6 +97,9 @@ class TipFollowUpTest {
         assertTrue(undecided.toString(), undecided.atMostPercent!! > 1.0)
         // 5 % less drain at 20 % noise: too little to tell, but the bound lies above it (2.6 % of the battery).
         assertTrue((judge(0.95, noise = 0.2) as TipResult.Undecided).atMostPercent!! > 2.6)
+        // Zero lies inside, but a saving above 1 % is still possible.
+        val open = judge(0.9885, noise = 0.022) as TipResult.Undecided
+        assertTrue(open.toString(), open.atMostPercent!! > 1.0)
     }
 
     @Test

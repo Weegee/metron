@@ -55,6 +55,6 @@ object TipLimits {
     const val MIN_DAYS_AFTER = 7
     const val FOLLOW_DAYS = 28
 
-    // Derived by Metron: "no difference" needs an interval of at most 1 percentage point to each side.
-    const val NO_DIFFERENCE_HALF_WIDTH = 1.0
+    // Derived by Metron: "no difference" needs an interval within 1 percentage point of zero.
+    const val NO_DIFFERENCE_BOUND = 1.0
 }

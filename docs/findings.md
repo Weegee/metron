@@ -83,7 +83,7 @@ comparison, the access level does not allow it, or nothing stands out.
 | Today's finding | a finding below is open | your daily values of the last 28 days, at least 7 |
 | More battery use | an app needed twice its usual and more than in any week before, at least 5 % of the week's use more, not explained by longer screen time | 3 to 8 earlier weeks of at least 5 days and 48 hours |
 | More background data | the same for mobile data, at least 350 MB a week more | the same |
-| More in the background | an app without either of the two needed twice its usual and more than in any week before of processor time, awake time, location, wake-ups, Wi-Fi scans or jobs, at least the amount below more; processor time and location not explained by longer screen time. Named is the one with the largest ratio | the same |
+| More in the background | an app without either of the two needed twice its usual and more than in any week before of processor time, awake time, location, wake-ups, Wi-Fi scans or jobs, at least the amount below more; processor time and location not explained by longer screen time. Named is the one with the largest ratio. An app that had none of it in more than half of the earlier weeks has no normal and is not named | the same |
 | Always in the background | 5 % of the use over 4 weeks, at least 3 % in each, screen time at most 10 minutes a day, processor or service time more than twice the screen time | the other apps |
 | Often above a limit | a [finding's limit](#finding-kinds) crossed on at least half of the days of 4 weeks and on at least 5, with at least 7 days; per app and action the limit with the most days. Today's finding starts over at every charge | the limit |
 | Not used | never on screen on the days of 4 weeks (at least 20), yet 1 % of their battery use, or in a week on average 100 MB of mobile data in the background, over 1 h of processor time or over 2 h awake. Only your own apps with an icon, installed for at least 4 weeks. It replaces "Always in the background" | none |
@@ -158,7 +158,7 @@ the list brings it back. The number at the page does not count tips.
 | Turn off Wi-Fi scanning, Bluetooth scanning | on | not estimated |
 
 An estimate takes a measurement on another phone and your own use of the last 28 days, at least 7, and your battery's
-capacity. It is shown from 1 % of the battery per day, in whole percents, half percents below 2. The estimates overlap
+capacity. Use is counted for 24 hours on battery: a day with charging counts as if it had run on battery all day. It is shown from 1 % of the battery per day, in whole percents, half percents below 2. The estimates overlap
 and must not be added up.
 
 | Source | Measured | Phone | Year |
@@ -181,8 +181,10 @@ of up to 28 days after the change with up to 28 days before it, and allows for h
 - **28 days** give the final one.
 - **14 days** from before the change are needed: with fewer, the normal use is not known well enough.
 
-A result is **less** or **more** than before, **no measurable difference**, or **not clear**. Another setting that acts on
-the same time and was changed in between makes it impossible to tell them apart. A fall does not prove that the change
+A result is **less** or **more** than before, **no measurable difference**, or **not clear**. Another setting that can be
+measured and was changed or set back in between makes it impossible to tell them apart. Days on which the same setting
+was already as suggested do not count as days from before. **No measurable difference** means the change in either
+direction is at most 1 % of the battery per day, with 95 % confidence. A fall does not prove that the change
 is the reason. The screen timeout is not measured: it saves by less screen time, which looks like using the phone less.
 
 Small savings often do not show: a saving of about 5 % of the drain is found in 30 % of cases, one of 8 % in about

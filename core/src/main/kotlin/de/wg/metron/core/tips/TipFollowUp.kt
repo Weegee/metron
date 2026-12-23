@@ -35,8 +35,8 @@ sealed interface TipResult {
     data class Undecided(override val days: Int, val atMostPercent: Double? = null) : Judged
 
     /**
-     * [others] act on the same time, the screen on or off, and were changed or set back within the measured days: what
-     * the days show cannot be told apart, so no saving is named.
+     * [others] were changed or set back within the measured days: what the days show cannot be told apart, so no saving
+     * is named.
      */
     data class Mixed(val others: Set<TipKind>) : TipResult
 
@@ -122,7 +122,7 @@ object TipFollowUp {
             !low.isFinite() || !high.isFinite() -> undecided
             low > ROUNDING -> TipResult.Less(low, high, new.size)
             high < -ROUNDING -> TipResult.More(-high, -low, new.size)
-            half <= L.NO_DIFFERENCE_HALF_WIDTH -> TipResult.NoDifference(new.size)
+            low >= -L.NO_DIFFERENCE_BOUND && high <= L.NO_DIFFERENCE_BOUND -> TipResult.NoDifference(new.size)
             else -> TipResult.Undecided(new.size, high)
         }
     }

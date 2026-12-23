@@ -42,7 +42,10 @@ class TipSource(
         return open.mapNotNull { row ->
             val kind = kindOf(row) ?: return@mapNotNull null
             val day = LocalDate.ofEpochDay(row.epochDay)
-            val before = days.comparable(day)
+            // Days on which this setting was as suggested before say nothing about the time before this change.
+            val earlier = rows.filter { it.kind == row.kind && it.id != row.id }
+                .mapNotNull { old -> old.endedMs?.let { old.epochDay..dayOf(it).toEpochDay() } }
+            val before = days.comparable(day).filterNot { d -> earlier.any { d.epochDay in it } }
             val after = before.lastOrNull()?.let { reference ->
                 db.days().days(row.epochDay + 1, today.toEpochDay() - 1)
                     .filter { it.accessLevel == reference.accessLevel && it.powerSource == reference.powerSource }
@@ -58,11 +61,11 @@ class TipSource(
         }
     }
 
-    /** The other kinds that act on the same time as [kind] and were changed or set back within [period]. */
+    /** The other measurable kinds that were changed or set back within [period]. */
     private fun othersWithin(rows: List<TipChangeEntity>, kind: TipKind, period: ClosedRange<LocalDate>): Set<TipKind> =
         rows.mapNotNull { row ->
             kindOf(row)?.takeIf { other ->
-                other != kind && TipFollowUp.actsWithScreenOff(other) == TipFollowUp.actsWithScreenOff(kind) &&
+                other != kind && other.measurable &&
                     (LocalDate.ofEpochDay(row.epochDay) in period || row.endedMs?.let { dayOf(it) in period } == true)
             }
         }.toSet()
