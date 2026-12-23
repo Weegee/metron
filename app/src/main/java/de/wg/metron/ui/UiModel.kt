@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.ui
 
+import de.wg.metron.core.advice.Setting
+import de.wg.metron.core.advice.SettingState
+import de.wg.metron.data.ChangeProblem
 import de.wg.metron.core.advice.Advice
 import de.wg.metron.core.advice.FollowResult
 import de.wg.metron.core.advice.Metric
@@ -83,6 +86,21 @@ data class FollowedUi(
     val packageName: String?, val since: LocalDate, val result: FollowResult,
 )
 
+enum class ChangeStep { READING, ASK, WORKING, PROBLEM }
+
+/** The question before a change, or before taking back the one with [changeId]. */
+data class ChangeUi(
+    val setting: Setting, val name: String, val packageName: String, val step: ChangeStep,
+    val from: SettingState? = null, val to: SettingState = SettingState.RESTRICTED,
+    val changeId: Long? = null, val problem: ChangeProblem? = null,
+)
+
+/** A change that holds. [certain] is false when nobody read that it was made. */
+data class ChangedUi(
+    val id: Long, val setting: Setting, val subject: String, val name: String, val packageName: String?,
+    val atMs: Long, val before: SettingState, val certain: Boolean, val follow: FollowedUi?,
+)
+
 /** Everything the four pages show; built by [MainViewModel]. */
 data class StartUiState(
     val loading: Boolean = true,
@@ -119,6 +137,9 @@ data class StartUiState(
     /** What helps, without what was hidden, called fine or is being measured. */
     val advice: List<AdviceUi> = emptyList(),
     val followed: List<FollowedUi> = emptyList(),
+    /** Shizuku can change settings, so the recommendations offer it. */
+    val canChange: Boolean = false,
+    val changes: List<ChangedUi> = emptyList(),
     /** Days still to come until four weeks are known; null before the first daily value. */
     val adviceMissingDays: Int? = null,
     /** The report of the picked section, null without one. */

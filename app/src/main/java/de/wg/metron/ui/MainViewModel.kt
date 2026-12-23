@@ -3,6 +3,8 @@ package de.wg.metron.ui
 
 import kotlin.math.roundToInt
 import android.app.Application
+import android.content.pm.PackageManager
+import android.os.Process
 import android.database.sqlite.SQLiteException
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -11,6 +13,16 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import de.wg.metron.MetronApp
+import de.wg.metron.change.ChangeResult
+import de.wg.metron.change.SettingChanges
+import de.wg.metron.core.advice.Setting
+import de.wg.metron.core.advice.SettingState
+import de.wg.metron.core.advice.setting
+import de.wg.metron.data.ChangeProblem
+import de.wg.metron.data.SettingControl
+import de.wg.metron.data.SettingReading
+import de.wg.metron.data.shell.ShizukuBridge
+import de.wg.metron.store.SettingChangeEntity
 import de.wg.metron.R
 import de.wg.metron.core.analysis.Analysis
 import de.wg.metron.core.analysis.Capacity
@@ -60,6 +72,7 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -90,6 +103,7 @@ class MainViewModel(
     private val packages: PackageMemory = PackageMemory(app),
     private val marks: FindingMarks = FindingMarks(app),
     private val retention: DayRetention = DayRetention(app),
+    private val changes: SettingChanges? = null,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
     private val access = MutableStateFlow<AccessState?>(null)
@@ -113,6 +127,7 @@ class MainViewModel(
     /** What rests on the daily values; [ratesAfter] belongs to the reactions that are followed, by their id. */
     private data class Known(
         val longer: AdviceSource.Longer?, val reactions: List<ReactionEntity>, val ratesAfter: Map<Long, List<Double>>,
+        val changes: List<SettingChangeEntity>,
     )
 
     private fun today(): LocalDate = Instant.ofEpochMilli(clock()).atZone(ZoneId.systemDefault()).toLocalDate()
@@ -126,9 +141,9 @@ class MainViewModel(
     }
 
     private val known: Flow<Known?> =
-        combine(longer, repository.days.observeReactions()) { rules, reactions ->
+        combine(longer, repository.days.observeReactions(), repository.changes.observeOpen()) { rules, reactions, open ->
             val rates = reactions.filter { it.kind == FOLLOWED }.associate { it.id to source.after(it, today()) }
-            Known(rules, reactions, rates)
+            Known(rules, reactions, rates, open)
         }.flowOn(Dispatchers.Default)
 
     private val built = combine(
@@ -210,13 +225,17 @@ class MainViewModel(
     /** Takes [endReaction] back. */
     fun resumeReaction(id: Long) = write { repository.resumeReaction(id) }
 
-    private fun react(kind: String, a: AdviceUi, onKept: (Long) -> Unit) {
+    private fun reactionOf(kind: String, a: AdviceUi): ReactionEntity {
         val advice = a.advice
-        val reaction = ReactionEntity(
+        return ReactionEntity(
             kind = kind, span = advice.span.name, rule = advice.rule.name, finding = advice.finding?.name,
             metric = advice.metric.name, subject = advice.subject, atMs = clock(), epochDay = today().toEpochDay(),
             measured = advice.rate, normal = advice.normalRate,
         )
+    }
+
+    private fun react(kind: String, a: AdviceUi, onKept: (Long) -> Unit) {
+        val reaction = reactionOf(kind, a)
         write {
             val id = repository.react(reaction)
             withContext(Dispatchers.Main) { onKept(id) }
@@ -227,6 +246,100 @@ class MainViewModel(
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) { change() }
+            } catch (_: SQLiteException) {
+                saveFailed.value = true
+            }
+        }
+    }
+
+    private val asked = MutableStateFlow<ChangeUi?>(null)
+
+    /** The question before a change; null while none is open. */
+    val change: StateFlow<ChangeUi?> = asked.asStateFlow()
+    private var reactionAsked: ReactionEntity? = null
+
+    /** Reads how the setting is now and then asks. When there is nothing to do, [onDone] is told at once. */
+    fun askChange(a: AdviceUi, setting: Setting, onDone: (ChangeUi, ChangeResult) -> Unit) {
+        val pkg = a.advice.subject.takeIf { it != SYSTEM_SUBJECT && !it.startsWith("uid:") } ?: return
+        val question = ChangeUi(setting, a.name, pkg, ChangeStep.READING)
+        reactionAsked = reactionOf(FOLLOWED, a)
+        readForQuestion(question, onDone)
+    }
+
+    fun askTakeBack(c: ChangedUi, onDone: (ChangeUi, ChangeResult) -> Unit) {
+        val question = ChangeUi(c.setting, c.name, c.subject, ChangeStep.READING, to = c.before, changeId = c.id)
+        readForQuestion(question, onDone)
+    }
+
+    private fun readForQuestion(question: ChangeUi, onDone: (ChangeUi, ChangeResult) -> Unit) {
+        val control = changes ?: return
+        if (asked.value != null) return
+        asked.value = question
+        viewModelScope.launch {
+            val reading = withContext(Dispatchers.IO) { control.read(question.setting, question.packageName) }
+            // Dismissed meanwhile.
+            if (asked.value !== question) return@launch
+            val problem = (reading as? SettingReading.Unknown)?.problem
+            val state = (reading as? SettingReading.Known)?.state
+            val atTarget = reading == SettingReading.Known(question.to, settled = true)
+            if (problem == ChangeProblem.NOT_INSTALLED || atTarget) {
+                // Taking back closes the row without running anything.
+                val result = question.changeId?.let { takeBackNow(it) }
+                    ?: state?.let { ChangeResult.Already(it) } ?: ChangeResult.Gone
+                asked.value = null
+                onDone(question, result)
+            } else {
+                asked.value = when {
+                    problem != null -> question.copy(step = ChangeStep.PROBLEM, problem = problem)
+                    // Set, but Android does not act on it: nothing Metron could ask for.
+                    state == question.to && question.changeId == null ->
+                        question.copy(step = ChangeStep.PROBLEM, problem = ChangeProblem.UNCLEAR)
+                    else -> question.copy(step = ChangeStep.ASK, from = state)
+                }
+            }
+        }
+    }
+
+    private suspend fun takeBackNow(id: Long): ChangeResult = try {
+        withContext(Dispatchers.IO) { checkNotNull(changes).takeBack(id) }
+    } catch (_: SQLiteException) {
+        saveFailed.value = true
+        ChangeResult.Failed(ChangeProblem.NOT_SAVED)
+    }
+
+    /** Only while the question stands: a second tap starts nothing. */
+    fun confirmChange(onDone: (ChangeUi, ChangeResult) -> Unit) {
+        val control = changes ?: return
+        val question = asked.value?.takeIf { it.step == ChangeStep.ASK } ?: return
+        val reaction = reactionAsked
+        val working = question.copy(step = ChangeStep.WORKING)
+        asked.value = working
+        viewModelScope.launch {
+            val id = question.changeId
+            val result = when {
+                id != null -> takeBackNow(id)
+                reaction != null -> withContext(Dispatchers.IO) { control.restrict(question.setting, question.packageName, reaction) }
+                else -> ChangeResult.Failed(ChangeProblem.UNCLEAR)
+            }
+            asked.value = null
+            onDone(working, result)
+        }
+    }
+
+    fun dismissChange() {
+        if (asked.value?.step != ChangeStep.WORKING) asked.value = null
+    }
+
+    /** The person set it back in Android's settings; the change asked about no longer counts. */
+    fun tookBackByHand(onDone: (ChangeUi, ChangeResult) -> Unit) {
+        val control = changes ?: return
+        val question = asked.value?.takeIf { it.step != ChangeStep.WORKING } ?: return
+        val id = question.changeId ?: return
+        asked.value = null
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) { control.tookBackByHand(id) }
+                onDone(question, ChangeResult.Already(question.to))
             } catch (_: SQLiteException) {
                 saveFailed.value = true
             }
@@ -323,7 +436,8 @@ class MainViewModel(
             report.findings.map { it.subject to emptyList() } +
             current.fine.mapNotNull(FindingMarks::appOf).map { it to emptyList() } +
             daily?.longer?.advice.orEmpty().map { it.subject to emptyList() } +
-            daily?.reactions.orEmpty().map { it.subject to emptyList() }
+            daily?.reactions.orEmpty().map { it.subject to emptyList() } +
+            daily?.changes.orEmpty().map { it.packageName to emptyList() }
         // A finding names its subject without packages: the list entry of the same key wins.
         val resolved = keys.sortedBy { it.second.size }.toMap().mapValues { (key, packages) -> resolver.of(key, packages) }
         val names = resolved.mapValues { it.value.name }
@@ -353,6 +467,12 @@ class MainViewModel(
             .filterNot { isProtected(it.subject, packagesOf[it.subject]) }
             .filterNot { gone(it.subject) }
             .filterNot { a -> measuring.any { matches(it, a) } || hiddenByReaction(daily?.reactions.orEmpty(), a) }
+            // What Metron has set already is not asked for again, also after the measuring.
+            .filterNot { a ->
+                daily?.changes.orEmpty().any {
+                    it.packageName == a.subject && it.setting == a.setting?.name && it.stateAfter == it.stateWanted
+                }
+            }
         val advice = AdviceRules.top(AdviceRules.distinct(wanted)).map { a ->
             val finding = shownFindings.firstOrNull { it.kind == a.finding && it.key == a.subject }
             AdviceUi(a, names[a.subject] ?: a.subject, resolved[a.subject]?.packageName, finding?.strong == true, finding)
@@ -364,6 +484,15 @@ class MainViewModel(
                 LocalDate.ofEpochDay(r.epochDay), result,
             )
         }
+        val changed = daily?.changes.orEmpty().mapNotNull { c ->
+            val setting = Setting.entries.firstOrNull { it.name == c.setting } ?: return@mapNotNull null
+            val before = SettingState.entries.firstOrNull { it.name == c.stateBefore } ?: return@mapNotNull null
+            ChangedUi(
+                c.id, setting, c.packageName, names[c.packageName] ?: c.packageName, resolved[c.packageName]?.packageName,
+                c.atMs, before, c.stateAfter == c.stateWanted, followed.firstOrNull { it.id == c.reactionId },
+            )
+        }
+        val ofChanges = daily?.changes.orEmpty().mapNotNullTo(HashSet()) { it.reactionId }
         return StartUiState(
             loading = false,
             nowMs = clock(),
@@ -390,7 +519,10 @@ class MainViewModel(
             names = names,
             health = health,
             advice = advice,
-            followed = followed,
+            followed = followed.filterNot { it.id in ofChanges },
+            canChange = changes != null && accessState?.let { it.shizukuRunning && it.shizukuPermitted } == true &&
+                Process.myUid() / PER_USER == 0,
+            changes = changed,
             adviceMissingDays = daily?.longer?.missingDays,
         )
     }
@@ -613,7 +745,19 @@ class MainViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val app = this[androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as MetronApp
-                MainViewModel(app, createSavedStateHandle(), app.repository, AccessDetector(app), live = AndroidLiveReader(app))
+                val live = AndroidLiveReader(app)
+                // Binds only with the first reading after a tap.
+                val shizuku = ShizukuBridge(app)
+                val uidOf = { pkg: String ->
+                    runCatching {
+                        app.packageManager.getApplicationInfo(pkg, PackageManager.ApplicationInfoFlags.of(0)).uid
+                    }.getOrNull()
+                }
+                val control = SettingControl(app.packageName, live, uidOf, { command, target -> shizuku.run(command, target) })
+                MainViewModel(
+                    app, createSavedStateHandle(), app.repository, AccessDetector(app), live = live,
+                    changes = SettingChanges(app.repository, control, System::currentTimeMillis),
+                )
             }
         }
     }

@@ -1,6 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.ui
 
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
+import de.wg.metron.store.SettingChangeEntity
+import de.wg.metron.data.shell.CommandId
+import de.wg.metron.data.SettingControl
+import de.wg.metron.data.InventedPhone
+import de.wg.metron.data.ChangeProblem
+import de.wg.metron.core.advice.setting
+import de.wg.metron.core.advice.SettingState
+import de.wg.metron.core.advice.Setting
+import de.wg.metron.change.SettingChanges
+import de.wg.metron.change.ChangeResult
 import de.wg.metron.store.ReactionEntity
 import org.junit.Before
 import android.content.Context
@@ -707,6 +720,126 @@ class MainViewModelTest {
         kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) { vm.state.collect { shown = it } }
         settle { shown.advice.isNotEmpty() }
         assertEquals(listOf("system LONG"), shown.spans())
+    }
+
+    private val phone = InventedPhone()
+    private var vpnApp: String? = null
+
+    private fun open(state: AccessState = shizuku()): Pair<MainViewModel, () -> StartUiState> {
+        access = state
+        val detector = object : AccessDetector(context) {
+            override fun current() = access
+        }
+        val reader = object : LiveReader {
+            override fun services(fromMs: Long, toMs: Long) = emptyMap<String, ServiceState>()
+            override fun backgroundRestricted(packageName: String): Boolean? = null
+            override fun isVpnApp(packageName: String) = packageName == vpnApp
+        }
+        val control = SettingControl("de.wg.metron", reader, { if (it == "org.example.sync") 10123 else null }, phone) {}
+        val vm = MainViewModel(
+            context as android.app.Application, SavedStateHandle(), repository, detector, reader,
+            changes = SettingChanges(repository, control) { now }, clock = { now },
+        )
+        var shown = StartUiState()
+        kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) { vm.state.collect { shown = it } }
+        vm.refresh()
+        return vm to { shown }
+    }
+
+    private fun shizuku() = UiFixtures.accessUsage.copy(shizukuInstalled = true, shizukuRunning = true, shizukuPermitted = true)
+
+    /** Far more data in the background this week than before: the recommendation is to block it. */
+    private fun busyWeek() {
+        usage = emptyList()
+        runBlocking {
+            for (ago in 1..63) {
+                val bytes = if (ago <= 7) 100_000_000L else 10_000_000L
+                db.days().keep(
+                    DayEntity(today - ago, "USAGE", null, 24 * 60 * 60_000L, 50, null, null, null, null, null, null, null, null, null, null, null),
+                    listOf(AppDayEntity(today - ago, "org.example.sync", null, 0, 0, null, null, null, null, null, null, null, 0, 0, bytes)),
+                )
+            }
+            repository.takeSnapshot()
+        }
+    }
+
+    private fun asked(vm: MainViewModel, step: ChangeStep) = settle { vm.change.value?.step == step }
+
+    @Test
+    fun aChangeIsKeptMeasuredAndTakenBack() {
+        busyWeek()
+        val (vm, state) = open()
+        settle { state().advice.isNotEmpty() }
+        assertTrue(state().canChange)
+        val advice = state().advice.single()
+        val results = mutableListOf<ChangeResult>()
+        vm.askChange(advice, advice.advice.setting!!) { _, r -> results += r }
+        asked(vm, ChangeStep.ASK)
+        vm.confirmChange { _, r -> results += r }
+        vm.confirmChange { _, r -> results += r }
+        settle { state().changes.isNotEmpty() && state().advice.isEmpty() }
+        assertEquals(listOf<ChangeResult>(ChangeResult.Done(SettingState.RESTRICTED)), results)
+        val change = state().changes.single()
+        assertTrue(change.certain)
+        assertTrue(change.follow!!.result is FollowResult.Measuring)
+        assertEquals(emptyList<Any>(), state().followed)
+
+        vm.askTakeBack(change) { _, r -> results += r }
+        asked(vm, ChangeStep.ASK)
+        vm.confirmChange { _, r -> results += r }
+        settle { state().changes.isEmpty() && state().advice.isNotEmpty() }
+        assertEquals(ChangeResult.Done(SettingState.ALLOWED), results.last())
+        assertFalse(phone.blocked)
+    }
+
+    @Test
+    fun withoutShizukuNothingCanBeChanged() {
+        busyWeek()
+        val (_, state) = open(UiFixtures.accessUsage)
+        settle { state().advice.isNotEmpty() }
+        assertFalse(state().canChange)
+    }
+
+    @Test
+    fun nothingIsChangedBeforeTheQuestionIsConfirmed() {
+        busyWeek()
+        val (vm, state) = open()
+        settle { state().advice.isNotEmpty() }
+        vm.askChange(state().advice.single(), Setting.BACKGROUND_DATA) { _, _ -> }
+        asked(vm, ChangeStep.ASK)
+        assertEquals(emptyList<CommandId>(), phone.writes)
+        vm.dismissChange()
+        assertNull(vm.change.value)
+        vm.confirmChange { _, _ -> }
+        assertEquals(emptyList<CommandId>(), phone.writes)
+    }
+
+    @Test
+    fun aProtectedAppIsNeverChanged() {
+        busyWeek()
+        val (vm, state) = open()
+        settle { state().advice.isNotEmpty() }
+        val advice = state().advice.single()
+        vpnApp = "org.example.sync"
+        val results = mutableListOf<ChangeResult>()
+        vm.askChange(advice, Setting.BACKGROUND_DATA) { _, r -> results += r }
+        asked(vm, ChangeStep.ASK)
+        vm.confirmChange { _, r -> results += r }
+        settle { results.isNotEmpty() }
+        assertEquals(ChangeResult.Failed(ChangeProblem.PROTECTED), results.single())
+        assertEquals(emptyList<CommandId>(), phone.writes)
+    }
+
+    @Test
+    fun whatIsAlreadyRestrictedByMetronIsNotAdvisedAgain() {
+        busyWeek()
+        runBlocking {
+            val id = repository.startChange(SettingChangeEntity(0, "BACKGROUND_DATA", "org.example.sync", now, "ALLOWED", "RESTRICTED"))
+            repository.finishChange(id, "RESTRICTED", null)
+        }
+        val (_, state) = open()
+        settle { state().changes.isNotEmpty() }
+        assertEquals(emptyList<AdviceUi>(), state().advice)
     }
 
     @Test
