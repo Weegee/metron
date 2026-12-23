@@ -2,7 +2,9 @@
 package de.wg.metron.ui
 
 import android.content.Context
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -83,8 +85,10 @@ class SetupRenderTest(private val look: Look) {
 
     private fun step(name: String, ui: SetupUi) = compose.render(name, look) { Step(ui) }
 
-    private fun help(name: String, ui: SetupUi) {
-        show { Step(ui) }
+    private fun help(name: String, ui: SetupUi) = help(name) { Step(ui) }
+
+    private fun help(name: String, content: @Composable () -> Unit) {
+        show(content)
         val context = ApplicationProvider.getApplicationContext<Context>()
         compose.onNodeWithText(context.getString(R.string.setup_help)).performScrollTo().performClick()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name-${look.name}.png")
@@ -139,6 +143,22 @@ class SetupRenderTest(private val look: Look) {
         show { Step(SetupPhones.at(SetupStep.UNLOCK).copy(unlocking = Unlocking.CONFIRM)) }
         compose.onNode(isDialog()).captureRoboImage("build/outputs/roborazzi/setup-step-6-confirm-${look.name}.png")
     }
+
+    private fun done(name: String, goal: SetupGoal) = compose.render(name, look) {
+        SetupDoneScreen(goal, SetupPhones.granted.copy(shizukuRunning = true, shizukuPermitted = true), {}, {}, {})
+    }
+
+    @Test fun doneSee() = done("setup-done-see", SetupGoal.SEE)
+    @Test fun doneChange() = done("setup-done-change", SetupGoal.CHANGE)
+
+    @Composable
+    private fun Computer(brand: Brand) = SetupComputerScreen(
+        SetupPhones.overview(SetupPhones.nothing).copy(brand = brand),
+        remember { SnackbarHostState() }, {}, {}, {}, {}, {},
+    )
+
+    @Test fun computer() = compose.render("setup-computer", look) { Computer(Brand.OTHER) }
+    @Test fun computerHelp() = help("setup-computer-help") { Computer(Brand.SAMSUNG) }
 
     companion object {
         @JvmStatic

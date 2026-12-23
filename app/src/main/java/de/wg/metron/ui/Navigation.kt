@@ -5,6 +5,7 @@ import de.wg.metron.core.advice.Setting
 import de.wg.metron.change.ChangeResult
 import androidx.compose.ui.graphics.asImageBitmap
 import android.graphics.BitmapFactory
+import android.Manifest
 import android.animation.ValueAnimator
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -12,6 +13,8 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.EnterTransition
@@ -39,23 +42,36 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import de.wg.metron.R
+import de.wg.metron.core.advice.FixPage
 import de.wg.metron.core.analysis.FindingKind
 import de.wg.metron.core.analysis.SystemPart
-import de.wg.metron.data.shell.ShizukuBridge
+import de.wg.metron.data.AccessDetector
+import de.wg.metron.data.AccessState
 import de.wg.metron.export.ExportFormat
 import de.wg.metron.export.ExportWriter
+import de.wg.metron.setup.SetupGoal
+import de.wg.metron.setup.SetupStep
+import de.wg.metron.setup.SetupUi
+import de.wg.metron.setup.SetupViewModel
+import de.wg.metron.setup.reached
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -69,8 +85,16 @@ object Routes {
     const val SETTINGS = "settings"
     const val APP = "app/{key}"
     const val SYSTEM = "system/{part}"
+    const val SETUP = "setup"
+    const val SETUP_STEPS = "setup/steps/{goal}"
+    const val SETUP_COMPUTER = "setup/computer"
+    /** The steps a computer needs done on the phone first. */
+    const val SETUP_COMPUTER_STEPS = "setup/computer/steps"
+    const val SETUP_DONE = "setup/done/{goal}"
     fun app(key: String) = "app/${Uri.encode(key)}"
     fun system(part: SystemPart) = "system/${part.name}"
+    fun setupSteps(goal: SetupGoal) = "setup/steps/${goal.name}"
+    fun setupDone(goal: SetupGoal) = "setup/done/${goal.name}"
 }
 
 /** Export through [ExportWriter] with the report since the charge and the facts of the newest snapshot. */
@@ -83,27 +107,31 @@ class AppExporter(private val context: Context, private val viewModel: MainViewM
 }
 
 /**
- * Navigation of the app: the four pages of the bar at the bottom, and a level below them the settings, the app detail
- * and the system detail. Changing pages keeps what each had; Back leads to the overview first and then out. Access,
- * export and the capacity when new open over the current view; Back closes these first.
+ * Navigation of the app: the four pages of the bar at the bottom, and a level below them the settings, the app detail,
+ * the system detail and the setup with its screens. Changing pages keeps what each had; Back leads to the overview
+ * first and then out. Export and the capacity when new open over the current view; Back closes these first.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
+fun MetronNavHost(
+    viewModel: MainViewModel,
+    exporter: Exporter? = null,
+    setupFactory: ViewModelProvider.Factory = SetupViewModel.Factory,
+) {
     val nav = rememberNavController()
     val context = LocalContext.current
     val resources = LocalResources.current
     val export = exporter ?: remember(context, viewModel) { AppExporter(context, viewModel) }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var accessOpen by rememberSaveable { mutableStateOf(false) }
     var exportOpen by rememberSaveable { mutableStateOf(false) }
     // Here and not on a page, so that the dialog is still open after a trip to the browser.
     var capacityOpen by rememberSaveable { mutableStateOf(false) }
     var daysOpen by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val shizuku = remember { ShizukuBridge(context.applicationContext) }
-    var asking by remember { mutableStateOf<Job?>(null) }
+    // One for all screens of the setup, owned by the activity and made when the first of them opens.
+    val activityStore = checkNotNull(LocalViewModelStoreOwner.current)
+    val setupModel: @Composable () -> SetupViewModel = { viewModel(activityStore, factory = setupFactory) }
     // Fresh values on every return to the app and then every 5 minutes while it is in front; no alarm, no service.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
@@ -184,7 +212,7 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
             snackbar.showSnackbar(message, duration = SnackbarDuration.Long)
         }
     }
-    val openAccess = { accessOpen = true }
+    val openAccess = { nav.navigate(Routes.SETUP) { launchSingleTop = true } }
     val openApp = { key: String -> nav.navigate(Routes.app(key)) }
     val openSystem = { part: SystemPart -> nav.navigate(Routes.system(part)) }
     CompositionLocalProvider(LocalAppIcons provides icons) { NavHost(
@@ -253,14 +281,15 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
             val detail by remember(key) { viewModel.appDetail(key) }.collectAsState(null)
             detail?.let {
                 val pages = remember(key, it.isProtected, it.findings) { detailPages(context, it) }
-                AppDetailScreen(it, { nav.navigateUp() }, { accessOpen = true }, { page -> AppSettings.open(context, page, key) }, pages)
+                AppDetailScreen(it, { nav.navigateUp() }, openAccess, { page -> AppSettings.open(context, page, key) }, pages)
             }
         }
         composable(Routes.SYSTEM) { entry ->
             val part = runCatching { SystemPart.valueOf(entry.arguments?.getString("part").orEmpty()) }.getOrDefault(SystemPart.OTHER)
             val detail by remember(part) { viewModel.systemDetail(part) }.collectAsState(null)
-            detail?.let { SystemDetailScreen(it, { nav.navigateUp() }, { accessOpen = true }) }
+            detail?.let { SystemDetailScreen(it, { nav.navigateUp() }, openAccess) }
         }
+        setupScreens(nav, setupModel, viewModel, actions, snackbar)
     }
     }
     change?.let {
@@ -290,26 +319,6 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
             onDismiss = { daysOpen = false },
         )
     }
-    if (accessOpen) {
-        val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        val copied = stringResource(R.string.access_copied)
-        ModalBottomSheet(onDismissRequest = { accessOpen = false }, sheetState = sheet) {
-            AccessContent(
-                access = state.access,
-                onClose = { scope.launch { sheet.hide() }.invokeOnCompletion { accessOpen = false } },
-                onUsageSettings = { AppSettings.openUsageAccess(context) },
-                onCopy = {
-                    copyCommands(context)
-                    scope.launch { snackbar.showSnackbar(copied) }
-                },
-                onShizukuLink = { openPage(context, ShizukuUrl) },
-                onShizukuConnect = {
-                    asking?.cancel()
-                    asking = scope.launch { shizuku.requestPermission().collect { viewModel.refresh() } }
-                },
-            )
-        }
-    }
     if (exportOpen) {
         val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         val failed = stringResource(R.string.export_failed)
@@ -330,10 +339,183 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
                 period = state.sinceMs?.let { stringResource(R.string.export_sheet_period, format.dateTime(it)) },
                 onPick = { format -> scope.launch { sheet.hide() }.invokeOnCompletion { exportOpen = false; run(format) } },
                 onClose = { scope.launch { sheet.hide() }.invokeOnCompletion { exportOpen = false } },
-                onOpenAccess = { exportOpen = false; accessOpen = true },
+                onOpenAccess = { exportOpen = false; openAccess() },
             )
         }
     }
+}
+
+/** The screens of the setup. Back leads one level up; the X leaves it for where it was opened. */
+private fun NavGraphBuilder.setupScreens(
+    nav: NavController,
+    model: @Composable () -> SetupViewModel,
+    viewModel: MainViewModel,
+    actions: PageActions,
+    snackbar: SnackbarHostState,
+) {
+    fun go(route: String) = nav.navigate(route) { launchSingleTop = true }
+    /** Over everything above the setup's first screen, so that Back leads there. */
+    fun finish(goal: SetupGoal) = nav.navigate(Routes.setupDone(goal)) {
+        popUpTo(Routes.SETUP)
+        launchSingleTop = true
+    }
+    fun close(setup: SetupViewModel) {
+        setup.dismissUnlock()
+        setup.hideSteps()
+        nav.popBackStack(Routes.SETUP, inclusive = true)
+    }
+    composable(Routes.SETUP) { entry ->
+        val setup = model()
+        val ui = watched(setup, viewModel)
+        val context = LocalContext.current
+        val front = nav.inFront(entry)
+        // Back from the steps: what belongs to them goes.
+        LaunchedEffect(front) {
+            if (front) {
+                setup.dismissUnlock()
+                setup.hideSteps()
+            }
+        }
+        fun start(goal: SetupGoal) {
+            setup.start(goal)
+            go(Routes.setupSteps(goal))
+        }
+        SetupOverview(
+            ui,
+            onBack = { nav.navigateUp() },
+            onUsageAccess = { AppSettings.openUsageAccess(context) },
+            onSee = { start(SetupGoal.SEE) },
+            onChange = { start(SetupGoal.CHANGE) },
+            onComputer = { go(Routes.SETUP_COMPUTER) },
+        )
+    }
+    composable(Routes.SETUP_STEPS) { entry ->
+        val setup = model()
+        val ui = watched(setup, viewModel)
+        val goal = entry.setupGoal()
+        val front = nav.inFront(entry)
+        val reached = ui.phone?.reached(goal) == true
+        LaunchedEffect(reached, front) { if (reached && front) finish(goal) }
+        SetupStepScreen(ui, setupActions(setup, ui), { close(setup) }, { go(Routes.SETUP_COMPUTER) })
+    }
+    composable(Routes.SETUP_COMPUTER) { entry ->
+        val setup = model()
+        val ui = watched(setup, viewModel)
+        val context = LocalContext.current
+        val scope = rememberCoroutineScope()
+        val copied = stringResource(R.string.access_copied)
+        val front = nav.inFront(entry)
+        val reached = ui.phone?.reached(SetupGoal.SEE)
+        // Only the commands taking effect lead on: the last step also offers this screen once use per app is there.
+        var missing by rememberSaveable { mutableStateOf(false) }
+        LaunchedEffect(reached, front) {
+            if (reached == false) missing = true
+            if (reached == true && missing && front) finish(SetupGoal.SEE)
+        }
+        SetupComputerScreen(
+            ui,
+            snackbar,
+            onBack = { nav.navigateUp() },
+            onShowSteps = { go(Routes.SETUP_COMPUTER_STEPS) },
+            onDeveloperOptions = { AppSettings.openDeveloperOptions(context, AppSettings.ROW_USB) },
+            onSend = { sendCommands(context) },
+            onCopy = {
+                copyCommands(context)
+                scope.launch { snackbar.showSnackbar(copied) }
+            },
+        )
+    }
+    composable(Routes.SETUP_COMPUTER_STEPS) { entry ->
+        val setup = model()
+        val ui = watched(setup, viewModel)
+        val front = nav.inFront(entry)
+        val step = ui.phone?.computerStep()
+        val ready = ui.phone != null && step == null
+        LaunchedEffect(ready, front) { if (ready && front) nav.popBackStack() }
+        SetupStepScreen(
+            ui.copy(step = step, justDone = null), setupActions(setup, ui), { close(setup) }, { nav.popBackStack() },
+        )
+    }
+    composable(Routes.SETUP_DONE) { entry ->
+        val setup = model()
+        val ui = watched(setup, viewModel)
+        val context = LocalContext.current
+        val goal = entry.setupGoal()
+        SetupDoneScreen(
+            goal,
+            ui.phone?.access,
+            onClose = { close(setup) },
+            onDeveloperOptions = { AppSettings.openDeveloperOptions(context) },
+            onNext = {
+                nav.popBackStack(Page.OVERVIEW.route, inclusive = false)
+                if (goal == SetupGoal.CHANGE) actions.onPage(Page.FINDINGS)
+            },
+        )
+    }
+}
+
+private fun NavBackStackEntry.setupGoal(): SetupGoal =
+    SetupGoal.entries.firstOrNull { it.name == arguments?.getString("goal") } ?: SetupGoal.SEE
+
+/** True while [entry] is the screen on top, not one that slides away or shows behind the back gesture. */
+@Composable
+private fun NavController.inFront(entry: NavBackStackEntry): Boolean {
+    val current by currentBackStackEntryAsState()
+    return current?.id == entry.id
+}
+
+/**
+ * The state of the setup, read while its screen is in front: on every return and when Shizuku starts or stops. A level
+ * found changed also refreshes the pages, so that they agree with the setup.
+ */
+@Composable
+private fun watched(setup: SetupViewModel, viewModel: MainViewModel): SetupUi {
+    val ui by setup.ui.collectAsStateWithLifecycle()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle, setup) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            setup.check()
+            setup.watch().collect()
+        }
+    }
+    val levels = ui.phone?.access?.levels()
+    LaunchedEffect(levels) {
+        if (levels != null && levels != viewModel.state.value.access?.levels()) viewModel.refresh(0L)
+    }
+    return ui
+}
+
+private fun AccessState.levels() = listOf(usageAccess, deepSource, shizukuRunning && shizukuPermitted)
+
+/** What the steps do on this phone. */
+@Composable
+private fun setupActions(setup: SetupViewModel, ui: SetupUi): SetupActions {
+    val context = LocalContext.current
+    // Whatever the answer, the person wanted Shizuku; without the permission there is no notification.
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        setup.showSteps()
+        AppSettings.openShizuku(context)
+    }
+    return SetupActions(
+        openShizukuPage = { openPage(context, ShizukuDownloadUrl) },
+        openAboutPhone = { AppSettings.openAboutPhone(context) },
+        openDeveloperOptions = { AppSettings.openDeveloperOptions(context, it) },
+        openShizuku = {
+            val pairing = ui.step == SetupStep.PAIR
+            if (pairing && setup.askForNotice()) {
+                permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                if (pairing) setup.showSteps()
+                AppSettings.openShizuku(context)
+            }
+        },
+        openShizukuBattery = { AppSettings.open(context, FixPage.APP_BATTERY, AccessDetector.SHIZUKU_PACKAGE) },
+        confirm = setup::confirm,
+        pairAgain = setup::pairAgain,
+        unlock = setup::unlock,
+        confirmUnlock = setup::confirmUnlock,
+        dismissUnlock = setup::dismissUnlock,
+    )
 }
 
 /** Opens [url] in another app; false when none can, instead of a crash. */
@@ -347,4 +529,10 @@ fun openPage(context: Context, url: String): Boolean = try {
 fun copyCommands(context: Context) {
     val clipboard = context.getSystemService(ClipboardManager::class.java)
     clipboard.setPrimaryClip(ClipData.newPlainText("adb", AdbCommands.joinToString("\n")))
+}
+
+/** Offers the commands to another app, to get them to the computer. */
+private fun sendCommands(context: Context) {
+    val text = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, AdbCommands.joinToString("\n"))
+    context.startActivity(Intent.createChooser(text, null))
 }

@@ -26,6 +26,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -78,9 +80,9 @@ fun SetupOverview(
         if (phone == null) return@SetupFrame
         Text(stringResource(R.string.setup_heading), style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.semantics { heading() })
-        Levels(phone, onUsageAccess)
         Text(bolded(stringResource(R.string.setup_what_shizuku), listOf(ShizukuName)),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Levels(phone, onUsageAccess)
         Text(stringResource(R.string.setup_after), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -117,7 +119,7 @@ private fun Levels(phone: PhoneSetup, onUsageAccess: () -> Unit) {
 }
 
 @Composable
-private fun LevelCard(content: @Composable ColumnScope.() -> Unit) {
+internal fun LevelCard(content: @Composable ColumnScope.() -> Unit) {
     Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
             content = content)
@@ -165,7 +167,9 @@ private fun ColumnScope.OverviewButtons(
     }
     val see = phone.reached(SetupGoal.SEE)
     if (!see) {
-        MainButton(stringResource(R.string.setup_do_see), onSee)
+        // With Shizuku running, use per app already shows: the setup then only adds that it stays.
+        val temporary = phone.access.deepSource == DeepSource.SHIZUKU
+        MainButton(stringResource(if (temporary) R.string.setup_do_keep else R.string.setup_do_see), onSee)
         LinkButton(stringResource(R.string.setup_computer), onComputer, Modifier.fillMaxWidth())
     } else if (!phone.reached(SetupGoal.CHANGE)) {
         MainButton(stringResource(R.string.setup_do_change), onChange)
@@ -185,6 +189,7 @@ internal fun SetupFrame(
     onIcon: () -> Unit,
     scroll: ScrollState,
     spacing: Dp = 12.dp,
+    snackbar: SnackbarHostState? = null,
     footer: @Composable ColumnScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -195,6 +200,7 @@ internal fun SetupFrame(
                 navigationIcon = { IconButton(onClick = onIcon) { Icon(painterResource(icon), stringResource(iconLabel)) } },
             )
         },
+        snackbarHost = { snackbar?.let { SnackbarHost(it) } },
     ) { inner ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(inner), contentAlignment = Alignment.TopCenter) {
             val footerMax = maxHeight * FOOTER_SHARE

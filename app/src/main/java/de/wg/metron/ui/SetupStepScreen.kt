@@ -2,6 +2,7 @@
 package de.wg.metron.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -126,13 +127,6 @@ private fun StepPage(
 ) {
     var help by rememberSaveable { mutableStateOf(false) }
     val scroll = rememberScrollState()
-    var helpTop by remember { mutableIntStateOf(-1) }
-    // The help opens below what is on the screen; without this a tap on the button shows nothing new.
-    LaunchedEffect(help) { if (help) scroll.animateScrollTo(snapshotFlow { helpTop }.first { it >= 0 }) }
-    val close = {
-        help = false
-        helpTop = -1
-    }
     // The last step keeps its button above the open help, which names it.
     val buttonInContent = help && step == SetupStep.UNLOCK
     SetupFrame(
@@ -151,12 +145,8 @@ private fun StepPage(
             modifier = Modifier.semantics { heading() })
         Body(ui, phone, step)
         if (help) {
-            Column(
-                Modifier.onPlaced { helpTop = it.positionInParent().y.roundToInt() },
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
+            OpenHelp(helpItems(ui, step, actions, onComputer), scroll, onClose = { help = false }) {
                 if (buttonInContent) Unlock(ui, actions)
-                Help(helpItems(ui, step, actions), close)
             }
         }
     }
@@ -198,7 +188,7 @@ private fun DoneLine(done: SetupStep) {
 
 /** A line with a symbol in front. */
 @Composable
-private fun Mark(
+internal fun Mark(
     icon: Int,
     text: String,
     modifier: Modifier = Modifier,
@@ -239,10 +229,14 @@ private fun ColumnScope.Body(ui: SetupUi, phone: PhoneSetup, step: SetupStep) {
             Intro(R.string.setup_pair_text)
             Numbered(
                 listOf(
-                    named(R.string.setup_pair_open, R.string.setup_name_open_shizuku, R.string.setup_name_start_via,
-                        R.string.setup_name_pairing),
-                    named(R.string.setup_pair_options, R.string.setup_name_open_options, R.string.setup_name_wifi,
-                        R.string.setup_name_pair_device),
+                    named(R.string.setup_pair_open, R.string.setup_name_open_shizuku),
+                    AnnotatedString(stringResource(R.string.setup_pair_allow)),
+                    named(R.string.setup_pair_start, R.string.setup_name_start_via, R.string.setup_name_pairing),
+                    AnnotatedString(stringResource(R.string.setup_pair_return)),
+                    named(R.string.setup_pair_options, R.string.setup_name_open_options),
+                    named(R.string.setup_pair_wifi, R.string.setup_name_wifi),
+                    named(R.string.setup_pair_device, R.string.setup_name_pair_device),
+                    AnnotatedString(stringResource(R.string.setup_pair_swipe)),
                     named(R.string.setup_pair_code, R.string.setup_name_paired),
                 ),
             )
@@ -320,25 +314,28 @@ private fun DebuggingBody(brand: Brand, phone: PhoneSetup) {
             AnnotatedString(stringResource(R.string.setup_debugging_allow)),
         ),
     )
-    // Only what the phone tells; the rest the person confirms.
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        phone.switches.usb?.let { SwitchLine(R.string.setup_usb_state, it) }
-        phone.switches.wifi?.let { SwitchLine(R.string.setup_wifi_state, it) }
+        SwitchLine(R.string.setup_usb_state, phone.switches.usb)
+        SwitchLine(R.string.setup_wifi_state, phone.switches.wifi)
     }
 }
 
 @Composable
-private fun SwitchLine(@StringRes line: Int, on: Boolean) {
+private fun SwitchLine(@StringRes line: Int, on: Boolean?) {
+    val (icon, state) = when (on) {
+        true -> R.drawable.ic_check_circle to R.string.setup_switch_on
+        false -> R.drawable.ic_close to R.string.setup_switch_off
+        null -> R.drawable.ic_info to R.string.setup_switch_unknown
+    }
     Mark(
-        if (on) R.drawable.ic_check_circle else R.drawable.ic_close,
-        stringResource(line, stringResource(if (on) R.string.setup_switch_on else R.string.setup_switch_off)),
-        Modifier.semantics(mergeDescendants = true) {},
-        if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        icon, stringResource(line, stringResource(state)), Modifier.semantics(mergeDescendants = true) {},
+        if (on == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
 
+/** [below] stands under the item with that index, at the full width. */
 @Composable
-private fun Numbered(items: List<AnnotatedString>) {
+internal fun Numbered(items: List<AnnotatedString>, below: @Composable (index: Int) -> Unit = {}) {
     // The circle grows with the text in it.
     val circle = with(LocalDensity.current) { 24.sp.toDp() }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -353,6 +350,7 @@ private fun Numbered(items: List<AnnotatedString>) {
                 }
                 Text(text, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, letterSpacing = 0.sp))
             }
+            below(index)
         }
     }
 }
@@ -431,7 +429,7 @@ private fun ColumnScope.Footer(
 ) {
     val needsWord = phone.needsWord(step)
     if (needsWord) {
-        Text(stringResource(R.string.setup_you), style = MaterialTheme.typography.bodyMedium,
+        Text(youText(phone, step), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     } else {
         Mark(R.drawable.ic_check_circle, stringResource(R.string.setup_self))
@@ -482,6 +480,16 @@ private fun ColumnScope.Footer(
     }
 }
 
+/** What the person confirms: at the debugging step, the switches the phone keeps to itself. */
+@Composable
+private fun youText(phone: PhoneSetup, step: SetupStep): String {
+    if (step != SetupStep.DEBUGGING) return stringResource(R.string.setup_you)
+    val (usb, wifi) = phone.switches.usb to phone.switches.wifi
+    if (usb == null && wifi == null) return stringResource(R.string.setup_you_switches)
+    return stringResource(R.string.setup_you_switch,
+        stringResource(if (wifi == null) R.string.setup_name_wifi else R.string.setup_name_usb))
+}
+
 @Composable
 private fun Problem(text: String) {
     Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error,
@@ -497,6 +505,12 @@ private fun Unlock(ui: SetupUi, actions: SetupActions) {
             actions.unlock, enabled = ui.unlocking == Unlocking.NO,
         )
         ui.problem?.let { problemText(it, ui) }?.let { Problem(it) }
+        // The extra switch of these makers lies in the developer options.
+        if (ui.problem == GrantResult.REFUSED && (ui.brand == Brand.XIAOMI || ui.brand == Brand.OPPO)) {
+            LinkButton(stringResource(R.string.setup_open_options), {
+                actions.openDeveloperOptions(AppSettings.ROW_USB)
+            }, Modifier.fillMaxWidth())
+        }
     }
 }
 
@@ -506,8 +520,16 @@ private fun problemText(problem: GrantResult, ui: SetupUi): String? = when (prob
     GrantResult.NO_SHIZUKU -> stringResource(R.string.setup_problem_shizuku)
     GrantResult.NOT_ALLOWED -> withMore(R.string.setup_problem_not_allowed,
         R.string.setup_problem_denied.takeIf { ui.deniedForGood })
-    GrantResult.REFUSED -> withMore(R.string.setup_problem_refused,
-        R.string.setup_problem_switch.takeIf { ui.brand == Brand.XIAOMI || ui.brand == Brand.OPPO })
+    GrantResult.REFUSED -> listOfNotNull(
+        stringResource(R.string.setup_problem_refused),
+        when (ui.brand) {
+            Brand.XIAOMI -> stringResource(R.string.setup_problem_switch_xiaomi,
+                stringResource(R.string.setup_name_usb_security))
+            Brand.OPPO -> stringResource(R.string.setup_problem_switch_oppo,
+                stringResource(R.string.setup_name_monitoring))
+            Brand.SAMSUNG, Brand.OTHER -> null
+        },
+    ).joinToString(" ")
     GrantResult.UNCLEAR -> stringResource(R.string.setup_problem_unclear)
     GrantResult.OTHER_USER -> stringResource(R.string.setup_main_user)
 }
@@ -536,14 +558,14 @@ private fun KeepRightsDialog(actions: SetupActions) {
     )
 }
 
-private class HelpItem(val title: String, val text: String? = null, val button: Pair<String, () -> Unit>? = null)
+internal class HelpItem(val title: String, val text: String? = null, val button: Pair<String, () -> Unit>? = null)
 
 @Composable
-private fun item(@StringRes title: Int, @StringRes text: Int) = HelpItem(stringResource(title), stringResource(text))
+internal fun item(@StringRes title: Int, @StringRes text: Int) = HelpItem(stringResource(title), stringResource(text))
 
 /** What can go wrong at [step] on this phone; what only one maker or Android version does, only there. */
 @Composable
-private fun helpItems(ui: SetupUi, step: SetupStep, actions: SetupActions): List<HelpItem> {
+private fun helpItems(ui: SetupUi, step: SetupStep, actions: SetupActions, onComputer: () -> Unit): List<HelpItem> {
     val xiaomi = ui.brand == Brand.XIAOMI
     val battery = HelpItem(
         stringResource(R.string.setup_help_stops), stringResource(R.string.setup_help_stops_text),
@@ -563,9 +585,16 @@ private fun helpItems(ui: SetupUi, step: SetupStep, actions: SetupActions): List
         )
         SetupStep.START -> listOfNotNull(
             item(R.string.setup_help_searching, R.string.setup_help_searching_text),
-            HelpItem(stringResource(R.string.setup_help_asks_pairing),
+            HelpItem(stringResource(R.string.setup_help_asks_pairing), stringResource(R.string.setup_help_asks_pairing_text),
                 button = stringResource(R.string.setup_help_pair_again) to actions.pairAgain),
-            if (ui.sdk >= SDK_ANDROID_17) item(R.string.setup_help_closes, R.string.setup_help_closes_text) else null,
+            if (ui.sdk >= SDK_ANDROID_17) {
+                HelpItem(
+                    stringResource(R.string.setup_help_closes), stringResource(R.string.setup_help_closes_text),
+                    stringResource(R.string.setup_no_help) to onComputer,
+                )
+            } else {
+                null
+            },
             battery,
         )
         SetupStep.UNLOCK -> listOfNotNull(
@@ -578,6 +607,23 @@ private fun helpItems(ui: SetupUi, step: SetupStep, actions: SetupActions): List
 
 /** Shizuku 13.6.0 can crash there. */
 private const val SDK_ANDROID_17 = 37
+
+/**
+ * The open help, with [before] above it. It opens below what is on the screen, so it scrolls into view; without this
+ * a tap on the button shows nothing new.
+ */
+@Composable
+internal fun OpenHelp(items: List<HelpItem>, scroll: ScrollState, onClose: () -> Unit, before: @Composable () -> Unit = {}) {
+    var top by remember { mutableIntStateOf(-1) }
+    LaunchedEffect(Unit) { scroll.animateScrollTo(snapshotFlow { top }.first { it >= 0 }) }
+    Column(
+        Modifier.onPlaced { top = it.positionInParent().y.roundToInt() },
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        before()
+        Help(items, onClose)
+    }
+}
 
 @Composable
 private fun Help(items: List<HelpItem>, onClose: () -> Unit) {

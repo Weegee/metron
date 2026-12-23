@@ -91,6 +91,11 @@ class SetupScreenTest {
         tap(R.string.setup_computer)
         assertCalls("back", "usage", "see", "computer")
 
+        showing(SetupPhones.overview(SetupPhones.permitted))
+        node(R.string.setup_do_see).assertDoesNotExist()
+        tap(R.string.setup_do_keep)
+        assertCalls("see")
+
         showing(SetupPhones.overview(SetupPhones.granted))
         node(R.string.setup_time_allow).assertDoesNotExist()
         node(R.string.setup_do_see).assertDoesNotExist()
@@ -142,7 +147,9 @@ class SetupScreenTest {
         assertCalls("options ${AppSettings.ROW_USB}")
 
         showing(SetupPhones.at(SetupStep.DEBUGGING, switches = SetupPhones.on.copy(wifi = null)))
-        node(R.string.setup_you).assertExists()
+        // The switch the phone keeps to itself is named, and its line says so.
+        compose.onNodeWithText(text(R.string.setup_you_switch, text(R.string.setup_name_wifi))).assertExists()
+        compose.onNodeWithText(text(R.string.setup_wifi_state, text(R.string.setup_switch_unknown))).assertExists()
         tap(R.string.setup_confirm)
         assertCalls("confirm DEBUGGING")
 
@@ -191,11 +198,19 @@ class SetupScreenTest {
         showing(last.copy(deniedForGood = true))
         compose.onNodeWithText("${text(R.string.setup_problem_not_allowed)} ${text(R.string.setup_problem_denied)}")
             .assertExists()
-        val refused = "${text(R.string.setup_problem_refused)} ${text(R.string.setup_problem_switch)}"
-        showing(last.copy(problem = GrantResult.REFUSED, brand = Brand.OPPO))
-        compose.onNodeWithText(refused).assertExists()
+        // The extra switch is named only where the maker has one, with the way to the page it is on.
+        for ((brand, more) in listOf(
+            Brand.XIAOMI to text(R.string.setup_problem_switch_xiaomi, text(R.string.setup_name_usb_security)),
+            Brand.OPPO to text(R.string.setup_problem_switch_oppo, text(R.string.setup_name_monitoring)),
+        )) {
+            showing(last.copy(problem = GrantResult.REFUSED, brand = brand))
+            compose.onNodeWithText("${text(R.string.setup_problem_refused)} $more").assertExists()
+            tap(R.string.setup_open_options)
+            assertCalls("options ${AppSettings.ROW_USB}")
+        }
         showing(last.copy(problem = GrantResult.REFUSED, brand = Brand.OTHER))
         node(R.string.setup_problem_refused).assertExists()
+        node(R.string.setup_open_options).assertDoesNotExist()
     }
 
     @Test
@@ -227,6 +242,9 @@ class SetupScreenTest {
         node(R.string.setup_help_closes).assertDoesNotExist()
         showing(SetupPhones.at(SetupStep.START, sdk = 37))
         node(R.string.setup_help_closes).assertExists()
+        // The help sends to a computer and takes the person there.
+        tap(R.string.setup_no_help)
+        assertCalls("computer")
     }
 
     @Test

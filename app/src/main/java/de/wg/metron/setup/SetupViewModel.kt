@@ -113,7 +113,8 @@ class SetupViewModel(
     fun start(goal: SetupGoal) {
         this.goal = goal
         last = null
-        _ui.update { it.copy(justDone = null, problem = null, deniedForGood = false) }
+        // The step for the new goal at once: the one for the old goal must not flash up.
+        _ui.update { it.copy(step = it.phone?.next(goal), justDone = null, problem = null, deniedForGood = false) }
         check()
     }
 
@@ -125,6 +126,15 @@ class SetupViewModel(
     fun watch(): Flow<Unit> = shizuku.running.map { read() }
 
     fun showSteps() = notice.show()
+
+    fun hideSteps() = notice.cancel()
+
+    /** True once: the moment to ask for the permission to post the steps as a notification. */
+    fun askForNotice(): Boolean {
+        if (memory.noticeAsked) return false
+        memory.noticeAsked = true
+        return true
+    }
 
     fun confirm(step: SetupStep) {
         memory.confirm(step)

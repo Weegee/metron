@@ -12,6 +12,10 @@ All notable changes to Metron are listed here. The format follows
 - When a change fails, Metron says what applies, names the switch and lets you try again.
 - A restriction you lift in Android's settings yourself no longer stays under Followed.
 - Fixed: wake-ups, Wi-Fi scans and jobs in a recommendation now say "per hour".
+- A setup guide shows what each level brings and leads you there on the phone, one step per screen, without a
+  computer.
+- Once Shizuku is connected, Metron can keep the reading rights after you confirm: use per app then stays after a
+  restart.
 
 ## 0.2.0 - 2026-12-23
 

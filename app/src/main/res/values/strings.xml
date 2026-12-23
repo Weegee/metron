@@ -91,9 +91,9 @@
     <string name="start_charging_not_counted">This time does not count.</string>
     <string name="start_empty_title">Metron is collecting the first values.</string>
     <string name="start_empty_text">The history fills up over the next few hours.</string>
-    <string name="start_dump_failed">Deep values could not be read just now (%1$s). Tap to check the access.</string>
+    <string name="start_dump_failed">Use per app could not be read just now (%1$s). Tap to set up.</string>
     <string name="start_save_failed">The values could not be saved. Is the storage full?</string>
-    <string name="failure_no_access">no access</string>
+    <string name="failure_no_access">not set up</string>
     <string name="failure_refused">Android refused</string>
     <string name="failure_service_error">service error</string>
     <string name="failure_timeout">took too long</string>
@@ -122,12 +122,12 @@
     <string name="row_background_data">%1$s mobile data in the background</string>
     <string name="row_active">%1$s active</string>
     <string name="list_empty">No app was active in this period.</string>
-    <string name="locked_deep_title">Deep values missing</string>
+    <string name="locked_deep_title">Use per app is missing</string>
     <string name="locked_deep_text">See how much each app computes, how long it keeps the phone awake and its share of the battery. Tap to see the steps.</string>
-    <string name="locked_usage_title">Access missing</string>
+    <string name="locked_usage_title">Time per app is missing</string>
     <string name="locked_usage_text">See how long each app ran and how much battery it used. Tap to see the steps.</string>
     <string name="locked_system">See how much battery the screen, the mobile network and Android use. Tap to see the steps.</string>
-    <string name="locked_open">Open access</string>
+    <string name="locked_open">Set up</string>
     <string name="finding_background_cpu">%1$s is active in the background: %2$s CPU since %3$s.</string>
     <string name="finding_stuck_wakelock">%1$s kept the phone awake for %2$s in one go.</string>
     <string name="finding_long_wakelocks">%1$s keeps the phone awake: %2$s in total since %3$s.</string>
@@ -138,31 +138,11 @@
     <string name="finding_modem_active">The mobile radio stayed active for at least %2$s of the time with the screen off.</string>
     <string name="finding_long_foreground_service">%1$s keeps itself running with a notification: %2$s since %3$s.</string>
     <string name="finding_background_data">%1$s used %2$s mobile data in the background since %3$s.</string>
-    <string name="access_title">Access</string>
+    <string name="access_title">Set up</string>
     <string name="access_close">Close</string>
-    <string name="access_on">on</string>
-    <string name="access_missing">missing</string>
-    <string name="access_basic_title">Basic values</string>
-    <string name="access_basic_text">Battery level, current, temperature. Always on.</string>
-    <string name="access_usage_title">Usage access</string>
-    <string name="access_usage_text">Time in the foreground, data per app.</string>
-    <string name="access_usage_allow">Allow in Settings</string>
-    <string name="access_deep_title">Deep values</string>
-    <string name="access_deep_text">Computing time, time kept awake, alarms, background jobs and mobile radio per app. You need one of two ways.</string>
-    <string name="access_deep_via_adb">Granted with adb.</string>
-    <string name="access_deep_via_shizuku">Connected through Shizuku.</string>
-    <string name="access_adb_title">With adb from a computer</string>
-    <string name="access_adb_text">Unlock once; it stays after restarts.</string>
     <string name="access_copy">Copy</string>
     <string name="access_copied">Commands copied</string>
-    <string name="access_shizuku_title">With Shizuku</string>
-    <string name="access_shizuku_missing">Shizuku gives apps rights like adb, right on the phone. It is not installed.</string>
-    <string name="access_shizuku_link">Open the Shizuku website</string>
     <string name="access_shizuku_no_browser">No app here opens web pages. Install a browser, then open %1$s.</string>
-    <string name="access_shizuku_stopped">Shizuku is installed but not running. Start it in the Shizuku app.</string>
-    <string name="access_shizuku_running">Shizuku is running: connect again after each restart</string>
-    <string name="access_shizuku_connect">Connect with Shizuku</string>
-    <string name="access_note">Metron checks the access when you come back.</string>
     <string name="locked_apps">See how long each app ran. Tap to see the steps.</string>
     <string name="row_on_screen_plain">on screen</string>
     <string name="lane_wakelock">Kept awake</string>
@@ -228,13 +208,12 @@
     <string name="app_unknown">Unknown app (ID %1$s)</string>
     <string name="row_estimate_only">only Android\'s estimate, no activity measured</string>
     <string name="list_caption_share">Value on the right: share of the battery use</string>
-    <string name="list_caption_screen">Value on the right: time on screen. The share needs deep values.</string>
+    <string name="list_caption_screen">Value on the right: time on screen. The share needs “Use per app” (Set up).</string>
     <string name="list_caption_time">Value on the right: time on screen</string>
     <string name="shares_pending">Not enough battery use for shares yet</string>
     <string name="no_cpu">Android does not estimate here how much battery the apps’ computing takes.</string>
     <string name="no_cpu_unattributed">That battery use is part of “Not attributed”.</string>
     <string name="no_cpu_ring">That battery use is part of “Other”, under “Not attributed”.</string>
-    <string name="access_adb_needs">You need: USB debugging on in the developer options, the phone connected by USB, adb on the computer.</string>
     <string name="export_sheet_period">Period: since %1$s</string>
     <string name="action_refresh">Refresh now</string>
     <string name="start_updated">Updated %1$s</string>
@@ -487,7 +466,7 @@
         <item quantity="one">Findings, %d open</item>
         <item quantity="other">Findings, %d open</item>
     </plurals>
-    <string name="ring_locked">The split needs deep values.</string>
+    <string name="ring_locked">The split needs “Use per app” (Set up).</string>
     <string name="settings_days_title">Keep daily values</string>
     <string name="settings_days_value">%1$s, about %2$s</string>
     <string name="settings_days_value_unknown">%1$s, storage known after the first day</string>
@@ -654,7 +633,7 @@
     <string name="setup_notice_channel">Setup guide</string>
     <string name="setup_notice_title">Pair Shizuku: 3 steps</string>
     <string name="setup_notice_short">Pull down to see the steps.</string>
-    <string name="setup_notice_steps">1. In Shizuku, under “Start via Wireless debugging”, tap “Pairing”.\n2. In the developer options, tap the words “Wireless debugging”, then “Pair device with pairing code”.\n3. Leave the code open, swipe down from the top and type it into Shizuku’s notification.</string>
+    <string name="setup_notice_steps">1. In Shizuku, under “Start via Wireless debugging”, tap “Pairing”.\n2. In the developer options, tap the words “Wireless debugging”, then “Pair device with pairing code”.\n3. Leave the code open, swipe down from the top, type the six digits into Shizuku’s notification and send.</string>
     <string name="setup_title">Set up</string>
     <string name="setup_heading">What Metron can show you</string>
     <string name="setup_basic">Basic values</string>
@@ -662,7 +641,7 @@
     <string name="setup_basic_state">Always on</string>
     <string name="setup_time">Time per app</string>
     <string name="setup_time_text">How long each app ran and how much data it used.</string>
-    <string name="setup_time_effort">1 switch</string>
+    <string name="setup_time_effort">Turn on 1 switch</string>
     <string name="setup_time_allow">Allow usage access</string>
     <string name="setup_see">Use per app</string>
     <string name="setup_see_text">Which app takes how much battery, and why.</string>
@@ -676,6 +655,7 @@
     <string name="setup_what_shizuku">Shizuku is a free app that passes on rights to Metron that otherwise need a computer.</string>
     <string name="setup_after">After the setup you may turn debugging off again. If you want to change apps from Metron, it stays on, and after each restart you start Shizuku again.</string>
     <string name="setup_do_see">Unlock use per app</string>
+    <string name="setup_do_keep">Keep use per app after a restart</string>
     <string name="setup_do_change">Set up changing from Metron</string>
     <string name="setup_computer">Use a computer instead</string>
     <string name="setup_main_user">This works only for the main user of the phone.</string>
@@ -685,13 +665,15 @@
     <string name="setup_done_step">Done: %1$s</string>
     <string name="setup_self">Metron ticks this step off itself.</string>
     <string name="setup_you">Metron cannot look here: you confirm.</string>
+    <string name="setup_you_switch">Metron cannot check %1$s: confirm when it is on.</string>
+    <string name="setup_you_switches">Metron cannot check the two switches: confirm when both are on.</string>
     <string name="setup_help">Not working?</string>
     <string name="setup_no_help">Nothing helps? Use a computer</string>
     <string name="setup_confirm">Done, continue</string>
     <string name="setup_paired">Paired, continue</string>
 
     <string name="setup_install_title">Install Shizuku</string>
-    <string name="setup_install_get">Tap the button, then %1$s; without the Play Store, %2$s and there the file ending in .apk.</string>
+    <string name="setup_install_get">Tap the button, then %1$s.\nWithout the Play Store: %2$s and there the file ending in .apk.</string>
     <string name="setup_name_play">“Google Play”</string>
     <string name="setup_name_github">“GitHub Release”</string>
     <string name="setup_install_back">Install it and come back.</string>
@@ -702,7 +684,7 @@
     <string name="setup_options_title">Unlock developer options</string>
     <string name="setup_options_text">A hidden menu of Android. It holds “debugging”, the access for developers that Shizuku uses.</string>
     <string name="setup_bank_title">Good to know first</string>
-    <string name="setup_bank_text">Some banking apps do not start while these switches are on. After the setup you may turn them off, unless you want to restrict apps.</string>
+    <string name="setup_bank_text">Some banking apps do not start while the debugging switches (next step) are on. After the setup you may turn them off, unless you want to restrict apps.</string>
     <string name="setup_options_tap">Tap the button, then seven times on %1$s at the very bottom.</string>
     <string name="setup_options_tap_samsung">Tap the button, then %1$s, and there seven times on %2$s.</string>
     <string name="setup_options_tap_xiaomi">Tap the button, then seven times on %1$s, on older ones %2$s.</string>
@@ -723,7 +705,7 @@
     <string name="setup_help_unseen_text">The main switch at the top of the developer options has to be on.</string>
 
     <string name="setup_debugging_title">Turn on debugging</string>
-    <string name="setup_debugging_text">As long as debugging is on, a computer you allow can reach into the phone. Allow only your own.</string>
+    <string name="setup_debugging_text">You need no computer for this. As long as debugging is on, a computer you allow can reach into the phone. Allow only your own.</string>
     <string name="setup_debugging_usb">Tap the button and turn on %1$s.</string>
     <string name="setup_debugging_wifi">Connect to your Wi-Fi and turn on %1$s right below.</string>
     <string name="setup_debugging_xiaomi">Also turn on %1$s. A Xiaomi account may be needed.</string>
@@ -737,15 +719,22 @@
     <string name="setup_wifi_state">Wireless debugging: %1$s</string>
     <string name="setup_switch_on">on</string>
     <string name="setup_switch_off">off</string>
+    <string name="setup_switch_unknown">Metron cannot see it</string>
     <string name="setup_open_options">Open developer options</string>
     <string name="setup_help_wifi_off">“Wireless debugging” turns itself off</string>
     <string name="setup_help_wifi_off_text">It needs a Wi-Fi connection and turns off when the network changes. Turn it on again.</string>
 
     <string name="setup_pair_title">Pair Shizuku</string>
-    <string name="setup_pair_text">Pairing: Shizuku remembers your phone by a code. Metron shows the steps as a notification, too.</string>
-    <string name="setup_pair_open">%1$s, allow notifications, under %2$s tap %3$s. Then come back.</string>
-    <string name="setup_pair_options">%1$s, there tap the words %2$s, not the switch, then %3$s.</string>
-    <string name="setup_pair_code">Leave the code open, swipe down from the top and type it into Shizuku’s notification. It reports %1$s.</string>
+    <string name="setup_pair_text">Pairing: Shizuku remembers your phone by a code. Shizuku and Android mean the same switch by “Wireless debugging”. Metron shows the steps as a notification, too.</string>
+    <string name="setup_pair_open">Tap %1$s.</string>
+    <string name="setup_pair_allow">Allow notifications if asked.</string>
+    <string name="setup_pair_start">Under %1$s, tap %2$s.</string>
+    <string name="setup_pair_return">Come back to Metron.</string>
+    <string name="setup_pair_options">Tap %1$s.</string>
+    <string name="setup_pair_wifi">Tap the words %1$s, not the switch.</string>
+    <string name="setup_pair_device">Tap %1$s. A code appears; leave it open.</string>
+    <string name="setup_pair_swipe">Swipe down from the top.</string>
+    <string name="setup_pair_code">Type the six digits into Shizuku’s notification and send. It reports %1$s.</string>
     <string name="setup_name_open_shizuku">“Open Shizuku”</string>
     <string name="setup_name_open_options">“Open developer options”</string>
     <string name="setup_name_start_via">“Start via Wireless debugging”</string>
@@ -771,9 +760,10 @@
     <string name="setup_help_searching">It keeps searching</string>
     <string name="setup_help_searching_text">Turn “Wireless debugging” off and on, then tap “Start” again.</string>
     <string name="setup_help_asks_pairing">Shizuku asks for pairing</string>
+    <string name="setup_help_asks_pairing_text">Shizuku has lost the pairing. The button leads back to step 4.</string>
     <string name="setup_help_pair_again">Pair again</string>
     <string name="setup_help_closes">Shizuku closes by itself</string>
-    <string name="setup_help_closes_text">On Android 17, Shizuku 13.6.0 can crash from the second start on. Then use a computer.</string>
+    <string name="setup_help_closes_text">It can crash from the second start on (Shizuku 13.6.0 on Android 17). Then use a computer.</string>
     <string name="setup_help_stops">Shizuku stops by itself</string>
     <string name="setup_help_stops_text">Allow it to run in the background and leave debugging on until the end.</string>
     <string name="setup_help_battery">Open Shizuku’s battery page</string>
@@ -790,7 +780,8 @@
     <string name="setup_problem_not_allowed">Shizuku did not allow Metron.</string>
     <string name="setup_problem_denied">Open Shizuku and allow Metron under the authorised apps.</string>
     <string name="setup_problem_refused">Android did not accept the rights.</string>
-    <string name="setup_problem_switch">Check the extra switch from step 3.</string>
+    <string name="setup_problem_switch_xiaomi">Turn on %1$s in the developer options, then tap “Unlock” again.</string>
+    <string name="setup_problem_switch_oppo">Turn off %1$s in the developer options if it is there, then tap “Unlock” again.</string>
     <string name="setup_problem_unclear">It did not work. Try again.</string>
     <string name="setup_help_xiaomi">Only on your Xiaomi</string>
     <string name="setup_help_xiaomi_text">Is “USB debugging (Security settings)” from step 3 on, too? A Xiaomi account may be needed.</string>
@@ -799,4 +790,41 @@
 
     <!-- Read by TalkBack for the area beside a sheet, in place of the text Compose brings along. -->
     <string name="close_sheet" tools:override="true" tools:ignore="UnusedResources">Close</string>
+
+    <string name="settings_use_kept">Use per app, also after a restart</string>
+    <string name="settings_use_shizuku">Use per app, while Shizuku runs</string>
+
+    <string name="setup_done_title">Done</string>
+    <string name="setup_done_heading_see">You now see which app drains the battery</string>
+    <string name="setup_done_first_shares">The first shares appear once enough battery was used.</string>
+    <string name="setup_done_shizuku">Shizuku installed and started</string>
+    <string name="setup_done_allowed">Metron allowed</string>
+    <string name="setup_done_stays">Values stay, also without Shizuku</string>
+    <string name="setup_done_off_title">Debugging may be off again</string>
+    <string name="setup_done_off_text">Turn off USB debugging, Wireless debugging and the developer options if you like. The values stay, also after a restart. Banking apps that this bothered start again.</string>
+    <string name="setup_done_change_title">Also restrict apps?</string>
+    <string name="setup_done_change_text">Then leave the switches on: Shizuku has to run for that. After a restart you start Shizuku again.</string>
+    <string name="setup_done_see">See the use</string>
+    <string name="setup_done_heading_change">You can now restrict apps from Metron</string>
+    <string name="setup_done_keep_title">Leave debugging on</string>
+    <string name="setup_done_keep_text">Shizuku stops when you turn debugging off. After each restart, start Shizuku again. Banking apps may not start meanwhile.</string>
+    <string name="setup_done_findings">Go to the findings</string>
+
+    <string name="setup_computer_title">With a computer</string>
+    <string name="setup_computer_intro">You connect the phone by cable once and paste four lines. Afterwards the computer is not needed any more.</string>
+    <string name="setup_computer_usb">On the phone, turn on the developer options and %1$s.</string>
+    <string name="setup_computer_show">Show me how</string>
+    <string name="setup_computer_download">On the computer, open developer.android.com/tools/releases/platform-tools, download the “SDK Platform-Tools” for your system and unpack them.</string>
+    <string name="setup_computer_folder">Open the unpacked folder “platform-tools”. In Windows, type cmd into the address bar and press Enter; on a Mac or Linux, open a terminal in it.</string>
+    <string name="setup_computer_cable">Connect the phone by cable and confirm “Allow USB debugging?” on the phone.</string>
+    <string name="setup_computer_paste">Send yourself the four lines, paste them and press Enter.</string>
+    <string name="setup_computer_send">Send</string>
+    <string name="setup_computer_back">Come back here. Metron checks it itself.</string>
+    <string name="setup_computer_no_adb">“adb” is not found</string>
+    <string name="setup_computer_no_adb_text">On a Mac or Linux, write ./adb instead of adb; in PowerShell .\\adb.</string>
+    <string name="setup_computer_no_phone">Windows does not see the phone</string>
+    <string name="setup_computer_no_phone_text">Install the driver of the maker: developer.android.com/studio/run/oem-usb.</string>
+    <string name="setup_computer_blocked">Samsung only: commands are blocked</string>
+    <string name="setup_computer_blocked_text">Turn off “Auto Blocker” in the settings while you do this.</string>
+    <string name="setup_computer_shizuku">To change apps from Metron, Shizuku can also be started from the computer: in Shizuku, tap “View command” and paste that line into the same terminal.</string>
 </resources>

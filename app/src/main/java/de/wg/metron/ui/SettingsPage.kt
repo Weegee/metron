@@ -93,15 +93,15 @@ fun SettingsPage(
     }
 }
 
-/** The level of access now, and for the deep values the way they come. */
+/** The level of access now, and for use per app how long it stays. */
 @Composable
 private fun accessText(state: StartUiState): String {
     val access = state.access
     return when {
-        access?.deepSource != null -> stringResource(R.string.export_access_line, stringResource(R.string.export_level_deep),
-            stringResource(if (access.deepSource == DeepSource.ADB_GRANT) R.string.export_source_adb else R.string.export_source_shizuku))
-        access?.usageAccess == true -> stringResource(R.string.export_level_usage)
-        else -> stringResource(R.string.export_level_basic)
+        access?.deepSource == DeepSource.ADB_GRANT -> stringResource(R.string.settings_use_kept)
+        access?.deepSource == DeepSource.SHIZUKU -> stringResource(R.string.settings_use_shizuku)
+        access?.usageAccess == true -> stringResource(R.string.setup_time)
+        else -> stringResource(R.string.setup_basic)
     }
 }
 
