@@ -39,6 +39,7 @@ class MeasureRunTest(unittest.TestCase):
         done = self.run_with("run 84 52 0 0 server 0 0 0 0 seconds 9")
         self.assertEqual(done.returncode, 0)
         self.assertIn("without a reading", done.stdout)
+        self.assertIn("note: the limit was not checked", done.stderr)
 
     def test_what_can_go_wrong(self):
         self.assertEqual(self.run_with("", connected=False).returncode, 3)

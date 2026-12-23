@@ -13,14 +13,16 @@ usage() {
 Usage: $prog [--package NAME] [--max-ms N]
 
 Measure the CPU time of one background run of Metron on the connected phone (needs adb).
-Close Metron first. A run within 5 minutes of the last reading takes no new one and costs less;
-the output says which kind it was.
+Close Metron first. A run within 5 minutes of the last reading takes no new one and costs less, and so
+does a run on a charger (USB too) at an unchanged level, for up to 2 hours; the output says which kind it was.
+For a reading, connect adb over Wi-Fi, unplug the cable and wait 5 minutes.
 
   --package NAME  the app to measure (default $pkg)
   --max-ms N      fail when Metron itself needs more than N ms with a reading (default $max, 0.2.0 on a Pixel 8 Pro)
   -h, --help      show this help
 
-Exit status: 0 measured and under the limit, 1 over the limit or no run seen, 2 wrong usage, 3 no phone.
+Exit status: 0 measured, and under the limit when there was a reading,
+1 over the limit or no run seen, 2 wrong usage, 3 no phone.
 
 Example: $prog --max-ms 900
 EOF
@@ -82,6 +84,9 @@ kind="with a reading"
 printf 'Metron          %5d ms, %s\n' "$own" "$kind"
 printf 'dumpsys         %5d ms\n' "$children"
 printf 'system_server   %5d ms in %d s, other work of the phone included\n' "$server" "$seconds"
+if [ "$children" -eq 0 ]; then
+  printf '%s: note: the limit was not checked, the run took no reading\nConnect adb over Wi-Fi, unplug the cable, wait 5 minutes and run %s again.\n' "$prog" "$prog" >&2
+fi
 if [ "$children" -gt 0 ] && [ "$own" -gt "$max" ]; then
   printf '%s: error: Metron needed more than %d ms\n' "$prog" "$max" >&2
   exit 1
