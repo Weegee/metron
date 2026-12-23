@@ -69,7 +69,6 @@ data class AppRow(
     val iconPackage: String? = report.packages.firstOrNull(),
 )
 
-/** Everything the four pages show; built by [MainViewModel]. */
 /** The daily values: how long they are kept, and what they take. */
 data class DaysUi(val keepDays: Int, val bytesPerDay: Long?, val firstDay: LocalDate?)
 
@@ -84,6 +83,7 @@ data class FollowedUi(
     val packageName: String?, val since: LocalDate, val result: FollowResult,
 )
 
+/** Everything the four pages show; built by [MainViewModel]. */
 data class StartUiState(
     val loading: Boolean = true,
     val nowMs: Long = 0,

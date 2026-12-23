@@ -118,9 +118,11 @@ class MainViewModel(
     private fun today(): LocalDate = Instant.ofEpochMilli(clock()).atZone(ZoneId.systemDefault()).toLocalDate()
 
     // The rules over weeks are worked out once a day, not with every snapshot or return to the app.
-    @Volatile private var lastLonger: Pair<Long?, AdviceSource.Longer?>? = null
-    private val longer = repository.days.observeLastDay().distinctUntilChanged().map { day ->
-        (lastLonger?.takeIf { it.first == day } ?: (day to source.longer(today())).also { lastLonger = it }).second
+    @Volatile private var lastLonger: Pair<Pair<Long?, Int>, AdviceSource.Longer?>? = null
+    /** Raised when days were dropped by hand: what rests on them is then worked out again. */
+    private val dropped = MutableStateFlow(0)
+    private val longer = combine(repository.days.observeLastDay().distinctUntilChanged(), dropped, ::Pair).map { key ->
+        (lastLonger?.takeIf { it.first == key } ?: (key to source.longer(today())).also { lastLonger = it }).second
     }
 
     private val known: Flow<Known?> =
@@ -171,7 +173,7 @@ class MainViewModel(
         val oldest = Instant.ofEpochMilli(clock()).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay() - days
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                repository.dropDaysBefore(oldest)
+                if (repository.dropDaysBefore(oldest) > 0) dropped.update { it + 1 }
             } catch (_: SQLiteException) {
                 // The background run drops them on its next day.
             }

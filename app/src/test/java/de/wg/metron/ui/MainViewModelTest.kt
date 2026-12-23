@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.ui
 
+import de.wg.metron.store.ReactionEntity
 import org.junit.Before
 import android.content.Context
 import android.os.Looper
@@ -814,6 +815,29 @@ class MainViewModelTest {
         // What was followed stays, and the report still names the finding.
         assertEquals(listOf("org.example.sync"), after.followed.map { it.subject })
         assertEquals(listOf("org.example.music"), after.report!!.findings.map { it.subject })
+    }
+
+    @Test
+    fun shorteningWorksOutAgainWhatWasFollowed() {
+        val (vm, shown) = advised()
+        runBlocking {
+            for (ago in 80L..110L) {
+                val bytes = if (ago > 90) 100_000_000L else 10_000_000L
+                db.days().keep(
+                    DayEntity(today - ago, "USAGE", null, 24 * 60 * 60_000L, 50, null, null, null, null, null, null, null, null, null, null, null),
+                    listOf(AppDayEntity(today - ago, "org.example.sync", null, 0, 0, null, null, null, null, null, null, null, 0, 0, bytes)),
+                )
+            }
+            repository.react(
+                ReactionEntity(kind = "FOLLOWED", span = "WEEK", rule = "MORE_DATA", finding = null, metric = "BACKGROUND_DATA",
+                    subject = "org.example.sync", atMs = 0, epochDay = today - 111, measured = 100_000_000.0 / 24, normal = null),
+            )
+        }
+        settle { shown().followed.size == 1 }
+        assertEquals(FollowResult.Same::class, shown().followed.single().result::class)
+        vm.keepDaysFor(90)
+        settle { shown().followed.single().result is FollowResult.Less }
+        assertEquals(FollowResult.Less::class, shown().followed.single().result::class)
     }
 
     @Test
