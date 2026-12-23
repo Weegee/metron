@@ -124,7 +124,12 @@ All other files are GPL-3.0-or-later; the app as a whole is distributed under GP
 
 ## When a snapshot is taken
 
-- `work/SnapshotWorker` every 30 minutes, with a gap of at least 5 minutes to the newest one.
+- `work/SnapshotJob` every 30 minutes through `JobScheduler`, with a gap of at least 5 minutes to the newest one.
+  Not WorkManager: its own database and self-checks in every new process cost about as much as the reading.
+- On the charger with an unchanged level a background run reads nothing for up to 2 hours: Android counts only the time
+  on battery, so the next reading holds all of it. Off the charger every run reads, also with an unchanged level: longer
+  steps would change what is told step by step (radio time and drain with the screen off). The pause holds only with deep
+  access; below it the period since the charge begins at the last reading on the charger, and app times count by the clock.
 - While the app is in front (`ui/Navigation.kt`): on every return when the newest snapshot is older than 60 s, then
   every 5 minutes; no alarm and no service. Pull to refresh always takes one.
 - A change of the access level takes one at once.
@@ -132,6 +137,12 @@ All other files are GPL-3.0-or-later; the app as a whole is distributed under GP
 Time on screen and foreground service time come from the usage events (`data/UsageWalk.kt`), clipped to the time
 since the previous snapshot. `UsageStatsManager.queryAndAggregateUsageStats` is not used: it returns whole stored
 buckets that are not clipped to the asked range, so adding up slices counted the same time again and again.
+
+## What a run costs
+
+`RunCostTest` counts what a run asks of the phone (commands, SQL, app lists) and fails when that grows;
+`make measure` reads the CPU time on a connected phone. What was read of the service starts of the last week is kept
+in a small file (`data/UsageReader.kt`), because a run is often a new process.
 
 ## Read live, not stored
 

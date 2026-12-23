@@ -1,23 +1,28 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.data
 
-import org.xmlpull.v1.XmlPullParser
-import android.os.BatteryManager
-import android.os.Build
-import android.content.res.Resources
-import android.content.pm.ApplicationInfo
 import android.Manifest
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.annotation.SuppressLint
 import android.app.AlarmManager
 import android.app.AppOpsManager
-import android.content.Intent
-import android.provider.AlarmClock
 import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
+import android.content.res.Resources
+import android.os.BatteryManager
+import android.os.Build
+import android.provider.AlarmClock
+import android.provider.Settings
 import android.provider.Telephony
 import android.telecom.TelecomManager
+import android.view.accessibility.AccessibilityManager
+import androidx.core.app.NotificationManagerCompat
 import de.wg.metron.core.analysis.SYSTEM_PACKAGE
-import android.content.Context
-import android.content.pm.PackageManager
+import org.xmlpull.v1.XmlPullParser
 
 /**
  * Whether an app's foreground service runs right now, or when the last one ended. Start, end and [totalMs], the
@@ -45,11 +50,19 @@ interface LiveReader {
     fun isVpnApp(packageName: String): Boolean = false
 
     /**
-     * True for an app that has to keep running: the phone and SMS app in use and device admins, which Android keeps
-     * running itself, and alarm clock and calendar apps, whose alarms do not fire while restricted
+     * The apps the person leans on right now: phone, SMS, home screen and keyboard, device admins, accessibility
+     * services, apps that may read the notifications (a watch gets its messages from one), and who set the next alarm.
+     */
+    fun inUse(): Set<String> = emptySet()
+
+    /**
+     * True for an alarm clock or calendar app: its alarms do not fire while it is restricted
      * (https://developer.android.com/topic/performance/background-optimization).
      */
-    fun isNeeded(packageName: String): Boolean = false
+    fun setsAlarms(packageName: String): Boolean = false
+
+    /** True for an app that has to keep running. Whoever asks about many apps asks [inUse] once. */
+    fun isNeeded(packageName: String, inUse: Set<String> = inUse()): Boolean = packageName in inUse || setsAlarms(packageName)
 
     /** The state of health the battery itself reports, in percent; null when the phone gives none. */
     fun stateOfHealth(): Int? = null
@@ -76,7 +89,7 @@ class AndroidLiveReader(context: Context) : LiveReader {
     private val usage = UsageReader(app)
 
     override fun services(fromMs: Long, toMs: Long): Map<String, ServiceState>? =
-        usage.walk(fromMs, toMs)?.services?.mapNotNull { (pkg, spans) ->
+        usage.services(fromMs, toMs)?.mapNotNull { (pkg, spans) ->
             val state = spans.openSinceMs?.let { ServiceState.Running(it, spans.totalMs) }
                 ?: spans.lastEndMs?.let { ServiceState.Ended(it, spans.totalMs) }
             state?.let { pkg to it }
@@ -115,17 +128,28 @@ class AndroidLiveReader(context: Context) : LiveReader {
     private val declared = PackageMemory(app)
 
     // Each query on its own: a tablet has no phone or SMS app.
-    override fun isNeeded(packageName: String): Boolean =
-        runCatching { app.getSystemService(TelecomManager::class.java)?.defaultDialerPackage }.getOrNull() == packageName ||
-            runCatching { Telephony.Sms.getDefaultSmsPackage(app) }.getOrNull() == packageName ||
-            runCatching { app.getSystemService(DevicePolicyManager::class.java)?.activeAdmins }.getOrNull()
-                .orEmpty().any { it.packageName == packageName } ||
-            setNextAlarm(packageName) || setsAlarms(packageName)
-
-    // The next alarm clock names no app itself; the app behind the screen that shows it set it.
-    private fun setNextAlarm(packageName: String): Boolean = runCatching {
-        app.getSystemService(AlarmManager::class.java)?.nextAlarmClock?.showIntent?.creatorPackage
-    }.getOrNull() == packageName
+    override fun inUse(): Set<String> = listOf<() -> List<String?>>(
+        { listOf(app.getSystemService(TelecomManager::class.java)?.defaultDialerPackage) },
+        { listOf(Telephony.Sms.getDefaultSmsPackage(app)) },
+        { app.getSystemService(DevicePolicyManager::class.java)?.activeAdmins.orEmpty().map { it.packageName } },
+        // The next alarm clock names no app itself; the app behind the screen that shows it set it.
+        { listOf(app.getSystemService(AlarmManager::class.java)?.nextAlarmClock?.showIntent?.creatorPackage) },
+        { NotificationManagerCompat.getEnabledListenerPackages(app).toList() },
+        {
+            app.getSystemService(AccessibilityManager::class.java)
+                ?.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK).orEmpty()
+                .map { service -> service.id?.let(ComponentName::unflattenFromString)?.packageName }
+        },
+        {
+            val keyboard = Settings.Secure.getString(app.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
+            listOf(keyboard?.let(ComponentName::unflattenFromString)?.packageName)
+        },
+        {
+            val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+            val flags = PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong())
+            listOf(app.packageManager.resolveActivity(home, flags)?.activityInfo?.packageName)
+        },
+    ).flatMap { ask -> runCatching(ask).getOrDefault(emptyList()) }.filterNotNull().toSet()
 
     /**
      * An app that takes over "set an alarm", or that asks for USE_EXACT_ALARM. Android reserves that permission for
@@ -134,7 +158,7 @@ class AndroidLiveReader(context: Context) : LiveReader {
      * https://developer.android.com/about/versions/14/changes/schedule-exact-alarms).
      * A query that fails is not kept and is asked again.
      */
-    private fun setsAlarms(packageName: String): Boolean {
+    override fun setsAlarms(packageName: String): Boolean {
         val handles = runCatching {
             declared.refresh()
             declared.of("set:$packageName") {

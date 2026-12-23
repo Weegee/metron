@@ -110,6 +110,8 @@ data class StartUiState(
     /** Time of the newest snapshot, never the time the screen was drawn. */
     val updatedMs: Long? = null,
     val updating: Boolean = false,
+    /** The person pulled for new values; what is read without being asked shows no wheel. */
+    val pulling: Boolean = false,
     val access: AccessState? = null,
     val level: Level = Level.BASIC,
     val levelPercent: Int? = null,

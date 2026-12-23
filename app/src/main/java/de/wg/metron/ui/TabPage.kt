@@ -101,7 +101,7 @@ fun TabPage(
         snackbarHost = { actions.snackbar?.let { SnackbarHost(it) } },
     ) { inner ->
         PullToRefreshBox(
-            isRefreshing = state.updating,
+            isRefreshing = state.pulling,
             onRefresh = actions.onRefresh,
             modifier = Modifier.fillMaxSize().padding(inner),
             contentAlignment = Alignment.TopCenter,

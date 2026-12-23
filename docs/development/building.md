@@ -27,6 +27,7 @@ tools/setup-android-sdk.sh --accept-licenses
 | `make release-smoke` | the shrunk release APK, signed with the debug key, passes `tools/check-release.sh --debug-key` |
 | `make release` | the release APK, signed with `METRON_KEYSTORE`; CI runs it, see [release.md](release.md) |
 | `make probe` | the data access on a connected, unlocked phone ([device-probe.md](device-probe.md)) |
+| `make measure` | the CPU time of one background run on a connected phone; fails above 1080 ms with a reading; on a charger there is often none, so connect adb over Wi-Fi and unplug |
 | `make render` | records the screens as PNG files in `app/build/outputs/roborazzi/` |
 
 `make` passes the job count from `claude-jobs` (or `nproc`) to Gradle; set `JOBS=4` to choose it yourself.

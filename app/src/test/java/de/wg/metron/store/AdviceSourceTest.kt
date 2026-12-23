@@ -18,7 +18,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import java.time.DayOfWeek
 
 /** Invented daily values: what the rules read from them. */
 @RunWith(RobolectricTestRunner::class)
@@ -99,33 +98,16 @@ class AdviceSourceTest {
         assertEquals(10, runBlocking { source.after(followed("CPU", today - 11), TODAY) }.size)
     }
 
+    /** Calls over Wi-Fi do not change the reception: comparing it would say "no clear difference" whatever they save. */
     @Test
-    fun aDayWithoutSignalDoesNotTurnAWeekendIntoImprovement() = runBlocking {
-        val acted = TODAY.minusDays(14)
-        var day = acted.minusDays(63)
-        var n = 0
-        // Reception is weak on weekends before and after the action; one day shortly before it has too little signal.
-        while (day.isBefore(TODAY)) {
-            val weekend = day.dayOfWeek == DayOfWeek.SATURDAY || day.dayOfWeek == DayOfWeek.SUNDAY
-            val share = if (weekend) 0.50 + 0.003 * (n % 37) else 0.04 + 0.0005 * (n % 41)
-            val total = if (day == acted.minusDays(3)) HOUR else 10 * HOUR
-            db.days().keep(
-                DayEntity(
-                    day.toEpochDay(), "DEEP", "CHECKIN", 20 * HOUR, 60, null, null, null, null,
-                    0L, (share * total).toLong(), total, 2000.0, null, 200.0, null,
-                ),
-                emptyList(),
-            )
-            day = day.plusDays(1)
-            n++
-        }
-        val advice = source.longer(acted)!!.advice.single { it.rule == Rule.WEAK_SIGNAL }
-        val reaction = ReactionEntity(
-            kind = "FOLLOWED", span = "LONG", rule = "WEAK_SIGNAL", finding = null, metric = "WEAK_SIGNAL",
-            subject = "system", atMs = 0, epochDay = acted.toEpochDay(), measured = advice.rate,
-            normal = advice.normalRate,
+    fun receptionIsNotMeasuredAgain() = runBlocking {
+        for (ago in 1..14) db.days().keep(
+            DayEntity(
+                TODAY.toEpochDay() - ago, "DEEP", "CHECKIN", 20 * HOUR, 60, null, null, null, null,
+                0L, HOUR, 10 * HOUR, 2000.0, null, 200.0, null,
+            ),
+            emptyList(),
         )
-        val result = FollowUp.judge(advice.rate, source.after(reaction, TODAY))
-        assertTrue(result.toString(), result is FollowResult.Measuring)
+        assertEquals(emptyList<Double>(), source.after(followed("WEAK_SIGNAL", TODAY.toEpochDay() - 14), TODAY))
     }
 }

@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import de.wg.metron.core.advice.FollowResult
 import de.wg.metron.core.advice.Metric
+import de.wg.metron.core.advice.Advice
 import de.wg.metron.core.advice.FixPage
 import de.wg.metron.core.advice.page
 import de.wg.metron.core.advice.Rule
@@ -347,6 +348,12 @@ internal fun AdviceSheet(
         adviceEvidence(advice)?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        // The question before a change names what is lost; who does it on the settings page reads it here.
+        if (page != null && (now == null || withPage)) lostText(advice)?.let {
+            Text(stringResource(it), style = MaterialTheme.typography.bodyMedium)
+        }
+        val unseen = advice.rule == Rule.WEAK_SIGNAL
+        if (unseen) Text(stringResource(R.string.advice_calling_unseen), style = MaterialTheme.typography.bodyMedium)
         if (page != null && now == null) Text(fixHint(advice, page), style = MaterialTheme.typography.bodyMedium)
         Column {
             if (now != null) {
@@ -361,7 +368,8 @@ internal fun AdviceSheet(
                 }
             } else if (page != null) {
                 Button(onClick = onOpenPage, modifier = Modifier.heightIn(min = 48.dp)) { Text(fixButton(page, a.name)) }
-                SheetButton(R.string.advice_done, onDone)
+                // Wi-Fi calling does not change the reception, so there is nothing to measure again.
+                if (unseen) SheetButton(R.string.advice_done_hide, onHide) else SheetButton(R.string.advice_done, onDone)
             } else {
                 Button(onClick = onDone, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.advice_done)) }
                 Text(stringResource(R.string.advice_done_note), style = MaterialTheme.typography.bodySmall,
@@ -369,7 +377,7 @@ internal fun AdviceSheet(
             }
             if (later != null) SheetButton(R.string.change_restrict_later) { onChange?.invoke(later) }
             SheetButton(R.string.findings_fine, onFine)
-            SheetButton(
+            if (!unseen) SheetButton(
                 when (advice.span) {
                     Span.TODAY -> R.string.findings_hide
                     Span.WEEK -> R.string.advice_hide_week
@@ -380,6 +388,15 @@ internal fun AdviceSheet(
             SheetButton(if (advice.subject == SYSTEM_SUBJECT) R.string.advice_more_radio else R.string.advice_more, onMore)
         }
     }
+}
+
+/** What stops working when the person follows [advice] in Android's settings; null where nothing is lost. */
+private fun lostText(advice: Advice): Int? = when {
+    advice.setting == Setting.BACKGROUND_USE -> R.string.change_lost_use
+    advice.setting == Setting.BACKGROUND_DATA -> R.string.change_lost_data
+    advice.cause == Metric.GPS -> R.string.advice_lost_location
+    advice.cause == Metric.RADIO -> R.string.advice_lost_airplane
+    else -> null
 }
 
 /** A finding nothing can be compared for. */

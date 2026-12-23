@@ -8,9 +8,10 @@ import org.junit.Test
 class PackageMemoryTest {
     /** As the package service counts: null when nothing changed since the given number. */
     private var changes = 0
+    private var changed = setOf("org.example.app")
     private var language = "en"
     private var asked = 0
-    private val memory = PackageMemory({ since -> changes.takeIf { it > since } }, { language })
+    private val memory = PackageMemory({ since -> changes.takeIf { it > since }?.let { PackageMemory.Changed(it, changed) } }, { language })
 
     private fun label(): String {
         memory.refresh()
@@ -27,6 +28,20 @@ class PackageMemoryTest {
         language = "de"
         assertEquals("Name 3", label())
         assertEquals("Name 3", label())
+    }
+
+    /** An app that switches one of its parts on or off does so often; the names of all others stay. */
+    @Test
+    fun aChangeEndsOnlyTheAnswersItCanMakeWrong() {
+        assertEquals("Name 1", label())
+        memory.of("uid:10123") { "org.example.app" }
+        memory.of("installed") { listOf("org.example.app") }
+        changes = 1
+        changed = setOf("org.example.other")
+        assertEquals("Name 1", label())
+        // Which package a number belongs to, and what is installed, any change may touch.
+        assertEquals("org.example.new", memory.of("uid:10123") { "org.example.new" })
+        assertEquals(emptyList<String>(), memory.of("installed") { emptyList<String>() })
     }
 
     @Test

@@ -29,7 +29,6 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -173,7 +172,7 @@ fun MetronNavHost(
             }
         },
         onSettings = { nav.navigate(Routes.SETTINGS) { launchSingleTop = true } },
-        onRefresh = { viewModel.refresh(0L) },
+        onRefresh = { viewModel.refresh(0L, byHand = true) },
         snackbar = snackbar,
     )
     val change by viewModel.change.collectAsStateWithLifecycle()
@@ -278,7 +277,7 @@ fun MetronNavHost(
         }
         composable(Routes.APP) { entry ->
             val key = Uri.decode(entry.arguments?.getString("key").orEmpty())
-            val detail by remember(key) { viewModel.appDetail(key) }.collectAsState(null)
+            val detail by remember(key) { viewModel.appDetail(key) }.collectAsStateWithLifecycle(null)
             detail?.let {
                 val pages = remember(key, it.isProtected, it.findings) { detailPages(context, it) }
                 AppDetailScreen(it, { nav.navigateUp() }, openAccess, { page -> AppSettings.open(context, page, key) }, pages)
@@ -286,7 +285,7 @@ fun MetronNavHost(
         }
         composable(Routes.SYSTEM) { entry ->
             val part = runCatching { SystemPart.valueOf(entry.arguments?.getString("part").orEmpty()) }.getOrDefault(SystemPart.OTHER)
-            val detail by remember(part) { viewModel.systemDetail(part) }.collectAsState(null)
+            val detail by remember(part) { viewModel.systemDetail(part) }.collectAsStateWithLifecycle(null)
             detail?.let { SystemDetailScreen(it, { nav.navigateUp() }, openAccess) }
         }
         setupScreens(nav, setupModel, viewModel, actions, snackbar)

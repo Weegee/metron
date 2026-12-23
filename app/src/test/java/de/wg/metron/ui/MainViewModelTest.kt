@@ -47,6 +47,7 @@ import java.time.ZoneId
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -239,6 +240,76 @@ class MainViewModelTest {
         settle { !shown.loading }
         assertEquals(now + 60_000L, shown.updatedMs)
         job.cancel()
+    }
+
+    /** Opens the state as the screen does and keeps every value that was shown. */
+    private fun shownBy(vm: MainViewModel): MutableList<StartUiState> {
+        val seen = java.util.concurrent.CopyOnWriteArrayList<StartUiState>()
+        kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) { vm.state.collect { seen += it } }
+        return seen
+    }
+
+    @Test
+    fun onlyAPullByHandTurnsTheWheel() {
+        val vm = restartWith(UiFixtures.accessBasic, UiFixtures.accessBasic)
+        val seen = shownBy(vm)
+        vm.refresh(0L)
+        settle { seen.any { it.updating } && !seen.last().updating }
+        assertEquals(emptyList<StartUiState>(), seen.filter { it.pulling })
+        seen.clear()
+        vm.refresh(0L, byHand = true)
+        settle { seen.any { it.pulling } && !seen.last().pulling }
+        assertTrue(seen.any { it.pulling })
+        assertEquals(false, seen.last().pulling)
+    }
+
+    @Test
+    fun anotherListOrSectionReadsNothingAgain() {
+        val vm = restartWith(UiFixtures.accessBasic, UiFixtures.accessBasic)
+        val first = now
+        runBlocking {
+            val right = db.snapshots().latest()!!
+            for (i in 1..3) db.snapshots().insertSnapshot(right.copy(id = 0, timeMs = first + i * 600_000L), emptyList(), emptyList(), emptyList())
+        }
+        now = first + 3 * 600_000L
+        val seen = shownBy(vm)
+        settle { seen.lastOrNull()?.updatedMs == now }
+        settle { false }
+        statements.clear()
+        // A first pick: the start may work out two equal reports, and the state keeps the older instance until then.
+        vm.select(first + 600_000L to first + 1_200_000L)
+        settle { seen.last().sectionReport != null }
+        val report = seen.last().report
+        vm.showTab(ListTab.SYSTEM)
+        settle { seen.last().tab == ListTab.SYSTEM }
+        val other = first + 1_200_000L to first + 1_800_000L
+        vm.select(other)
+        settle { seen.last().selection == other }
+        assertEquals(other, seen.last().selection)
+        assertSame(report, seen.last().report)
+        assertEquals(emptyList<String>(), statements.toList())
+    }
+
+    @Test
+    fun manySnapshotsAreReadTogether() {
+        val vm = restartWith(UiFixtures.accessBasic, UiFixtures.accessBasic)
+        val first = now
+        val vpn = { i: Int -> de.wg.metron.store.AppUsageEntity(0, "org.example.vpn", i * 60_000L, 0, 0, 0, 0, 0) }
+        runBlocking {
+            val right = db.snapshots().latest()!!
+            for (i in 1..100) {
+                db.snapshots().insertSnapshot(right.copy(id = 0, timeMs = first + i * 600_000L, accessLevel = "USAGE"), emptyList(), listOf(vpn(i)), emptyList())
+            }
+        }
+        now = first + 100 * 600_000L
+        statements.clear()
+        val seen = shownBy(vm)
+        settle { seen.lastOrNull()?.updatedMs == now }
+        // 100 minutes on screen in all, whatever was read together.
+        val row = seen.last().apps.single { it.report.key == "org.example.vpn" }
+        assertEquals((1..100).sumOf { it * 60_000L }, row.report.onScreenMs)
+        val reads = statements.count { "FROM uid_total" in it || "FROM app_usage" in it || "FROM system_total" in it }
+        assertTrue("$reads reads", reads <= 12)
     }
 
     @Test
@@ -675,7 +746,7 @@ class MainViewModelTest {
                 override fun services(fromMs: Long, toMs: Long) = emptyMap<String, ServiceState>()
                 override fun backgroundRestricted(packageName: String): Boolean? = null
                 override fun isAndroidService(packageName: String) = packageName == service
-                override fun isNeeded(packageName: String) = packageName == needed
+                override fun inUse() = setOfNotNull(needed)
             }
             val vm = MainViewModel(context as android.app.Application, SavedStateHandle(), repository, detector, reader) { now }
             var shown = StartUiState()
@@ -713,13 +784,48 @@ class MainViewModelTest {
             override fun services(fromMs: Long, toMs: Long) = emptyMap<String, ServiceState>()
             override fun backgroundRestricted(packageName: String): Boolean? = null
             override fun isAndroidService(packageName: String) = true
-            override fun isNeeded(packageName: String) = true
+            override fun setsAlarms(packageName: String) = true
         }
         val vm = MainViewModel(context as android.app.Application, SavedStateHandle(), repository, detector, reader) { now }
         var shown = StartUiState()
         kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) { vm.state.collect { shown = it } }
         settle { shown.advice.isNotEmpty() }
         assertEquals(listOf("system LONG"), shown.spans())
+    }
+
+    /** Restricted in Android's settings, with or without Metron: there is nothing left to restrict. */
+    @Test
+    fun anAppRestrictedAlreadyIsNotAdvisedToBeRestricted() {
+        access = UiFixtures.accessUsage
+        usage = emptyList()
+        runBlocking { repository.takeSnapshot() }
+        for (ago in 1..63) runBlocking {
+            val power = if (ago <= 7) 900.0 else 100.0
+            db.days().keep(
+                DayEntity(today - ago, "DEEP", "CHECKIN", 24 * 60 * 60_000L, 50, null, null, null, null, null, null, null, 2000.0, null, null, null),
+                listOf(AppDayEntity(today - ago, "org.example.sync", power, 0, 0, null, null, null, null, null, null, null, 0, 0, 0)),
+            )
+        }
+        val detector = object : AccessDetector(context) {
+            override fun current() = access
+        }
+        fun open(restricted: Boolean): () -> StartUiState {
+            val reader = object : LiveReader {
+                override fun services(fromMs: Long, toMs: Long) = emptyMap<String, ServiceState>()
+                override fun backgroundRestricted(packageName: String) = restricted
+            }
+            val vm = MainViewModel(context as android.app.Application, SavedStateHandle(), repository, detector, reader) { now }
+            var shown = StartUiState()
+            kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) { vm.state.collect { shown = it } }
+            return { shown }
+        }
+        val free = open(false)
+        settle { free().advice.isNotEmpty() }
+        assertEquals(Setting.BACKGROUND_USE, free().advice.first().advice.setting)
+        val restricted = open(true)
+        settle { restricted().adviceMissingDays != null }
+        assertEquals(false, restricted().loading)
+        assertEquals(emptyList<AdviceUi>(), restricted().advice.filter { it.advice.setting == Setting.BACKGROUND_USE })
     }
 
     private val phone = InventedPhone()
@@ -835,6 +941,45 @@ class MainViewModelTest {
         settle { state().changes.isEmpty() && state().advice.isNotEmpty() }
         assertEquals(emptyList<ChangedUi>(), state().changes)
         assertEquals(1, state().advice.size)
+    }
+
+    /** Android answers something Metron does not know; the way back must not be closed for that. */
+    @Test
+    fun aChangeCanBeTakenBackWhateverAppliesNow() {
+        busyWeek()
+        runBlocking {
+            val id = repository.startChange(SettingChangeEntity(0, "BACKGROUND_USE", "org.example.sync", now, "ALLOWED", "RESTRICTED"))
+            repository.finishChange(id, "RESTRICTED", null)
+        }
+        phone.mode = "something new"
+        val (vm, state) = open()
+        settle { state().changes.isNotEmpty() }
+        vm.askTakeBack(state().changes.single()) { _, _ -> }
+        asked(vm, ChangeStep.ASK)
+        assertNull(vm.change.value!!.from)
+        val results = mutableListOf<ChangeResult>()
+        vm.confirmChange { _, r -> results += r }
+        settle { results.isNotEmpty() }
+        assertEquals(listOf<ChangeResult>(ChangeResult.Done(SettingState.ALLOWED)), results)
+    }
+
+    /** Set back in Android's settings, opened from the question itself. */
+    @Test
+    fun closingAQuestionLooksWhatWasLiftedMeanwhile() {
+        busyWeek()
+        val (vm, state) = open()
+        settle { state().advice.isNotEmpty() }
+        vm.askChange(state().advice.single(), Setting.BACKGROUND_DATA) { _, _ -> }
+        asked(vm, ChangeStep.ASK)
+        vm.confirmChange { _, _ -> }
+        settle { vm.change.value == null && state().changes.singleOrNull()?.certain == true }
+        vm.askTakeBack(state().changes.single()) { _, _ -> }
+        asked(vm, ChangeStep.ASK)
+        phone.blocked = false
+        vm.checkChanges()
+        vm.dismissChange()
+        settle { state().changes.isEmpty() }
+        assertEquals(emptyList<ChangedUi>(), state().changes)
     }
 
     @Test

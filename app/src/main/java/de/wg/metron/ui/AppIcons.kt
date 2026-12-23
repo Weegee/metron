@@ -13,7 +13,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
@@ -108,10 +108,12 @@ fun AppIcon(packageName: String?, name: String, size: Dp = 40.dp) {
         return
     }
     val icons = LocalAppIcons.current
-    val icon by produceState(packageName?.let(icons::cached), packageName, icons) {
-        if (value == null && packageName != null) value = withContext(Dispatchers.IO) { icons.load(packageName) }
+    // A list that is sorted anew hands this place to another app: without the key it would keep the icon of the last one.
+    val bitmap = key(packageName, icons) {
+        produceState(packageName?.let(icons::cached), packageName, icons) {
+            if (value == null && packageName != null) value = withContext(Dispatchers.IO) { icons.load(packageName) }
+        }.value
     }
-    val bitmap = icon
     if (bitmap != null) {
         Image(bitmap, contentDescription = null, modifier = Modifier.size(size))
     } else {

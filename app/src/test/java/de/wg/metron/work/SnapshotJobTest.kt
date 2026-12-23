@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.work
 
+import android.app.job.JobParameters
 import android.content.Context
+import android.database.sqlite.SQLiteFullException
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import androidx.work.ListenableWorker
-import androidx.work.testing.TestListenableWorkerBuilder
 import de.wg.metron.data.AccessState
 import de.wg.metron.data.BatteryReading
 import de.wg.metron.data.DumpFailure
@@ -16,22 +16,29 @@ import de.wg.metron.store.SnapshotEntity
 import de.wg.metron.store.SnapshotRepository
 import java.io.File
 import java.time.LocalDate
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadow.api.Shadow
+import org.robolectric.shadows.ShadowJobService
 
 @RunWith(RobolectricTestRunner::class)
-class SnapshotWorkerTest {
+class SnapshotJobTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val db = Room.inMemoryDatabaseBuilder(context, MetronDatabase::class.java).allowMainThreadQueries().build()
-    private val default = SnapshotWorker.repositoryFor
+    private val default = SnapshotJob.repositoryFor
 
     @After
     fun restore() {
-        SnapshotWorker.repositoryFor = default
+        SnapshotJob.repositoryFor = default
         db.close()
     }
 
@@ -56,7 +63,7 @@ class SnapshotWorkerTest {
             packagesForUid = { emptyList() },
             lastCheckinFile = File(context.cacheDir, "unused.txt"),
         )
-        SnapshotWorker.repositoryFor = { repository }
+        SnapshotJob.repositoryFor = { repository }
     }
 
     @Test
@@ -65,8 +72,7 @@ class SnapshotWorkerTest {
         dao.insertSnapshot(old(11), emptyList(), emptyList(), emptyList())
         dao.insertSnapshot(old(9), emptyList(), emptyList(), emptyList())
         useRepository()
-        val result = TestListenableWorkerBuilder<SnapshotWorker>(context).build().doWork()
-        assertEquals(ListenableWorker.Result.success(), result)
+        SnapshotJob.run(context)
         // The 11-day-old one is gone; the 9-day-old one and the new one stay.
         assertEquals(2, dao.count())
     }
@@ -77,7 +83,32 @@ class SnapshotWorkerTest {
         dao.insertSnapshot(old(2), emptyList(), emptyList(), emptyList())
         dao.insertSnapshot(old(1), emptyList(), emptyList(), emptyList())
         useRepository()
-        TestListenableWorkerBuilder<SnapshotWorker>(context).build().doWork()
+        SnapshotJob.run(context)
         assertEquals(LocalDate.now().toEpochDay() - 1, db.days().lastDay())
+    }
+
+    /** Starts the service as Android does and waits for the end of the run. */
+    private fun started(): ShadowJobService {
+        val service = Robolectric.buildService(SnapshotJob::class.java).create().get()
+        assertTrue(service.onStartJob(Shadow.newInstanceOf(JobParameters::class.java)))
+        val shadow = shadowOf(service)
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20)
+        while (!shadow.isJobFinished && System.nanoTime() < deadline) Thread.sleep(10)
+        assertTrue("the run did not end", shadow.isJobFinished)
+        assertFalse(shadow.isRescheduleNeeded)
+        return shadow
+    }
+
+    @Test
+    fun theServiceTellsAndroidWhenTheRunIsOver() = runTest {
+        useRepository()
+        started()
+        assertEquals(1, db.snapshots().count())
+    }
+
+    @Test
+    fun aRunThatFailsEndsWithoutTakingTheAppAlong() {
+        SnapshotJob.repositoryFor = { throw SQLiteFullException("test") }
+        started()
     }
 }

@@ -100,7 +100,7 @@ class PagesContentTest {
     @Test
     fun whatWasFollowedShowsItsResult() {
         show { Findings(UiFixtures.advice) }
-        exists("Provisional, 9 of 28 days: It helped", 1)
+        exists("Provisional, 9 of 28 days: Less than before", 1)
         exists(context.resources.getQuantityString(R.plurals.advice_measuring, 4, 4), 1)
     }
 
@@ -113,6 +113,31 @@ class PagesContentTest {
             left(context.getString(R.string.advice_action_location, "Browser")),
             0.5f,
         )
+    }
+
+    /** Metron's own question says what is lost; on the way over Android's settings only the sheet can. */
+    @Test
+    fun theSheetSaysWhatIsLostWhenThePersonSetsIt() {
+        var shown by mutableStateOf(UiFixtures.restrict)
+        var canChange by mutableStateOf(false)
+        show { AdviceSheetOf(shown, canChange) }
+        exists(context.getString(R.string.change_lost_use), 1)
+        canChange = true
+        exists(context.getString(R.string.change_lost_use), 0)
+        canChange = false
+        shown = UiFixtures.advice.advice[1]
+        exists(context.getString(R.string.advice_lost_airplane), 1)
+        shown = UiFixtures.advice.advice[2]
+        exists(context.getString(R.string.advice_lost_location), 1)
+    }
+
+    @Test
+    fun wifiCallingPromisesNoMeasurement() {
+        show { AdviceSheetOf(3) }
+        exists(context.getString(R.string.advice_calling_unseen), 1)
+        exists(context.getString(R.string.advice_done_hide), 1)
+        exists(context.getString(R.string.advice_done), 0)
+        exists(context.getString(R.string.advice_hide_long), 0)
     }
 
     @Test

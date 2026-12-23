@@ -68,8 +68,11 @@ class SnapshotRepository(
     val dao: SnapshotDao get() = db.snapshots()
     val days: DayDao get() = db.days()
 
-    /** Nothing is written when the newest snapshot is younger than [minGapMs]; 0 always takes one. */
-    suspend fun takeSnapshot(minGapMs: Long = MIN_GAP_MS): SnapshotOutcome = mutex.withLock {
+    /**
+     * Nothing is written when the newest snapshot is younger than [minGapMs]; 0 always takes one. With [restOnCharger],
+     * nothing either while the battery stays at one level on the charger: see [restsOnCharger].
+     */
+    suspend fun takeSnapshot(minGapMs: Long = MIN_GAP_MS, restOnCharger: Boolean = false): SnapshotOutcome = mutex.withLock {
         val now = clock()
         // Before anything reads the rows, also when this call is then skipped.
         bootId()?.let { dao.retime(it, now, elapsedRealtime(), CLOCK_TOLERANCE_MS) }
@@ -80,6 +83,7 @@ class SnapshotRepository(
         dropCheckinOlderThan(now - RETENTION_MS)
         val previous = dao.latest()
         if (previous != null && now - previous.timeMs in 0 until minGapMs) return SnapshotOutcome.Skipped
+        if (restOnCharger && previous != null && restsOnCharger(previous, level, now)) return SnapshotOutcome.Skipped
 
         // Both clocks at once, as retiming pairs them, and after the access, which may take seconds: the dump below names
         // the age of the statistics, and the app usage of the next snapshot begins at this time.
@@ -162,10 +166,27 @@ class SnapshotRepository(
             signalTotalMs = device?.signal?.totalMs,
         )
         // Before the snapshot, so that whoever watches the snapshots finds the sessions already there.
-        keepCapacityRuns(snapshot)
+        // A run ends at the latest when the charger comes or goes, and the rows of 10 days are all there then.
+        if (previous?.plugged != snapshot.plugged) keepCapacityRuns(snapshot)
         val id = dao.insertSnapshot(snapshot, uids, usageRows, system)
         rememberApps(now)
         SnapshotOutcome.Saved(id, level, failure)
+    }
+
+    /**
+     * True when a reading now would say what [previous] said: on the charger then and now, at the same level, in the same
+     * start of the phone. Android counts only the time on battery, so nothing is lost: the next reading holds what this
+     * one would have. Off the charger every run reads, also with an unchanged level: the time the radio was on with the
+     * screen off and the drain with the screen off are told step by step, and longer steps would change them.
+     * Only with deep access: below it the period since the charge begins at the last reading on the charger, and app
+     * times count by the clock, so a pause would count use on the charger as use on battery.
+     */
+    private fun restsOnCharger(previous: SnapshotEntity, level: AccessLevel, now: Long): Boolean {
+        if (level != AccessLevel.DEEP) return false
+        if (!previous.plugged || previous.checkinFailure != null || previous.accessLevel != level.name) return false
+        if (now - previous.timeMs !in 0 until REST_MS || bootId() != previous.bootId) return false
+        val battery = readBattery()
+        return battery.plugged && battery.levelPercent == previous.levelPercent
     }
 
     /**
@@ -335,6 +356,8 @@ class SnapshotRepository(
     companion object {
         /** Gap of the background worker. */
         const val MIN_GAP_MS = 5L * 60 * 1000
+        /** So long the background worker leaves a battery resting on the charger alone. */
+        const val REST_MS = 2L * 60 * 60 * 1000
         /** Gap when the app comes to the front. */
         const val OPEN_GAP_MS = 60L * 1000
         const val FIRST_SECTION_MS = 30L * 60 * 1000
@@ -368,7 +391,7 @@ class SnapshotRepository(
             val shizuku = ShizukuBridge(app)
             val access = AccessDetector(app, shizuku)
             val battery = BatteryReader(app)
-            val usage = UsageReader(app)
+            val usage = UsageReader(app, File(app.noBackupFilesDir, UsageReader.MEMORY_FILE))
             val network = NetworkReader(app)
             val installed = InstalledApps(app)
             val boot = { runCatching { File(BOOT_ID).readText().trim() }.getOrNull()?.ifEmpty { null } }

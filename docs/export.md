@@ -36,6 +36,7 @@ to send it. The file goes through the Android share sheet; Metron has no network
 | History: battery readings and app values | 10 days |
 | Daily values of the phone and of each app | 2 years, or as long as you choose under **Keep daily values** in the settings |
 | What you did with recommendations | until you delete Metron's storage |
+| Last starts and ends of foreground services, so that Android is not asked for them again | a week before the current period; gone when usage access is taken back |
 | Capacity measurements from charging | the newest 20 |
 | Names and icons of apps, also removed ones | 60 days after Metron last saw them |
 | Raw text | until the access to deep values is lost, or 10 days pass without a new one |

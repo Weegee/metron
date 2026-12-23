@@ -3,7 +3,7 @@ Metron shows what drains your battery, app by app, including use in the backgrou
 <b>Four pages</b>
 • Overview: where the power went in the current period
 • History: battery level, screen, mobile network, CPU and GPS over time
-• Findings: what stands out, what you can do about it, and whether it helped. With Shizuku, Metron restricts apps after you confirm, and takes it back
+• Findings: what stands out, what you can do about it, and whether it is less since then. With Shizuku, Metron restricts apps after you confirm, and takes it back
 • Battery: health, charge cycles, temperature and capacity
 
 <b>Access, step by step</b>

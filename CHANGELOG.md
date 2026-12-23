@@ -19,6 +19,17 @@ All notable changes to Metron are listed here. The format follows
 - Alarm clock and calendar apps are never offered for restricting, and the question names alarms and health apps.
 - Recommendations without a measured saving are marked "saving not proven", and stopping an app names what stops with it.
 - Results under Followed are provisional with a day count until they rest on 28 days.
+- Metron itself does less in the background: no WorkManager, fewer usage events, and hardly any readings while the
+  battery rests on the charger.
+- The wheel at the top turns only when you pull down, and recommendations no longer vanish for a moment on return.
+- Fixed: trying a change again after it broke off keeps the setting the app had at first.
+- Fixed: a change can be taken back even when Metron does not understand the current setting.
+- Your keyboard, home screen, accessibility services and apps that read notifications get no recommendation, and an
+  app you have already restricted is not advised to be restricted again.
+- Results say "Less than before" instead of "It helped". Wi-Fi calling is no longer measured again, because the
+  reception it is about does not change.
+- When you change a setting in Android yourself, the recommendation names what stops working.
+- Fixed: after a list was sorted anew, an app could show the icon of another.
 
 ## 0.2.0 - 2026-12-23
 
