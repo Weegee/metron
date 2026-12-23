@@ -22,6 +22,8 @@ Metron is useful without any grant; each level adds data.
    `/system/bin/dumpsys batterystats --checkin` and `--usage` in its own process with `ProcessBuilder`, no shell.
    With Shizuku running, Metron gives itself the four rights after the person confirms (`data/SelfGrant.kt`);
    `BuildConfig.APPLICATION_ID` fixes the package in these commands.
+   Android 14 to 17 refuse the battery statistics without `DUMP` or `PACKAGE_USAGE_STATS`, and the detailed part of
+   them without `INTERACT_ACROSS_USERS`. `BATTERY_STATS` is there to read the battery health where the phone reports one.
 2. **Shizuku**: Metron binds `ShellUserService` as a Shizuku user service with shell rights. The service runs only
    commands from the fixed list `CommandId`; only the command number, a package name and a UID cross the binder,
    never command text.

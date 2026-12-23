@@ -6,7 +6,7 @@ limits are in `core/src/main/kotlin/de/wg/metron/core/analysis/Thresholds.kt`, e
 ## Rules for all findings
 
 - No finding is made for a period shorter than 60 minutes: the rates would be noise.
-- Basic values give no findings. Usage access gives the two marked **usage**; deep values give all ten.
+- Basic values give no findings. **Time per app** gives the two marked **usage**; **Use per app** gives all ten.
 - Limits "per day" are scaled to the length of the period. For processor, GPS and services "in the background"
   means more than twice the time the app was on screen.
 - Findings are ordered by how far the value is above its limit; at twice the limit the card stands out more. A
@@ -15,7 +15,7 @@ limits are in `core/src/main/kotlin/de/wg/metron/core/analysis/Thresholds.kt`, e
   Metron itself, Shizuku, parts of Android, your phone and SMS app and device admins get no recommendation either,
   but their findings stay visible.
 - An app that was removed gets neither a card nor a recommendation. What you followed stays under **Followed**.
-- With deep values Android counts CPU time, jobs, GPS and data only while the phone runs on battery, and wakelocks
+- With **Use per app**, Android counts CPU time, jobs, GPS and data only while the phone runs on battery, and wakelocks
   and wake-up alarms only while the screen is off too.
 
 ## Put a finding away
@@ -39,8 +39,8 @@ finding.
 
 Without Shizuku, the sheet opens the settings page and you change the setting yourself.
 
-With [Shizuku connected](grant-access.md#unlock-deep-values-with-shizuku), **Restrict …** and **Turn off …** do it for
-you, after a question that says what changes and what stops working:
+While [Shizuku runs](grant-access.md#use-per-app-on-the-phone) (**Change from Metron**), **Restrict …** and **Turn off …** do it
+for you, after a question that says what changes and what stops working:
 
 - battery use of an app in the background
 - background data of an app
@@ -105,5 +105,5 @@ reason; the limit and its source are listed in every [export](export.md) next to
 
 ## When no finding appears
 
-Without deep values eight of the ten kinds are locked; the **Findings** page then says that deep values are missing. See
-[Unlock deep values](grant-access.md).
+Without **Use per app** eight of the ten kinds are locked; the **Findings** page then says **Use per app is missing**. See
+[Set up Metron](grant-access.md#use-per-app-on-the-phone).

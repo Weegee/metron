@@ -9,7 +9,7 @@ Metron shows what drains your battery, app by app, including use in the backgrou
 <b>Access, step by step</b>
 Without any access, Metron shows the battery level, temperature and, where the phone reports it, battery health.
 With usage access, it adds time on screen, long-running services and data per app.
-The share of battery use per app needs deep values. You unlock them once with adb from a computer, or on the phone with Shizuku. No root needed.
+Use per app shows each app's share of the battery use, and why. Metron leads you there on the phone, step by step, without a computer. No root needed.
 
 <b>Your data stays on the phone</b>
 Metron has no internet permission, no account, no ads and no tracking. Reports leave the phone only when you share them yourself.
