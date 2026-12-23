@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.data
 
+import de.wg.metron.ui.installApps
+import android.provider.AlarmClock
+import android.content.IntentFilter
+import android.content.Intent
+import android.content.ComponentName
+import android.app.PendingIntent
+import android.app.AlarmManager
 import android.Manifest
 import android.app.AppOpsManager
 import android.app.usage.UsageEvents
@@ -230,6 +237,36 @@ class UsageReaderTest {
         assertTrue(reader.isVpnApp("org.example.vpn"))
         assertFalse(reader.isVpnApp("org.example.music"))
         assertFalse(reader.isVpnApp("org.example.gone"))
+    }
+
+    /** A restricted app's alarms do not fire. */
+    @Test
+    fun appsThatSetAlarmsAreNeeded() {
+        val packages = shadowOf(context.packageManager)
+        installApps(context, "org.example.clock", "org.example.sleep", "org.example.music")
+        val setAlarm = ComponentName("org.example.clock", "org.example.clock.SetAlarm")
+        packages.addActivityIfNotPresent(setAlarm)
+        packages.addIntentFilterForActivity(setAlarm, IntentFilter(AlarmClock.ACTION_SET_ALARM).apply {
+            addCategory(Intent.CATEGORY_DEFAULT)
+        })
+        packages.installPackage(PackageInfo().apply {
+            packageName = "org.example.calendar"
+            requestedPermissions = arrayOf(Manifest.permission.USE_EXACT_ALARM)
+        })
+        val reader = AndroidLiveReader(context)
+        assertTrue(reader.isNeeded("org.example.clock"))
+        assertTrue(reader.isNeeded("org.example.calendar"))
+        assertFalse(reader.isNeeded("org.example.sleep"))
+        assertFalse(reader.isNeeded("org.example.music"))
+        assertFalse(reader.isNeeded("org.example.gone"))
+
+        // The app that set the next alarm clock, whatever it declares; the answer is not kept.
+        val show = PendingIntent.getActivity(context, 0, Intent(), PendingIntent.FLAG_IMMUTABLE)
+        shadowOf(show).setCreatorPackage("org.example.sleep")
+        context.getSystemService(AlarmManager::class.java).setAlarmClock(AlarmManager.AlarmClockInfo(1_000_000, show), show)
+        assertTrue(reader.isNeeded("org.example.sleep"))
+        assertTrue(reader.isProtected("org.example.sleep", "de.wg.metron"))
+        assertFalse(reader.isNeeded("org.example.music"))
     }
 
     @Test
