@@ -39,11 +39,7 @@ class PackageMemory(private val changedSince: (Int) -> Int?, private val languag
         if (question in answers) answers[question] as T else ask().also { answers[question] = it }
 
     companion object {
-        /** The number of the last change of a package since the phone started, and the languages. */
-        fun state(context: Context): String =
-            "${context.packageManager.getChangedPackages(0)?.sequenceNumber ?: 0} ${languages(context)}"
-
-        private fun languages(context: Context) = Resources.getSystem().configuration.locales.toLanguageTags() + " " +
+        fun languages(context: Context) = Resources.getSystem().configuration.locales.toLanguageTags() + " " +
             context.resources.configuration.locales.toLanguageTags()
     }
 }

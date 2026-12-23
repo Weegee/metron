@@ -27,8 +27,15 @@ class InstalledApps(context: Context, private val memory: PackageMemory = Packag
         }
     }
 
-    /** Changes when a package or the language does. */
-    fun state(): String = PackageMemory.state(app)
+    /**
+     * Changes when an app is installed, updated or removed, or the language changes. Android's own count of changes
+     * will not do: it also rises when an app only switches one of its parts on or off, which happens all the time.
+     */
+    fun state(): String {
+        val installed = pm.getInstalledPackages(PackageManager.PackageInfoFlags.of(0))
+            .map { it.packageName to it.lastUpdateTime }.toSet()
+        return "${installed.hashCode()} ${PackageMemory.languages(app)}"
+    }
 
     /** The icon as a small PNG; null when the package is gone. */
     fun icon(packageName: String): ByteArray? = try {

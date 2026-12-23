@@ -57,9 +57,10 @@ Every snapshot notes the installed apps (table `known_app`: UID, package, label,
 a person can remove), so a removed app keeps its name; rows go 60 days after they were last seen. `ui/AppNames.kt`
 names a row from the installed app, else from that table, else from a short list of widespread apps
 (`ui/KnownApps.kt`), else from the number of the UID: another user, an SDK sandbox (20000 to 29999) or an isolated
-process (90000 to 99999). Nothing is looked up outside the phone. The apps are read again only after a package or the
-language changed or the phone was restarted, and once a day (`store/AppsNoted.kt`): every name costs a look into
-another app.
+process (90000 to 99999). Nothing is looked up outside the phone. The apps are read again only after an app was
+installed, updated or removed, the language changed or the phone was restarted, and once a day (`store/AppsNoted.kt`):
+every name costs a look into another app. Android's own count of package changes does not serve here: it also rises
+when an app switches one of its components on or off.
 
 ## Battery health and the two lists
 

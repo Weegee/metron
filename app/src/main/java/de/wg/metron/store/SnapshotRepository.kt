@@ -376,7 +376,7 @@ class SnapshotRepository(
                 installedApps = installed::read,
                 appIcon = installed::icon,
                 bootId = boot,
-                // Android counts the changes of packages from 0 again with every start of the phone.
+                // A system update may rename an app without a new time; it always restarts the phone.
                 appsNoted = AppsNoted(app.getSharedPreferences("apps", Context.MODE_PRIVATE)) {
                     boot()?.let { "$it ${installed.state()}" }
                 },
