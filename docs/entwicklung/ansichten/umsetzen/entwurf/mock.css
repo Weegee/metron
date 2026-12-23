@@ -1,0 +1,37 @@
+/* Mock-ups for "fix it from Metron" (0.3), based on the 0.2 drafts. Colours after MetronTheme; sizes in dp as CSS px, text in rem. Not app code. */
+:root{color-scheme:light;--primary:#8e4962;--on-primary:#fff;--sec:#f8dce3;--on-sec:#2b151b;--ter:#ffddb8;--on-ter:#2b1700;--err:#ffdad6;--on-err:#410002;--ok:#d7eed8;--on-ok:#0c2b12;--badge:#ba1a1a;
+--surface:#fff8f8;--low:#fff0f2;--nav:#fceaec;--on:#201a1b;--var:#514346;--outline:#837377;--line:#d5c2c6;--normal:#a08f93}
+*{box-sizing:border-box}body{margin:0;background:#e7e2e3;color:var(--on);font:400 1rem/1.4 Roboto,"Noto Sans",sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left}h1,h2,h3,p{margin:0}
+svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+header{display:flex;align-items:center;min-height:64px;padding:0 4px 0 16px;flex:none}header h1{flex:1;font-size:1.375rem;font-weight:400}.ib{width:48px;height:48px;display:grid;place-items:center}
+main{flex:1 1 0;overflow:hidden;padding:0 16px;display:flex;flex-direction:column;gap:12px}main>*{flex:none}
+.h{font-size:.875rem;font-weight:500;color:var(--primary);padding-top:4px}.s{font-size:.875rem;color:var(--var)}.b{font-weight:500}
+.card{border-radius:16px;background:var(--low);padding:14px 16px 6px;display:flex;flex-direction:column;gap:8px}.card.warn{background:var(--ter);color:var(--on-ter)}.card.bad{background:var(--err);color:var(--on-err)}.card.ok{background:var(--ok);color:var(--on-ok);padding-bottom:14px}
+.card.warn .s,.card.bad .s,.card.ok .s{color:inherit}
+.top{display:flex;gap:12px;align-items:flex-start}.top>div{flex:1}.ic{width:36px;height:36px;border-radius:10px;color:#fff;display:grid;place-items:center;flex:none}.ic svg{width:20px;height:20px}
+.do{font-size:1rem;font-weight:500}
+.cmp{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;font-size:.875rem;font-variant-numeric:tabular-nums}.cmp i{height:10px;border-radius:5px;background:currentColor;display:block;min-width:3px}.cmp .n i{background:var(--normal)}.cmp>span:nth-child(3n){text-align:right;font-weight:500}
+.btns{display:flex;flex-wrap:wrap;gap:0 8px;margin-left:-4px}.btn{min-height:48px;padding:0 12px;font-size:.875rem;font-weight:500;display:inline-flex;align-items:center}.btn{min-width:48px;justify-content:center}.btn.f,.btn.t{padding:0}.btn.f>span,.btn.t>span{display:inline-flex;align-items:center;min-height:40px;border-radius:20px;padding:0 20px}.btn.f>span{background:var(--primary);color:var(--on-primary)}.btn.t>span{background:var(--sec);color:var(--on-sec)}
+.row{display:flex;gap:12px;align-items:center;min-height:72px;padding:8px 0;border-bottom:1px solid var(--line);width:100%}.row:last-child{border:0}.row>div{flex:1;min-width:0}.group{background:var(--low);border-radius:16px;padding:4px 16px}
+.seg{display:flex;border:1px solid var(--outline);border-radius:24px;overflow:hidden}.seg button{flex:1;min-height:48px;text-align:center;font-size:.875rem;font-weight:500;border-left:1px solid var(--outline)}.seg button:first-child{border:0}.seg .on{background:var(--sec);color:var(--on-sec)}
+nav{display:flex;background:var(--nav);padding:12px 0 16px;flex:none}nav div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.75rem;font-weight:500;color:var(--var)}nav span{width:56px;height:32px;border-radius:16px;display:grid;place-items:center;position:relative}nav .on span{background:var(--sec);color:var(--on-sec)}nav em{position:absolute;top:2px;right:10px;background:var(--badge);color:var(--surface);border-radius:8px;min-width:16px;height:16px;font:500 12px/16px Roboto,sans-serif;text-align:center}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.32)}.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--low);border-radius:28px 28px 0 0;padding:12px 24px 20px;display:flex;flex-direction:column;gap:12px}.grip{width:32px;height:4px;border-radius:2px;background:var(--outline);margin:0 auto 4px}
+.group.strong{background:var(--err);color:var(--on-err)}.group.strong .s{color:inherit}
+/* board: captions above phone frames */
+.board{display:flex;gap:24px;padding:20px 24px 24px;width:max-content;align-items:flex-start}
+.col{width:362px;display:flex;flex-direction:column;gap:10px}
+.cap{height:108px;color:#201a1b}.cap b{display:block;font-size:1.25rem;line-height:1.3;margin-bottom:4px}.cap span{font-size:1rem;line-height:1.35;display:block}
+.title{padding:20px 24px 0;font-size:1.625rem;font-weight:500}.title small{display:block;font-size:1.0625rem;font-weight:400;color:#514346}
+.phone{width:362px;height:802px;border:1px solid #6d6062;border-radius:20px;overflow:hidden;position:relative;display:flex;flex-direction:column;background:var(--surface);color:var(--on)}
+header .ib:first-child+h1{padding-left:4px}header.back{padding-left:4px}
+.col2{flex-direction:column;align-items:flex-start}
+.dialog{position:absolute;left:24px;right:24px;top:50%;transform:translateY(-50%);background:var(--nav);border-radius:28px;padding:24px 24px 14px;display:flex;flex-direction:column;gap:14px}
+.dialog h3{font-size:1.375rem;font-weight:400;line-height:1.3}.dialog .l{font-size:.8125rem;font-weight:500;color:var(--primary)}.dialog p{font-size:.875rem}
+.dialog .btns{justify-content:flex-end;margin-right:-12px}
+.log{padding:12px 0 4px;border-bottom:1px solid var(--line)}.log:last-child{border:0}.log .top{align-items:flex-start}.log .btns{margin-left:36px}
+.snack{position:absolute;left:12px;right:12px;bottom:104px;background:#362f30;color:#fbeeee;border-radius:8px;display:flex;align-items:center;gap:8px;padding:0 8px 0 16px;min-height:52px;font-size:.875rem}.snack div{flex:1;padding:8px 0}.snack .btn{color:#ffb1c8}
+.set{padding:8px 0 10px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:2px}.set:last-child{border:0}
+.set.hint{background:var(--ter);color:var(--on-ter);margin:4px -10px;padding:10px 10px 6px;border-radius:12px;border:0}.set.hint .s{color:inherit}
+.tag{font-size:.875rem;font-weight:500;color:var(--primary)}.pct{flex:none!important;font-size:.875rem;font-weight:500}
+.card h2{font-size:1rem}
