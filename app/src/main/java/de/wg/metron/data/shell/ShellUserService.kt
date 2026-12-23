@@ -15,7 +15,8 @@ class ShellUserService : Binder() {
         /** Data: command number (int), timeout in ms (long), write end of a pipe. Reply: 1 accepted, 0 refused. */
         const val TRANSACTION_RUN_PIPE = 2
 
-        const val TRANSACTION_DESTROY = 16777114
+        /** Shizuku's own number for a plain Binder; 16777114 is its number in an AIDL file, which adds 1. */
+        const val TRANSACTION_DESTROY = 16777115
 
         const val UNKNOWN_COMMAND = "ERROR:unknown command"
 
