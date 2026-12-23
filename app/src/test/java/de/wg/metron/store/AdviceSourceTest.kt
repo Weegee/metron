@@ -74,6 +74,31 @@ class AdviceSourceTest {
         assertEquals(10, runBlocking { source.own("org.example.app", TODAY) }.size)
     }
 
+    private fun followed(metric: String, epochDay: Long) = ReactionEntity(
+        kind = "FOLLOWED", span = "WEEK", rule = "MORE_POWER", finding = null, metric = metric,
+        subject = "org.example.app", atMs = 0, epochDay = epochDay, measured = 10.0, normal = null,
+    )
+
+    @Test
+    fun missingDaysOnlyDelayTheResult() {
+        // Every fourth day only: seven of them take 28 days, and the last one lies outside of four weeks.
+        for (ago in 1..41 step 4) keep(ago, 100.0, cpuMs = 24)
+        assertEquals(10, runBlocking { source.after(followed("CPU", today - 40), TODAY) }.size)
+    }
+
+    @Test
+    fun atMostTheFirst28DaysCount() {
+        for (ago in 1..60) keep(ago, 100.0, cpuMs = if (ago > 32) 24 else 48)
+        assertEquals(List(28) { 1.0 }, runBlocking { source.after(followed("CPU", today - 61), TODAY) })
+    }
+
+    @Test
+    fun chargeOfAnotherSourceIsNotComparedAfterAnAction() {
+        for (ago in 1..20) keep(ago, if (ago in 4..6) 2400.0 else 240.0, cpuMs = 24, powerSource = if (ago in 4..6) "USAGE" else "CHECKIN")
+        assertEquals(List(7) { 10.0 }, runBlocking { source.after(followed("POWER", today - 11), TODAY) })
+        assertEquals(10, runBlocking { source.after(followed("CPU", today - 11), TODAY) }.size)
+    }
+
     @Test
     fun aDayWithoutSignalDoesNotTurnAWeekendIntoImprovement() = runBlocking {
         val acted = TODAY.minusDays(14)

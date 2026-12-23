@@ -25,11 +25,9 @@ class AdviceSource(private val dao: DayDao) {
     /** Compared are days of the level and source of the newest one; null without any day. */
     suspend fun longer(today: LocalDate): Longer? {
         val to = today.toEpochDay() - 1
-        val from = to - WEEKS * 7 + 1
-        val all = dao.days(from, to)
-        val newest = all.lastOrNull { it.lengthMs > 0 } ?: return null
-        val same = all.filter { it.accessLevel == newest.accessLevel && it.powerSource == newest.powerSource }
-        val apps = dao.appWeeks(from, to, newest.accessLevel, newest.powerSource, AdviceLimits.MIN_DAY_MS)
+        val same = comparable(today)
+        val newest = same.lastOrNull() ?: return null
+        val apps = dao.appWeeks(to - WEEKS * 7 + 1, to, newest.accessLevel, newest.powerSource, AdviceLimits.MIN_DAY_MS)
             .groupBy { it.week }
         val valid = same.filter { it.lengthMs >= AdviceLimits.MIN_DAY_MS }.groupBy { ((to - it.epochDay) / 7).toInt() }
         val weeks = (0 until WEEKS).map { index ->
@@ -47,35 +45,52 @@ class AdviceSource(private val dao: DayDao) {
         )
     }
 
+    /** The days of the nine weeks before [today] that have the level and source of the newest one; empty without any. */
+    private suspend fun comparable(today: LocalDate): List<DayEntity> {
+        val to = today.toEpochDay() - 1
+        val all = dao.days(to - WEEKS * 7 + 1, to)
+        val newest = all.lastOrNull { it.lengthMs > 0 } ?: return emptyList()
+        return all.filter { it.accessLevel == newest.accessLevel && it.powerSource == newest.powerSource }
+    }
+
     /** The last four weeks of one app. */
     suspend fun own(subject: String, today: LocalDate): List<AppDay> =
         dao.appDays(subject, today.toEpochDay() - AdviceLimits.TODAY_DAYS, today.toEpochDay() - 1)
             .map { AppDay(LocalDate.ofEpochDay(it.epochDay), it.values()) }
 
-    /** The daily rates of the reaction's metric on the valid days after it, at most four weeks. */
+    /**
+     * The daily rates of the reaction's metric on the first [AFTER_DAYS] valid days after it, however long they take:
+     * a weekend has only two, and days are missing while the phone is off or has less access. Charge is only compared
+     * with days of the source it was measured with.
+     */
     suspend fun after(reaction: ReactionEntity, today: LocalDate): List<Double> {
         val metric = Metric.entries.firstOrNull { it.name == reaction.metric } ?: return emptyList()
-        val from = reaction.epochDay + 1
-        val to = minOf(today.toEpochDay() - 1, reaction.epochDay + AFTER_DAYS)
         // Only these two are known without deep access.
         val withoutDeep = metric == Metric.SERVICE || metric == Metric.BACKGROUND_DATA
-        var days = dao.days(from, to).filter {
+        var days = dao.days(reaction.epochDay + 1, today.toEpochDay() - 1).filter {
             it.lengthMs >= AdviceLimits.MIN_DAY_MS && (it.accessLevel == Level.DEEP.name ||
                 withoutDeep && it.accessLevel == Level.USAGE.name)
+        }
+        if (metric == Metric.POWER || metric == Metric.POWER_SHARE) {
+            val source = comparable(LocalDate.ofEpochDay(reaction.epochDay)).lastOrNull()?.powerSource
+            if (source != null) days = days.filter { it.powerSource == source }
         }
         if (metric == Metric.WEAK_SIGNAL) {
             val group = weekendOf(reaction)
             if (group != null) days = days.filter { isWeekend(it.epochDay) == group }
         }
         return when (metric) {
-            Metric.RADIO -> days.mapNotNull { share(it.radioScreenOffMs, it.screenOffMs) }
-            Metric.WEAK_SIGNAL -> days.mapNotNull { it.weakShare() }
+            Metric.RADIO -> days.mapNotNull { share(it.radioScreenOffMs, it.screenOffMs) }.take(AFTER_DAYS)
+            Metric.WEAK_SIGNAL -> days.mapNotNull { it.weakShare() }.take(AFTER_DAYS)
             else -> {
-                val byDay = dao.appDays(reaction.subject, from, to).associateBy { it.epochDay }
-                days.mapNotNull { day ->
+                if (metric == Metric.POWER_SHARE) days = days.filter { (it.baseMah ?: 0.0) > 0 }
+                days = days.take(AFTER_DAYS)
+                if (days.isEmpty()) return emptyList()
+                val byDay = dao.appDays(reaction.subject, days.first().epochDay, days.last().epochDay).associateBy { it.epochDay }
+                days.map { day ->
                     val row = byDay[day.epochDay]
                     if (metric == Metric.POWER_SHARE) {
-                        day.baseMah?.takeIf { it > 0 }?.let { (row?.powerMah ?: 0.0) / it }
+                        (row?.powerMah ?: 0.0) / day.baseMah!!
                     } else {
                         (row?.values()?.get(metric) ?: 0.0) / (day.lengthMs / HOUR_MS)
                     }
@@ -86,7 +101,8 @@ class AdviceSource(private val dao: DayDao) {
 
     /** True when the reception advice was about weekends, false about workdays, null about all days: as the rule says. */
     private suspend fun weekendOf(reaction: ReactionEntity): Boolean? {
-        val then = longer(LocalDate.ofEpochDay(reaction.epochDay))?.advice?.firstOrNull { it.rule == Rule.WEAK_SIGNAL }
+        val then = AdviceRules.long(comparable(LocalDate.ofEpochDay(reaction.epochDay)).map { it.facts() }, emptyList())
+            .firstOrNull { it.rule == Rule.WEAK_SIGNAL }
         return then?.workdays?.let { !it }
     }
 
@@ -122,7 +138,7 @@ class AdviceSource(private val dao: DayDao) {
     private companion object {
         /** The week looked at and the eight before. */
         const val WEEKS = AdviceLimits.MAX_WEEKS + 1
-        const val AFTER_DAYS = 28L
+        const val AFTER_DAYS = 28
         const val HOUR_MS = 60.0 * 60 * 1000
     }
 }
