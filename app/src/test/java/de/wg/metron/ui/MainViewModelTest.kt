@@ -588,6 +588,45 @@ class MainViewModelTest {
         job.cancel()
     }
 
+    @Test
+    fun aVpnThatRunsAllDayIsNotToldToStop() {
+        access = UiFixtures.accessUsage
+        runBlocking {
+            for (ago in 1..63) {
+                val day = today - ago
+                db.days().keep(
+                    DayEntity(day, "DEEP", "CHECKIN", 24 * 60 * 60_000L, 50, null, null, null, null, null, null, null, 4000.0, null, null, null),
+                    listOf(
+                        AppDayEntity(day, "org.example.vpn", 400.0, 0, 20 * 60 * 60_000L, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+                        AppDayEntity(day, "org.example.music", 40.0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+                    ),
+                )
+            }
+            repository.takeSnapshot()
+        }
+        val detector = object : AccessDetector(context) {
+            override fun current() = access
+        }
+        fun open(vpn: String?): () -> StartUiState {
+            val reader = object : LiveReader {
+                override fun services(fromMs: Long, toMs: Long) = emptyMap<String, ServiceState>()
+                override fun backgroundRestricted(packageName: String): Boolean? = null
+                override fun isVpnApp(packageName: String) = packageName == vpn
+            }
+            val vm = MainViewModel(context as android.app.Application, SavedStateHandle(), repository, detector, reader) { now }
+            var shown = StartUiState()
+            kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) { vm.state.collect { shown = it } }
+            return { shown }
+        }
+        val other = open(null)
+        settle { other().advice.isNotEmpty() }
+        assertEquals(listOf("vpn LONG"), other().spans())
+        val vpn = open("org.example.vpn")
+        settle { false }
+        assertEquals(false, vpn().loading)
+        assertEquals(emptyList<String>(), vpn().spans())
+    }
+
     private fun day(epochDay: Long) = DayEntity(
         epochDay, "BASIC", null, 0, 0, null, null, null, null, null, null, null, null, null, null, null,
     )

@@ -341,6 +341,8 @@ class MainViewModel(
         val shownFindings = open.filterNot { (it.kind.name to it.subject) in followedFindings }.map(::shown)
         val today = todayAdvice(open, report, latest, daily)
         val wanted = (today + daily?.longer?.advice.orEmpty().filterNot { fine(current, it) })
+            // A VPN has to keep running here too.
+            .filterNot { it.rule == Rule.ALWAYS_BACKGROUND && (packagesOf[it.subject] ?: listOf(it.subject)).any(::isVpnApp) }
             .filterNot { a -> measuring.any { matches(it, a) } || hiddenByReaction(daily?.reactions.orEmpty(), a) }
         val advice = AdviceRules.distinct(wanted).map { a ->
                 val finding = shownFindings.firstOrNull { it.kind == a.finding && it.key == a.subject }
