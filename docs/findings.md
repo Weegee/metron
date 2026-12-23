@@ -178,7 +178,7 @@ When a setting becomes as a tip suggests, also without the tip, it stands under 
 of up to 28 days after the change with up to 28 days before it, and allows for how long the screen was on.
 
 - **7 days** after the change give a first, provisional result: an early answer covers a whole week, weekend included.
-- **28 days** give the final one.
+- **28 days** give the final one. Metron keeps it, also when the daily values it rests on are dropped.
 - **14 days** from before the change are needed: with fewer, the normal use is not known well enough.
 
 A result is **less** or **more** than before, **no measurable difference**, or **not clear**. Another setting that can be

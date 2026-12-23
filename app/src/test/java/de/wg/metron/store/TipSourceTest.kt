@@ -41,7 +41,7 @@ class TipSourceTest {
     }
 
     /** Twenty days before the change and ten after it, with less drain with the screen on after it. */
-    private suspend fun days(level: String = "DEEP", source: String = "CHECKIN") {
+    private suspend fun days(level: String = "DEEP", source: String = "CHECKIN", since: Long = this.since) {
         for (back in 1L..since + 20) {
             if (back == since) continue
             val screenOn = (2 + back % 5) * DayRows.HOUR
@@ -147,5 +147,15 @@ class TipSourceTest {
     fun withoutDaysThereIsNotEnoughBefore() = runTest {
         changed(TipKind.REFRESH_RATE, since)
         assertEquals(TipResult.NotEnoughBefore(0, 14), result(TipKind.REFRESH_RATE))
+    }
+
+    @Test
+    fun theFinalResultOutlivesTheDaysItRestsOn() = runTest {
+        days(since = 40)
+        changed(TipKind.REFRESH_RATE, 40)
+        val final = result(TipKind.REFRESH_RATE) as TipResult.Judged
+        assertEquals(28, final.days)
+        db.days().deleteBefore(today - 30)
+        assertEquals(final, result(TipKind.REFRESH_RATE))
     }
 }
