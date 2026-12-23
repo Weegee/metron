@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.ui
 
+import java.time.format.DateTimeFormatter
+import java.time.ZoneId
+import java.time.Instant
+import de.wg.metron.core.advice.setting
+import de.wg.metron.core.advice.laterSetting
+import de.wg.metron.core.advice.Setting
+import androidx.compose.material3.HorizontalDivider
+import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -60,6 +68,9 @@ class AdviceActions(
     val end: (FollowedUi) -> Unit = {},
     /** Opens the app behind a subject, or the mobile network. */
     val more: (String) -> Unit = {},
+    /** Asks before Metron sets this itself. */
+    val change: (AdviceUi, Setting) -> Unit = { _, _ -> },
+    val takeBack: (ChangedUi) -> Unit = {},
 )
 
 /**
@@ -79,6 +90,11 @@ fun FindingsPage(
     onShowHidden: () -> Unit,
     onReportAgain: (FineUi) -> Unit,
     advice: AdviceActions = AdviceActions(),
+    /** A question about a change shows what failed. */
+    problem: Boolean = false,
+    /** A change was made or found made: the open sheet goes. */
+    closeSheet: Boolean = false,
+    onSheetClosed: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val format = remember(context) { Format(context) }
@@ -88,6 +104,14 @@ fun FindingsPage(
     // The row last put away: when "Undo" brings it back, it may be above the screen, so it is scrolled to.
     var putAway by rememberSaveable { mutableStateOf<String?>(null) }
     var gone by rememberSaveable { mutableStateOf(false) }
+    // After a change that failed, the sheet offers the way over the settings page.
+    var failed by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(problem) { if (problem) failed = opened }
+    LaunchedEffect(closeSheet) {
+        if (!closeSheet) return@LaunchedEffect
+        opened = null
+        onSheetClosed()
+    }
     val at = entries.indexOfFirst { it.key == putAway }
     LaunchedEffect(putAway, at) {
         if (putAway == null) return@LaunchedEffect
@@ -124,6 +148,7 @@ fun FindingsPage(
                     }
                     is Entry.Bare -> AdviceRow(subjectName(entry.f.key, entry.f.name), findingText(entry.f, format, state.nowMs), null, entry.f.strong,
                         PageWidth, open) { FindingLead(entry.f) }
+                    is Entry.Changes -> ChangeCard(entry.rows, format, state.nowMs, advice.takeBack, PageWidth)
                     is Entry.Followed -> entry.f.let { f ->
                         AdviceRow(followedTitle(f), followedText(f, format), null, false, PageWidth, open) {
                             SubjectIcon(f.subject, f.packageName, f.name)
@@ -163,6 +188,9 @@ fun FindingsPage(
                     onMore = { close { advice.more(a.advice.subject) } },
                     page = page,
                     onOpenPage = { AppSettings.open(context, a.advice.page, pkg) },
+                    onChange = if (state.canChange && pkg != null && failed != shown.key) {
+                        { advice.change(a, it) }
+                    } else null,
                 )
             }
             is Entry.Bare -> FindingSheet(
@@ -176,7 +204,7 @@ fun FindingsPage(
                 onClose = { close { advice.end(shown.f) } },
                 onMore = { close { advice.more(shown.f.subject) } },
             )
-            is Entry.Section, is Entry.Missing -> {}
+            is Entry.Section, is Entry.Missing, is Entry.Changes -> {}
         }
     }
 }
@@ -189,6 +217,7 @@ private sealed class Entry(val key: String) {
         a.finding?.let { itemKey(it) } ?: "a:${a.advice.span}:${a.advice.rule}:${a.advice.subject}",
     )
     class Bare(val f: FindingUi) : Entry(itemKey(f))
+    class Changes(val rows: List<ChangedUi>) : Entry("changes")
     class Followed(val f: FollowedUi) : Entry("d:${f.id}")
 }
 
@@ -216,7 +245,11 @@ private fun entries(state: StartUiState): List<Entry> = buildList {
     section(R.string.advice_today, of(Span.TODAY) + bare(state).map { Entry.Bare(it) })
     section(R.string.advice_week, longer(Span.WEEK))
     section(R.string.advice_long, longer(Span.LONG))
-    section(R.string.advice_followed, state.followed.map { Entry.Followed(it) })
+    val changes = state.changes.sortedByDescending { it.atMs }
+    section(
+        R.string.advice_followed,
+        listOfNotNull(changes.takeIf { it.isNotEmpty() }?.let { Entry.Changes(it) }) + state.followed.map { Entry.Followed(it) },
+    )
 }
 
 @Composable
@@ -262,9 +295,12 @@ private fun Bar(name: String, value: String, part: Float, color: Color) {
 @Composable
 internal fun AdviceSheet(
     a: AdviceUi, format: Format, nowMs: Long, onDone: () -> Unit, onFine: () -> Unit, onHide: () -> Unit, onMore: () -> Unit,
-    page: FixPage?, onOpenPage: () -> Unit,
+    page: FixPage?, onOpenPage: () -> Unit, onChange: ((Setting) -> Unit)? = null,
 ) {
     val advice = a.advice
+    // With Shizuku Metron sets it itself; where the app is to be stopped, the restriction is the step after.
+    val now = advice.setting.takeIf { onChange != null }
+    val later = advice.laterSetting.takeIf { onChange != null && now == null }
     SheetBody {
         SheetHead(adviceFinding(a, format, nowMs), adviceAction(advice, a.name)) {
             if (a.finding != null) FindingLead(a.finding) else SubjectIcon(advice.subject, a.packageName, a.name)
@@ -299,9 +335,14 @@ internal fun AdviceSheet(
         adviceBasis(advice)?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (page != null) Text(fixHint(advice, page), style = MaterialTheme.typography.bodyMedium)
+        if (page != null && now == null) Text(fixHint(advice, page), style = MaterialTheme.typography.bodyMedium)
         Column {
-            if (page != null) {
+            if (now != null) {
+                Button(onClick = { onChange?.invoke(now) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    val text = if (now == Setting.BACKGROUND_DATA) R.string.change_data_off else R.string.change_restrict
+                    Text(stringResource(text))
+                }
+            } else if (page != null) {
                 Button(onClick = onOpenPage, modifier = Modifier.heightIn(min = 48.dp)) { Text(fixButton(page, a.name)) }
                 SheetButton(R.string.advice_done, onDone)
             } else {
@@ -309,6 +350,7 @@ internal fun AdviceSheet(
                 Text(stringResource(R.string.advice_done_note), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            if (later != null) SheetButton(R.string.change_restrict_later) { onChange?.invoke(later) }
             SheetButton(R.string.findings_fine, onFine)
             SheetButton(
                 when (advice.span) {
@@ -355,6 +397,53 @@ internal fun FollowedSheet(f: FollowedUi, format: Format, onClose: () -> Unit, o
 @Composable
 private fun SheetButton(text: Int, onClick: () -> Unit) {
     TextButton(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(text)) }
+}
+
+/** What Metron has set, newest first, each with how it went and the way back. */
+@Composable
+private fun ChangeCard(changes: List<ChangedUi>, format: Format, nowMs: Long, onTakeBack: (ChangedUi) -> Unit, modifier: Modifier) {
+    PageCard(modifier) {
+        changes.forEachIndexed { i, c ->
+            if (i > 0) HorizontalDivider()
+            // One group for a screen reader, so that the button has a subject.
+            Row(Modifier.fillMaxWidth().semantics { isTraversalGroup = true }, Arrangement.spacedBy(12.dp)) {
+                SubjectIcon(c.subject, c.packageName, c.name)
+                Column(Modifier.weight(1f)) {
+                    val title = if (c.setting == Setting.BACKGROUND_DATA) R.string.change_row_data else R.string.change_row_use
+                    Text(stringResource(title, c.name), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        stringResource(R.string.change_row_when, changeTime(c, format, nowMs), stateName(c.setting, c.before)),
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    changeResult(c, format, nowMs)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                    TextButton(
+                        onClick = { onTakeBack(c) }, modifier = Modifier.heightIn(min = 48.dp),
+                        contentPadding = PaddingValues(end = 12.dp),
+                    ) { Text(stringResource(R.string.change_back)) }
+                }
+            }
+        }
+    }
+}
+
+/** When it was set; today is named, as a time alone could be read as any day. */
+@Composable
+private fun changeTime(c: ChangedUi, format: Format, nowMs: Long): String {
+    fun day(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).toLocalDate()
+    val time = format.time(c.atMs, nowMs)
+    return if (day(c.atMs) == day(nowMs)) stringResource(R.string.change_row_today, time) else time
+}
+
+/** What the days since show; while they are measured, the date of the result. */
+@Composable
+private fun changeResult(c: ChangedUi, format: Format, nowMs: Long): String? {
+    if (!c.certain) return stringResource(R.string.change_row_unclear)
+    val follow = c.follow ?: return null
+    val measuring = follow.result as? FollowResult.Measuring ?: return followedText(follow, format)
+    val day = Instant.ofEpochMilli(nowMs).atZone(ZoneId.systemDefault()).toLocalDate()
+        .plusDays((measuring.needed - measuring.days).toLong())
+    val date = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(format.locale, "dMMM"), format.locale)
+    return stringResource(R.string.change_row_measuring, date.format(day))
 }
 
 /** One group for a screen reader, so that the button has a subject; the button as in [FineCard]. */

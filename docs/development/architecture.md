@@ -29,7 +29,8 @@ the error markers of `DumpOutput`.
 
 ## Changing a setting
 
-`SettingControl` reads and sets two settings of one app through the fixed commands of `CommandId`; the helper checks
+`change/SettingChanges` writes the row of a change before the first command and only closes it once the old state is
+read again. `SettingControl` reads and sets two settings of one app through the fixed commands of `CommandId`; the helper checks
 the package name and UID (`ShellTarget`) again and passes each as one argument. Only apps of the first user.
 
 - Taking a restriction back sets appops to `allow`, never `default`: Android kept the app restricted for over an hour

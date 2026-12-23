@@ -24,6 +24,11 @@ each value is kept: [Export, How long Metron keeps values](docs/export.md#how-lo
 
 To delete everything, uninstall Metron or clear its storage in Android's settings.
 
+## What Metron changes
+
+Only with Shizuku, and only after you confirm: whether an app may use the battery and data in the background. The list
+of these changes stays on the phone.
+
 ## When data leaves the phone
 
 Only in two cases, and only when you tap:

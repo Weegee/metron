@@ -116,6 +116,25 @@ class PagesContentTest {
     }
 
     @Test
+    fun metronOffersToSetItOnlyWithShizuku() {
+        var canChange by mutableStateOf(false)
+        show { AdviceSheetOf(UiFixtures.restrict, canChange) }
+        exists(context.getString(R.string.change_restrict), 0)
+        canChange = true
+        exists(context.getString(R.string.change_restrict), 1)
+        exists(context.getString(R.string.advice_done), 0)
+    }
+
+    @Test
+    fun whatMetronSetStandsUnderFollowedWithItsResult() {
+        show { Findings(UiFixtures.changed.copy(findings = emptyList(), advice = emptyList())) }
+        exists(context.getString(R.string.advice_followed), 1)
+        exists(context.getString(R.string.change_row_use, "Music"), 1)
+        exists(context.getString(R.string.change_row_data, "Store"), 1)
+        exists(context.getString(R.string.change_back), 2)
+    }
+
+    @Test
     fun hiddenFindingsAreNamedAndCanBeShown() {
         var shows = 0
         val one = UiFixtures.deep.findings.take(1)

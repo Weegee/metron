@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.ui
 
+import de.wg.metron.core.advice.Setting
+import de.wg.metron.change.ChangeResult
 import androidx.compose.ui.graphics.asImageBitmap
 import android.graphics.BitmapFactory
 import android.animation.ValueAnimator
@@ -142,6 +144,8 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
         onRefresh = { viewModel.refresh(0L) },
         snackbar = snackbar,
     )
+    val change by viewModel.change.collectAsStateWithLifecycle()
+    var sheetDone by remember { mutableStateOf(false) }
     val undo = stringResource(R.string.action_undo)
     val hidden = stringResource(R.string.findings_hidden)
     val fineApp = stringResource(R.string.findings_fine_app_done)
@@ -154,6 +158,26 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
             snackbar.currentSnackbarData?.dismiss()
             val result = snackbar.showSnackbar(message, undo, duration = SnackbarDuration.Long)
             if (result == SnackbarResult.ActionPerformed) takeBack()
+        }
+    }
+    fun changed(question: ChangeUi, result: ChangeResult) {
+        val text = when (result) {
+            // What failed stands in the question itself.
+            is ChangeResult.Failed -> return
+            is ChangeResult.Done -> when {
+                question.changeId != null -> R.string.change_taken_back
+                question.setting == Setting.BACKGROUND_DATA -> R.string.change_done_data
+                else -> R.string.change_done_use
+            }
+            is ChangeResult.Already -> R.string.change_already
+            ChangeResult.Gone -> R.string.change_gone
+        }
+        sheetDone = true
+        val note = if (result is ChangeResult.Done && question.changeId == null) " $doneNote" else ""
+        val message = context.getString(text, question.name) + note
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(message, duration = SnackbarDuration.Long)
         }
     }
     val openAccess = { accessOpen = true }
@@ -205,7 +229,12 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
                         offerUndo(stopped) { viewModel.resumeReaction(it.id) }
                     },
                     more = { if (it != SYSTEM_SUBJECT) openApp(it) else openSystem(SystemPart.CELL) },
+                    change = { a, setting -> viewModel.askChange(a, setting, ::changed) },
+                    takeBack = { viewModel.askTakeBack(it, ::changed) },
                 ),
+                problem = change?.step == ChangeStep.PROBLEM,
+                closeSheet = sheetDone,
+                onSheetClosed = { sheetDone = false },
             )
         }
         composable(Page.BATTERY.route) {
@@ -229,6 +258,15 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
             detail?.let { SystemDetailScreen(it, { nav.navigateUp() }, { accessOpen = true }) }
         }
     }
+    }
+    change?.let {
+        ChangeDialog(
+            it,
+            onConfirm = { viewModel.confirmChange(::changed) },
+            onDismiss = viewModel::dismissChange,
+            onOpenPage = { AppSettings.open(context, pageOf(it.setting), it.packageName) },
+            onByHand = { viewModel.tookBackByHand(::changed) },
+        )
     }
     // Also without any reading there is a capacity when new to enter; while loading it is not known yet.
     if (capacityOpen && !state.loading) {

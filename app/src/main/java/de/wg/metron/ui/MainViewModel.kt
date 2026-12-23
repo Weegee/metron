@@ -286,8 +286,7 @@ class MainViewModel(
                 // Taking back closes the row without running anything.
                 val result = question.changeId?.let { takeBackNow(it) }
                     ?: state?.let { ChangeResult.Already(it) } ?: ChangeResult.Gone
-                asked.value = null
-                onDone(question, result)
+                finish(question, result, onDone)
             } else {
                 asked.value = when {
                     problem != null -> question.copy(step = ChangeStep.PROBLEM, problem = problem)
@@ -321,9 +320,14 @@ class MainViewModel(
                 reaction != null -> withContext(Dispatchers.IO) { control.restrict(question.setting, question.packageName, reaction) }
                 else -> ChangeResult.Failed(ChangeProblem.UNCLEAR)
             }
-            asked.value = null
-            onDone(working, result)
+            finish(working, result, onDone)
         }
+    }
+
+    /** What failed stays on the screen until it is dismissed. */
+    private fun finish(question: ChangeUi, result: ChangeResult, onDone: (ChangeUi, ChangeResult) -> Unit) {
+        asked.value = (result as? ChangeResult.Failed)?.let { question.copy(step = ChangeStep.PROBLEM, problem = it.problem) }
+        onDone(question, result)
     }
 
     fun dismissChange() {

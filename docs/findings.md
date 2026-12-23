@@ -35,6 +35,22 @@ opens a sheet with these answers:
 **Undo** takes an answer back. The answers only change what the app shows: the [export](export.md) still names every
 finding.
 
+## Change a setting from Metron
+
+Without Shizuku, the sheet opens the settings page and you change the setting yourself.
+
+With [Shizuku connected](grant-access.md#unlock-deep-values-with-shizuku), **Restrict …** and **Turn off …** do it for
+you, after a question that says what changes and what stops working:
+
+- battery use of an app in the background
+- background data of an app
+
+Protected apps (see the rules above) are never offered. Metron reads the setting again and says so when Android did
+not take it over. Each change is listed under **Followed**, with the result after 7 days and **Take back**, which
+returns the setting as it was.
+
+**Before you uninstall Metron, take back what you do not want to keep:** the settings stay with Android.
+
 ## Recommendations
 
 A recommendation names what to do, the measured value, your normal value and the reason. The normal value is the

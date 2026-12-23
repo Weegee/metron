@@ -53,6 +53,16 @@ class PagesRenderTest(private val look: Look) {
     @Test fun adviceSheet() = compose.render("advice-sheet", look) { AdviceSheetOf(0) }
     @Test fun adviceSheetWeek() = compose.render("advice-sheet-week", look) { AdviceSheetOf(2) }
     @Test fun adviceSheetRestrict() = compose.render("advice-sheet-restrict", look) { AdviceSheetOf(UiFixtures.restrict) }
+    @Test fun adviceSheetChange() = compose.render("advice-sheet-change", look) { AdviceSheetOf(UiFixtures.restrict, canChange = true) }
+    @Test fun adviceSheetStopThenRestrict() = compose.render("advice-sheet-later", look) {
+        AdviceSheetOf(UiFixtures.advice.advice[0], canChange = true)
+    }
+    @Test fun findingsChanges() = compose.render("findings-changes", look) {
+        Findings(UiFixtures.changed.copy(findings = emptyList(), advice = emptyList()))
+    }
+    @Test fun findingsChangesUnclear() = compose.render("findings-changes-unclear", look) {
+        Findings(UiFixtures.changedUnclear.copy(findings = emptyList(), advice = emptyList()))
+    }
     @Test fun adviceSheetLong() = compose.render("advice-sheet-long", look) { AdviceSheetOf(3) }
     @Test fun findingsFollowedSheet() = compose.render("findings-followed-sheet", look) {
         Sheet { FollowedSheet(UiFixtures.advice.followed[0], Format(LocalContext.current), {}, {}) }

@@ -12,6 +12,9 @@ All notable changes to Metron are listed here. The format follows
 - Metron keeps daily values for two years, including the time with weak reception; the settings change that and show
   the storage it takes.
 - When the newest deep values cannot be read, the last good ones stay with their time. The period no longer jumps.
+- Recommendations open the fitting settings page. With Shizuku, Metron restricts an app or its background data after
+  you confirm, and takes it back.
+- Apps that must keep running, such as your VPN or phone app, get no recommendation.
 
 ## 0.1.3 - 2026-12-22
 
