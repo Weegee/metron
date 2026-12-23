@@ -142,12 +142,12 @@ object AdviceRules {
             advice(Rule.MORE_DATA, key, Metric.BACKGROUND_DATA, rate, usual) to extra
         }.sortedByDescending { it.second }.map { it.first }
 
-        return (power + data).take(L.TOP)
+        return power + data
     }
 
     /** What holds for four weeks: weak reception and apps that always run in the background. */
     fun long(days: List<DayFacts>, weeks: List<Week?>): List<Advice> =
-        (listOfNotNull(weakSignal(days)) + alwaysBackground(weeks)).take(L.TOP)
+        listOfNotNull(weakSignal(days)) + alwaysBackground(weeks)
 
     private fun alwaysBackground(weeks: List<Week?>): List<Advice> {
         val four = weeks.take(L.LONG_DAYS / 7)
@@ -214,6 +214,15 @@ object AdviceRules {
     fun distinct(all: List<Advice>): List<Advice> {
         val shortest = all.groupBy { it.subject }.mapValues { (_, list) -> list.minOf { it.span } }
         return all.filter { it.span == shortest[it.subject] }
+    }
+
+    /**
+     * At most [L.TOP] of a week and of four weeks each, in their order. To be called last: what was put away must not
+     * take the place of the next one.
+     */
+    fun top(all: List<Advice>): List<Advice> {
+        val longer = all.filter { it.span != Span.TODAY }.groupBy { it.span }.flatMap { (_, list) -> list.take(L.TOP) }
+        return all.filter { it.span == Span.TODAY } + longer
     }
 
     /** Days still to come until four weeks have passed since the first valid day. */

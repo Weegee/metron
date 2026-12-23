@@ -192,6 +192,17 @@ class AdviceRulesTest {
     }
 
     @Test
+    fun atMostThreeOfAWeekAndOfFourWeeksEach() {
+        fun advice(span: Span, subject: String) =
+            Advice(span, Rule.MORE_POWER, subject, Metric.POWER, 1.0, 0.5, 1.0, 0.5, Metric.POWER)
+        val all = Span.entries.flatMap { span -> List(5) { advice(span, "$span$it") } }
+        assertEquals(
+            List(5) { "TODAY$it" } + List(3) { "WEEK$it" } + List(3) { "LONG$it" },
+            AdviceRules.top(all).map { it.subject },
+        )
+    }
+
+    @Test
     fun aSubjectIsNamedForItsShortestSpanOnly() {
         fun advice(span: Span, subject: String) =
             Advice(span, Rule.FINDING, subject, Metric.CPU, 1.0, 1.0, 1.0, 1.0, Metric.CPU)

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.ui
 
+import org.junit.Before
 import android.content.Context
 import android.os.Looper
 import androidx.lifecycle.SavedStateHandle
@@ -92,6 +93,11 @@ class MainViewModelTest {
         }
         shadowOf(Looper.getMainLooper()).idle()
     }
+
+    @Before
+    fun install() = installApps(context, "org.example.vpn", "org.example.music", "org.example.sync")
+
+    private fun remove(name: String) = shadowOf(context.packageManager).deletePackage("org.example.$name")
 
     private fun count() = runBlocking { db.snapshots().count() }
 
@@ -784,6 +790,30 @@ class MainViewModelTest {
         settle { shown().advice.size == 1 }
         assertEquals(listOf("sync WEEK"), shown().spans())
         assertEquals(emptyList<FindingKind>(), shown().findings.map { it.kind })
+    }
+
+    @Test
+    fun aRemovedAppGetsNoRecommendationAndIsNotCounted() {
+        val (vm, shown) = advised()
+        assertEquals(2, openCount(shown()))
+        vm.follow(shown().advice[1])
+        settle { shown().followed.size == 1 }
+        remove("music")
+        remove("sync")
+        // Robolectric does not count changes of packages, so a new view model asks again who is installed.
+        val detector = object : AccessDetector(context) {
+            override fun current() = access
+        }
+        val again = MainViewModel(context as android.app.Application, SavedStateHandle(), repository, detector) { now }
+        var after = StartUiState()
+        kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) { again.state.collect { after = it } }
+        settle { after.followed.size == 1 }
+        assertEquals(emptyList<String>(), after.spans())
+        assertEquals(emptyList<String>(), after.findings.map { it.key })
+        assertEquals(0, openCount(after))
+        // What was followed stays, and the report still names the finding.
+        assertEquals(listOf("org.example.sync"), after.followed.map { it.subject })
+        assertEquals(listOf("org.example.music"), after.report!!.findings.map { it.subject })
     }
 
     @Test

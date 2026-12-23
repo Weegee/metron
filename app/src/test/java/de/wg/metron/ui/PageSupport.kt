@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.ui
 
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import org.robolectric.Shadows.shadowOf
 
 /** The pages with nothing to do on a tap, for tests and renders. */
 @Composable
@@ -25,4 +29,14 @@ fun Settings(state: StartUiState) = SettingsPage(state, {}, {}, {}, {}, {})
 @Composable
 fun AdviceSheetOf(index: Int) = Sheet {
     AdviceSheet(UiFixtures.advice.advice[index], Format(LocalContext.current), UiFixtures.now, {}, {}, {}, {})
+}
+
+/** Installs invented apps: one that is not installed counts as removed and gets no recommendation. */
+fun installApps(context: Context, vararg names: String) = names.forEach { name ->
+    shadowOf(context.packageManager).installPackage(
+        PackageInfo().apply {
+            packageName = name
+            applicationInfo = ApplicationInfo().apply { packageName = name; nonLocalizedLabel = name }
+        },
+    )
 }

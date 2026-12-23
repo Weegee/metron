@@ -67,6 +67,7 @@ class PagesNavigationTest {
 
     @Before
     fun start() {
+        installApps(context, "org.example.music")
         runBlocking {
             repository.takeSnapshot()
             now += 2 * 60 * 60_000L
@@ -157,7 +158,7 @@ class PagesNavigationTest {
     }
 
     /** The row of the one finding of this phone, a service that runs for hours. */
-    private fun row() = context.getString(R.string.advice_action_service, "org.example.music (removed)")
+    private fun row() = context.getString(R.string.advice_action_service, "org.example.music")
 
     private fun open() {
         compose.onNodeWithText(row()).performClick()

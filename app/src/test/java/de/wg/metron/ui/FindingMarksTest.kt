@@ -64,6 +64,7 @@ class FindingMarksTest {
 
     @Before
     fun start() {
+        installApps(context, "org.example.music")
         runBlocking { repository.takeSnapshot() }
         now += 2 * HOUR
         open()
@@ -222,7 +223,7 @@ class FindingMarksTest {
         vm.markFine(shown.findings.single())
         settle { shown.findings.isEmpty() && shown.fine.isNotEmpty() }
         assertEquals(listOf("app:$music"), shown.fine.map { it.id })
-        assertEquals("$music (removed)", shown.fine.single().name)
+        assertEquals(music, shown.fine.single().name)
         plugged = true
         later(10 * 60_000L)
         plugged = false

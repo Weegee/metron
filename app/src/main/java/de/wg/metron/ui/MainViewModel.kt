@@ -325,6 +325,9 @@ class MainViewModel(
         // A finding names its subject without packages: the list entry of the same key wins.
         val resolved = keys.sortedBy { it.second.size }.toMap().mapValues { (key, packages) -> resolver.of(key, packages) }
         val names = resolved.mapValues { it.value.name }
+        // An app that is gone cannot be stopped or restricted any more.
+        fun gone(subject: String) = resolved[subject]?.kind == NameKind.REMOVED
+        val stillThere = open.filterNot { gone(it.subject) }
         fun rows(shown: Report) = shown.apps.map { app ->
             AppRow(
                 app, names[app.key] ?: app.key, app.packages.isNotEmpty() && app.packages.all(::isAndroidService),
@@ -341,14 +344,15 @@ class MainViewModel(
         val results = followResults(daily)
         val measuring = results.filter { it.second is FollowResult.Measuring }.map { it.first }
         val followedFindings = measuring.filter { it.rule == Rule.FINDING.name }.mapTo(HashSet()) { it.finding to it.subject }
-        val shownFindings = open.filterNot { (it.kind.name to it.subject) in followedFindings }.map(::shown)
-        val today = todayAdvice(open, report, latest, daily)
+        val shownFindings = stillThere.filterNot { (it.kind.name to it.subject) in followedFindings }.map(::shown)
+        val today = todayAdvice(stillThere, report, latest, daily)
         val wanted = (today + daily?.longer?.advice.orEmpty().filterNot { fine(current, it) })
             // A VPN has to keep running here too.
             .filterNot { (packagesOf[it.subject] ?: listOf(it.subject)).any(::isVpnApp) }
+            .filterNot { gone(it.subject) }
             .filterNot { a -> measuring.any { matches(it, a) } || hiddenByReaction(daily?.reactions.orEmpty(), a) }
-        val advice = AdviceRules.distinct(wanted).map { a ->
-                val finding = shownFindings.firstOrNull { it.kind == a.finding && it.key == a.subject }
+        val advice = AdviceRules.top(AdviceRules.distinct(wanted)).map { a ->
+            val finding = shownFindings.firstOrNull { it.kind == a.finding && it.key == a.subject }
             AdviceUi(a, names[a.subject] ?: a.subject, resolved[a.subject]?.packageName, finding?.strong == true, finding)
         }
         val followed = results.map { (r, result) ->
@@ -371,7 +375,7 @@ class MainViewModel(
             drainScreenOffPerHour = report.drainScreenOffPercentPerHour,
             checkinFailure = read.last().checkinFailure,
             findings = shownFindings,
-            hiddenFindings = hidden.map(::shown),
+            hiddenFindings = hidden.filterNot { gone(it.subject) }.map(::shown),
             fine = fine,
             timeline = timeline,
             selection = picked,
