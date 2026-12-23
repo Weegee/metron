@@ -901,7 +901,7 @@
     <string name="tip_unproven_text">Wir haben keine Messung gefunden, wie viel das spart.</string>
     <string name="tip_source_always_on">DXOMARK, 2022/23, unter anderem Pixel 7 Pro und iPhone 14 Pro Max: mit Always-on-Display etwa 36\u00a0mA statt 10\u00a0mA.</string>
     <string name="tip_source_refresh_study">Studie, noch nicht begutachtet, Galaxy S23 Ultra, 2026: 120\u00a0Hz braucht mehr Strom als 60\u00a0Hz.</string>
-    <string name="tip_source_refresh_test">Tom’s Guide, nachzulesen bei Android Central, Galaxy S20 Ultra, 2020: Der Akku hielt bei 120\u00a0Hz 9\u00a0h 13\u00a0min, bei 60\u00a0Hz 11\u00a0h 58\u00a0min</string>
+    <string name="tip_source_refresh_test">Tom’s Guide, nachzulesen bei Android Central, Galaxy S20 Ultra, 2020: Der Akku hielt bei 120\u00a0Hz 9\u00a0h 13\u00a0min, bei 60\u00a0Hz 11\u00a0h 58\u00a0min.</string>
     <string name="tip_source_brightness">Studie, noch nicht begutachtet, Galaxy S23 Ultra, 2026: Volle Helligkeit braucht deutlich mehr Energie als halbe.</string>
     <string name="tip_source_dark_university" formatted="false">Purdue University, 2021, Pixel 2, Moto Z3, Pixel 4 und 5: Dunkel spart bei mittlerer Helligkeit bis zu 9\u00a0%.</string>
     <string name="tip_source_dark_study">Studie, noch nicht begutachtet, Galaxy S23 Ultra, 2026: insgesamt 1,4\u00a0%.</string>

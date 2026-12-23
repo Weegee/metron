@@ -158,8 +158,9 @@ the list brings it back. The number at the page does not count tips.
 | Turn off Wi-Fi scanning, Bluetooth scanning | on | not estimated |
 
 An estimate takes a measurement on another phone and your own use of the last 28 days, at least 7, and your battery's
-capacity. Use is counted for 24 hours on battery: a day with charging counts as if it had run on battery all day. It is shown from 1 % of the battery per day, in whole percents, half percents below 2. The estimates overlap
-and must not be added up.
+capacity. Use is counted for 24 hours on battery: a day with charging counts as if it had run on battery all day. The
+estimate is shown from 1 % of the battery per day, in whole percents, half percents below 2. The estimates overlap and
+must not be added up.
 
 | Source | Measured | Phone | Year |
 | --- | --- | --- | --- |
