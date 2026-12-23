@@ -8,11 +8,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 /** The overview with the tour over it, as the navigation puts them together. */
 @Composable
 fun Toured(tour: Tour, state: StartUiState) {
-    val shown = TourSteps.shown(state.level)
+    val shown = TourSteps.shown(state)
     CompositionLocalProvider(LocalTour provides tour, LocalAppIcons provides DrawnIcons) {
         Box(propagateMinConstraints = true) {
             Overview(state)
-            TourOverlay(tour, state.level, { tour.move(-1, shown) }, { tour.move(1, shown) }, tour::end)
+            TourOverlay(tour, state, { tour.move(-1, shown) }, { tour.move(1, shown) }, tour::end)
         }
     }
 }

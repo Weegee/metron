@@ -9,6 +9,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
@@ -28,6 +31,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import androidx.room.Room
@@ -48,6 +52,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -68,13 +73,14 @@ class TourNavigationTest {
     private var now = 1_766_400_000_000L
     private val memory = TourMemory(context)
     private lateinit var model: MainViewModel
+    private var granted = UiFixtures.accessUsage
     /** Counts up for a new start of the app. */
     private var start by mutableIntStateOf(0)
 
     private val repository = SnapshotRepository(
         db = db,
         readBattery = { BatteryReading(now, 64, 3_000_000, -200_000, -180_000, 300, 3900, false, 3, 2, 582, false) },
-        readAccess = { UiFixtures.accessUsage },
+        readAccess = { granted },
         readUsage = { _, _ -> listOf(AppUsage("org.example.music", 3 * 60_000L, 12 * 60 * 60_000L)) },
         readTraffic = { _, _ -> null },
         dumpsys = object : DumpsysRunner {
@@ -95,7 +101,7 @@ class TourNavigationTest {
             repository.takeSnapshot()
         }
         val detector = object : AccessDetector(context) {
-            override fun current() = UiFixtures.accessUsage
+            override fun current() = granted
         }
         model = MainViewModel(context as android.app.Application, SavedStateHandle(), repository, detector) { now }
     }
@@ -301,6 +307,49 @@ class TourNavigationTest {
         page(R.string.page_overview).assertDoesNotExist()
         press(R.string.tour_end)
         page(R.string.page_overview).assertIsSelected()
+    }
+
+    @Test
+    fun whereTheDeepValuesCannotBeReadTheStepToTheSetupIsLeftOut() {
+        // Everything is granted, but reading fails: the row then reports the failure and leads nowhere new.
+        granted = UiFixtures.accessDeep
+        runBlocking {
+            now += 60_000L
+            repository.takeSnapshot()
+        }
+        show()
+        waitFor(step(1, R.string.tour_apps_title, 4))
+        repeat(3) { press(R.string.tour_next) }
+        compose.onNodeWithContentDescription(step(4, R.string.settings_title, 4)).assertIsDisplayed()
+        press(R.string.tour_done)
+        noCard()
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h500dp")
+    fun draggingTheElementDoesNotScrollItAway() {
+        show()
+        waitFor(first)
+        val list = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange) and
+            !hasAnyAncestor(hasTestTag(TOUR_CARD))
+        fun scrolled() = compose.onNode(list, useUnmergedTree = true)
+            .fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+        fun target() = compose.onNodeWithTag(TOUR_TARGET).fetchSemanticsNode().boundsInRoot
+        fun drag(by: Float) {
+            compose.onNodeWithTag(TOUR_TARGET).performTouchInput { swipe(center, center + Offset(0f, by), 200) }
+            compose.waitForIdle()
+        }
+        val before = target()
+        drag(300f)
+        drag(-300f)
+        compose.onNodeWithTag(TOUR_CARD).assertIsDisplayed()
+        assertEquals(before, target())
+        // With the tour over, the list scrolls again.
+        press(R.string.tour_end)
+        val top = scrolled()
+        compose.onRoot().performTouchInput { swipe(center, center + Offset(0f, 150f), 200) }
+        compose.waitForIdle()
+        assertTrue("the list does not scroll: $top", scrolled() < top)
     }
 
     private fun waitForNo() = compose.waitUntil(5_000) {

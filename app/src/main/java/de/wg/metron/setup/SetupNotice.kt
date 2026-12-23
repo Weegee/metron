@@ -34,7 +34,8 @@ class AndroidSetupNotice(private val context: Context) : SetupNotice {
         )
         val open = context.packageManager.getLaunchIntentForPackage(context.packageName)
             ?.putExtra(FROM_SETUP_NOTICE, true)
-            ?.let { PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE) }
+            // Updates the intent of a notice an older version left behind, which lacks the extra.
+            ?.let { PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE) }
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
             .setContentTitle(context.getString(R.string.setup_notice_title))

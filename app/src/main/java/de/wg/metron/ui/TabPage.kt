@@ -187,7 +187,7 @@ fun PageCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() 
 /** The one locked row at the top of a page: what is missing, or why the deep values could not be read. */
 @Composable
 fun AccessNotice(state: StartUiState, onOpenAccess: () -> Unit, modifier: Modifier = Modifier) {
-    if (state.checkinFailure != null && state.access?.level == AccessLevel.DEEP) {
+    if (state.checkinFailure != null && dumpFailed(state)) {
         LockedRow(stringResource(R.string.start_dump_failed, failureText(state.checkinFailure)), onOpenAccess, modifier)
     } else if (state.level != Level.DEEP) {
         val basic = state.level == Level.BASIC
@@ -198,8 +198,10 @@ fun AccessNotice(state: StartUiState, onOpenAccess: () -> Unit, modifier: Modifi
 }
 
 /** Whether [AccessNotice] draws anything. */
-fun hasAccessNotice(state: StartUiState) =
-    state.level != Level.DEEP || state.checkinFailure != null && state.access?.level == AccessLevel.DEEP
+fun hasAccessNotice(state: StartUiState) = state.level != Level.DEEP || dumpFailed(state)
+
+/** The deep values are granted, but reading them failed. */
+fun dumpFailed(state: StartUiState) = state.checkinFailure != null && state.access?.level == AccessLevel.DEEP
 
 @Composable
 private fun failureText(code: String): String = stringResource(

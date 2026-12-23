@@ -31,6 +31,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +54,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInRoot
@@ -72,6 +76,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.ui.unit.toSize
@@ -117,8 +122,14 @@ object TourSteps {
         Routes.SETTINGS)
     val all = listOf(APPS, HISTORY, FINDINGS, ACCESS, SETTINGS)
 
-    /** The steps this phone has an element for: the row to the setup is gone once everything is set up. */
-    fun shown(level: Level) = all.filter { it != ACCESS || level != Level.DEEP }
+    /**
+     * The steps this phone has an element for: the row to the setup is gone once everything is set up, and where the
+     * deep values are granted but cannot be read, the row reports that instead.
+     */
+    fun shown(level: Level, dumpFailed: Boolean = false) =
+        all.filter { it != ACCESS || level != Level.DEEP && !dumpFailed }
+
+    fun shown(state: StartUiState) = shown(state.level, dumpFailed(state))
 }
 
 /** A running tour: its steps, the one it stands at, and whether it shows only what is new. */
@@ -153,6 +164,8 @@ class TourPlace(val owner: Any, val seen: Rect, val whole: Rect, val label: Stri
 class Tour(private val memory: TourMemory?, private val all: List<TourStep> = TourSteps.all) {
     var run by mutableStateOf<TourRun?>(null)
         private set
+    /** Whether an element is left open right now: then no list may move it away. */
+    var holds = false
     /** Whether it was already decided what starts by itself. */
     private var decided = false
     private var route: String? = null
@@ -278,6 +291,7 @@ fun Modifier.tourScroll(list: LazyListState, items: Map<TourStep, Int>): Modifie
     var view by remember { mutableStateOf<Rect?>(null) }
     val density = LocalDensity.current
     val laidOut = view != null
+    val hold = remember(tour) { Hold(tour) }
     LaunchedEffect(step, index, laidOut) {
         val space = view
         if (step == null || index == null || space == null) return@LaunchedEffect
@@ -295,17 +309,25 @@ fun Modifier.tourScroll(list: LazyListState, items: Map<TourStep, Int>): Modifie
             }
         }
     }
-    Modifier.onGloballyPositioned { view = it.boundsInRoot() }
+    Modifier.nestedScroll(hold).onGloballyPositioned { view = it.boundsInRoot() }
+}
+
+/** A drag on the open element reaches the list below it. Takes the scroll away, so that the element stays. */
+private class Hold(private val tour: Tour) : NestedScrollConnection {
+    override fun onPreScroll(available: Offset, source: NestedScrollSource) =
+        if (tour.holds && source == NestedScrollSource.UserInput) available else Offset.Zero
+
+    override suspend fun onPreFling(available: Velocity) = if (tour.holds) available else Velocity.Zero
 }
 
 /**
  * The tour over the app: everything dimmed and blocked but the element of the step, which stays usable, and the card
  * beside it. Without the element nothing is drawn. Back goes one step back and at the first step ends the tour.
- * [level] is the access there is: it decides the steps and what the first one says.
+ * The access in [state] decides the steps and what the first one says.
  */
 @Composable
-fun TourOverlay(tour: Tour, level: Level, onBack: () -> Unit, onNext: () -> Unit, onEnd: () -> Unit) {
-    val shown = TourSteps.shown(level)
+fun TourOverlay(tour: Tour, state: StartUiState, onBack: () -> Unit, onNext: () -> Unit, onEnd: () -> Unit) {
+    val shown = TourSteps.shown(state)
     val run = tour.run ?: return
     val steps = tour.steps(shown)
     val index = steps.indexOf(run.current)
@@ -335,6 +357,10 @@ fun TourOverlay(tour: Tour, level: Level, onBack: () -> Unit, onNext: () -> Unit
                 hole = IntRect(hole.left, hole.top, hole.right, max(bottom, hole.top + 48.dp.roundToPx()))
             }
         }
+        DisposableEffect(tour) {
+            tour.holds = true
+            onDispose { tour.holds = false }
+        }
         Blocker(IntRect(0, 0, width, hole.top))
         Blocker(IntRect(0, hole.bottom, width, height))
         Blocker(IntRect(0, hole.top, hole.left, hole.bottom))
@@ -358,9 +384,10 @@ fun TourOverlay(tour: Tour, level: Level, onBack: () -> Unit, onNext: () -> Unit
             run.news -> R.string.tour_got_it
             else -> R.string.tour_done
         }
+        val text = if (state.level == Level.BASIC) run.current.basicText else run.current.text
         Beside(hole) {
             TourCard(
-                position, title, stringResource(run.current.let { if (level == Level.BASIC) it.basicText else it.text }), name, stringResource(done),
+                position, title, stringResource(text), name, stringResource(done),
                 onBack = onBack.takeIf { index > 0 }, onNext = onNext, onEnd = onEnd,
             )
         }
@@ -452,7 +479,8 @@ private fun TourCard(
         shadowElevation = 6.dp,
     ) {
         Column(Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp)) {
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            // The next step starts at the top of its text, not where this one was scrolled to.
+            Column(Modifier.weight(1f, fill = false).verticalScroll(key(name) { rememberScrollState() })) {
                 Column(
                     Modifier.semantics(mergeDescendants = true) {
                         heading()

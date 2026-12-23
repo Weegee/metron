@@ -5,7 +5,12 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -96,6 +101,25 @@ class TourScreenTest(private val look: Look) {
     }
 
     @Test
+    fun theNextCardStartsAtItsTop() {
+        RuntimeEnvironment.setQualifiers("de-w320dp-h400dp")
+        RuntimeEnvironment.setFontScale(2f)
+        val tour = Tour(null)
+        tour.again(TourSteps.shown(UiFixtures.usage.level))
+        compose.setContent { MetronTheme { Toured(tour, UiFixtures.usage) } }
+        val scrolls = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange) and
+            hasAnyAncestor(hasTestTag(TOUR_CARD))
+        fun scrolled() = compose.onNode(scrolls, useUnmergedTree = true)
+            .fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+        compose.onNode(scrolls, useUnmergedTree = true).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 2000f) }
+        compose.waitForIdle()
+        assertTrue("the text of the card does not scroll here", scrolled() > 0f)
+        compose.onNodeWithText(context.getString(R.string.tour_next)).performClick()
+        compose.waitForIdle()
+        assertEquals(0f, scrolled(), 0f)
+    }
+
+    @Test
     fun aNewStepSaysSoAndEndsWithGotIt() {
         val preferences = context.getSharedPreferences("tour", Context.MODE_PRIVATE)
         preferences.edit().putStringSet("seen", setOf("apps", "history", "findings", "access")).commit()
@@ -117,6 +141,8 @@ class TourScreenTest(private val look: Look) {
             Look("en", 360),
             Look("de", 360, fontScale = 2f),
             Look("de", 360, fontScale = 2f, heightDp = 640),
+            // Held sideways.
+            Look("en", 800, heightDp = 360),
         )
     }
 }

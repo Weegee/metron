@@ -5,6 +5,7 @@ import android.Manifest
 import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
+import android.app.PendingIntent
 import androidx.test.core.app.ApplicationProvider
 import de.wg.metron.R
 import org.junit.Assert.assertEquals
@@ -34,6 +35,17 @@ class SetupNoticeTest {
         assertTrue(shadowOf(shown.contentIntent).savedIntent.getBooleanExtra(FROM_SETUP_NOTICE, false))
         notice.cancel()
         assertEquals(0, shadowOf(manager).allNotifications.size)
+    }
+
+    @Test
+    fun aNoticeLeftByAnOlderVersionDoesNotKeepItsIntent() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        // What 0.4.0 made: the same request code and launch intent, without the extra.
+        val old = app.packageManager.getLaunchIntentForPackage(app.packageName)!!
+        PendingIntent.getActivity(app, 0, old, PendingIntent.FLAG_IMMUTABLE)
+        notice.show()
+        val shown = shadowOf(manager).allNotifications.single()
+        assertTrue(shadowOf(shown.contentIntent).savedIntent.getBooleanExtra(FROM_SETUP_NOTICE, false))
     }
 
     @Test

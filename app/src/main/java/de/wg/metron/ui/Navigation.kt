@@ -263,7 +263,7 @@ fun MetronNavHost(
     val tour = rememberSaveable(saver = Tour.saver(tourMemory)) { Tour(tourMemory) }
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
-    val shown = TourSteps.shown(state.level)
+    val shown = TourSteps.shown(state)
     LaunchedEffect(route) { route?.let { tour.arrived(it, shown) } }
     LaunchedEffect(shown) { tour.keepTo(shown) }
     val ready = !state.loading && state.hasData
@@ -386,7 +386,7 @@ fun MetronNavHost(
     } }
     if (touring) {
         TourOverlay(
-            tour, state.level,
+            tour, state,
             onBack = { walk { tour.move(-1, shown) } },
             onNext = { walk { tour.move(1, shown) } },
             onEnd = tour::end,
