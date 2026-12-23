@@ -578,7 +578,7 @@
     <string name="change_state_restricted">restricted</string>
     <string name="change_state_on">on</string>
     <string name="change_state_off">off</string>
-    <string name="change_lost_use">Messages and alerts of the app come late or not at all while it is closed. Widgets and sync stand still.</string>
+    <string name="change_lost_use">Messages, alarms and reminders of the app come late or not at all while it is closed. Do not restrict an app that warns you about health or safety, for example blood sugar.\n\nWidgets and sync stand still.</string>
     <string name="change_lost_data">Without Wi-Fi the app loads nothing while it is closed.</string>
     <string name="change_back_how">Any time under Findings › Followed. After 7 days it also says there whether it helped.</string>
     <string name="change_back_note">Metron then stops measuring this change.</string>
