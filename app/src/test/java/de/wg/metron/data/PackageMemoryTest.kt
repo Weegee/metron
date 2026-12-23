@@ -36,9 +36,11 @@ class PackageMemoryTest {
         assertEquals("Name 1", label())
         memory.of("uid:10123") { "org.example.app" }
         memory.of("installed") { listOf("org.example.app") }
+        memory.of("push:org.example.app") { true }
         changes = 1
         changed = setOf("org.example.other")
         assertEquals("Name 1", label())
+        assertEquals(true, memory.of("push:org.example.app") { false })
         // Which package a number belongs to, and what is installed, any change may touch.
         assertEquals("org.example.new", memory.of("uid:10123") { "org.example.new" })
         assertEquals(emptyList<String>(), memory.of("installed") { emptyList<String>() })
