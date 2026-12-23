@@ -154,6 +154,9 @@ class SnapshotRepository(
             statsAgeMs = device?.statsAgeMs,
             elapsedRealtimeMs = readAt,
             bootId = bootId(),
+            signalNoneMs = device?.signal?.noneMs,
+            signalPoorMs = device?.signal?.poorMs,
+            signalTotalMs = device?.signal?.totalMs,
         )
         // Before the snapshot, so that whoever watches the snapshots finds the sessions already there.
         keepCapacityRuns(snapshot)

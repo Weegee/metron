@@ -33,11 +33,12 @@ The checkin gives the counters (times, bytes, alarms) and the package names, `--
 the next good one, or a charge, the app shows the last good snapshot with its time (`upToLastDeep`). Each snapshot
 stores the source of its charge (`USAGE` or `CHECKIN`); a range only subtracts and adds snapshots of one source.
 
-The database is at schema 3 (`app/schemas/`). Migration 1 to 2 keeps all rows; the charge values of 0.1.1 have no
+The database is at schema 4 (`app/schemas/`). Migration 1 to 2 keeps all rows; the charge values of 0.1.1 have no
 source and are not used, and its times on screen from the usage statistics are set to 0, because they were counted
 several times over. Migration 2 to 3 adds what tells new statistics from older ones (`startsNewStatistics` in
 `core/.../analysis/Windows.kt`): their age (`bt` totalRealtime), the time since the phone started and the kernel's boot id.
 Rows without these are compared by their counters.
+Migration 3 to 4 adds the reception times and the tables `day`, `app_day` and `reaction`; nothing is changed or dropped.
 
 ## Names of apps
 

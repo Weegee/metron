@@ -8,17 +8,18 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-/** Schema 3. A later schema needs a migration; never a destructive fallback. */
+/** Schema 4. A later schema needs a migration; never a destructive fallback. */
 @Database(
     entities = [
         SnapshotEntity::class, UidTotalEntity::class, AppUsageEntity::class, SystemTotalEntity::class, KnownAppEntity::class,
-        CapacityRunEntity::class,
+        CapacityRunEntity::class, DayEntity::class, AppDayEntity::class, ReactionEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class MetronDatabase : RoomDatabase() {
     abstract fun snapshots(): SnapshotDao
+    abstract fun days(): DayDao
 
     companion object {
         const val FILE_NAME = "metron.db"
@@ -55,9 +56,40 @@ abstract class MetronDatabase : RoomDatabase() {
             }
         }
 
+        /** 0.1.3 to 0.2: the reception times of a snapshot, and tables for daily values and reactions. */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE snapshot ADD COLUMN signalNoneMs INTEGER")
+                db.execSQL("ALTER TABLE snapshot ADD COLUMN signalPoorMs INTEGER")
+                db.execSQL("ALTER TABLE snapshot ADD COLUMN signalTotalMs INTEGER")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `day` (`epochDay` INTEGER NOT NULL, `accessLevel` TEXT NOT NULL, " +
+                        "`powerSource` TEXT, `lengthMs` INTEGER NOT NULL, `levelDrop` INTEGER NOT NULL, `screenOnMs` INTEGER," +
+                        " `screenOffMs` INTEGER, `mobileRadioActiveMs` INTEGER, `radioScreenOffMs` INTEGER, `signalNoneMs` " +
+                        "INTEGER, `signalPoorMs` INTEGER, `signalTotalMs` INTEGER, `baseMah` REAL, `screenMah` REAL, " +
+                        "`cellMah` REAL, `dischargeMah` INTEGER, PRIMARY KEY(`epochDay`))",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `app_day` (`epochDay` INTEGER NOT NULL, `appKey` TEXT NOT NULL, " +
+                        "`powerMah` REAL, `onScreenMs` INTEGER NOT NULL, `foregroundServiceMs` INTEGER NOT NULL, `cpuMs` " +
+                        "INTEGER, `partialWakelockMs` INTEGER, `longestWakelockMs` INTEGER, `wakeupAlarms` INTEGER, " +
+                        "`jobCount` INTEGER, `gpsMs` INTEGER, `wifiScansBackground` INTEGER, `mobileBytes` INTEGER NOT NULL, " +
+                        "`wifiBytes` INTEGER NOT NULL, `mobileBackgroundBytes` INTEGER NOT NULL, PRIMARY KEY(`epochDay`, " +
+                        "`appKey`), FOREIGN KEY(`epochDay`) REFERENCES `day`(`epochDay`) ON UPDATE NO ACTION ON DELETE " +
+                        "CASCADE )",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `reaction` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `kind` TEXT " +
+                        "NOT NULL, `span` TEXT NOT NULL, `rule` TEXT NOT NULL, `finding` TEXT, `metric` TEXT NOT NULL, " +
+                        "`subject` TEXT NOT NULL, `atMs` INTEGER NOT NULL, `epochDay` INTEGER NOT NULL, `measured` REAL NOT " +
+                        "NULL, `normal` REAL, `endedMs` INTEGER)",
+                )
+            }
+        }
+
         fun open(context: Context): MetronDatabase =
             Room.databaseBuilder(context.applicationContext, MetronDatabase::class.java, FILE_NAME)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
     }
 }

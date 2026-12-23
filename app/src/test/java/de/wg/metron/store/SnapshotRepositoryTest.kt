@@ -15,6 +15,7 @@ import de.wg.metron.data.UidTraffic
 import java.io.File
 import kotlinx.coroutines.test.runTest
 import de.wg.metron.core.analysis.PowerSource
+import de.wg.metron.core.checkin.SignalTimes
 import de.wg.metron.ui.SnapshotMapping
 import de.wg.metron.data.InstalledApp
 import org.junit.Assert.assertArrayEquals
@@ -457,5 +458,17 @@ class SnapshotRepositoryTest {
         const val HALF_HOUR = 1_800_000L
         const val TEN_MINUTES = 10 * 60_000L
         const val HOUR = 60 * 60_000L
+    }
+
+    @Test
+    fun theReceptionTimesAreKept() = runTest {
+        val text = libRePods.trimEnd() + "\n9,0,l,sgt,1000,2000,3000,4000,5000\n"
+        repo(deep, DumpResult.Success(text, DeepSource.ADB_GRANT, 900)).takeSnapshot()
+        val row = db.snapshots().latest()!!
+        assertEquals(1_000L, row.signalNoneMs)
+        assertEquals(2_000L, row.signalPoorMs)
+        assertEquals(15_000L, row.signalTotalMs)
+        val data = SnapshotMapping.toData(row, emptyList(), emptyList(), emptyList())
+        assertEquals(SignalTimes(1_000, 2_000, 15_000), data.device!!.signal)
     }
 }

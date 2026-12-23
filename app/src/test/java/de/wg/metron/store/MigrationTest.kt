@@ -44,7 +44,8 @@ class MigrationTest {
 
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.databaseBuilder(context, MetronDatabase::class.java, NAME)
-            .addMigrations(MetronDatabase.MIGRATION_1_2, MetronDatabase.MIGRATION_2_3).allowMainThreadQueries().build()
+            .addMigrations(MetronDatabase.MIGRATION_1_2, MetronDatabase.MIGRATION_2_3, MetronDatabase.MIGRATION_3_4)
+            .allowMainThreadQueries().build()
         runBlocking {
             val dao = db.snapshots()
             assertNull(dao.latest()!!.powerSource)
@@ -76,7 +77,7 @@ class MigrationTest {
 
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.databaseBuilder(context, MetronDatabase::class.java, NAME)
-            .addMigrations(MetronDatabase.MIGRATION_2_3).allowMainThreadQueries().build()
+            .addMigrations(MetronDatabase.MIGRATION_2_3, MetronDatabase.MIGRATION_3_4).allowMainThreadQueries().build()
         runBlocking {
             val row = db.snapshots().latest()!!
             assertEquals("USAGE", row.powerSource)
@@ -86,6 +87,63 @@ class MigrationTest {
             assertNull(row.bootId)
         }
         db.close()
+    }
+
+    @Test
+    fun fromThreeToFourKeepsTheData() {
+        helper.createDatabase(NAME, 3).apply {
+            execSQL(
+                "INSERT INTO snapshot (id, timeMs, levelPercent, plugged, screenOn, accessLevel, windowStartClockMs, " +
+                    "unpluggedMs, powerSource) VALUES (1, 1000, 64, 0, 1, 'DEEP', 100, 900, 'USAGE')",
+            )
+            execSQL(
+                "INSERT INTO uid_total (snapshotId, uid, packages, powerMah, screenMah, cpuMs, topMs, backgroundMs, " +
+                    "foregroundServiceMs, partialWakelockMs, longestWakelockMs, wakelockCount, wakeupAlarms, jobCount, jobMs, " +
+                    "syncCount, gpsMs, wifiScanCountBackground, mobileBytes, wifiBytes, mobileBackgroundBytes, wifiBackgroundBytes) " +
+                    "VALUES (1, 10100, 'org.example.app', 12.5, 0, 700, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)",
+            )
+            execSQL(
+                "INSERT INTO app_usage (snapshotId, packageName, foregroundMs, foregroundServiceMs, mobileBytes, wifiBytes, " +
+                    "mobileBackgroundBytes, wifiBackgroundBytes) VALUES (1, 'org.example.app', 5000, 600, 70, 80, 0, 0)",
+            )
+            execSQL("INSERT INTO system_total (snapshotId, kind, name, value) VALUES (1, 'component', 'screen', 3.5)")
+            execSQL("INSERT INTO known_app (uid, packageName, label, lastSeenMs) VALUES (10100, 'org.example.app', 'App', 1000)")
+            execSQL("INSERT INTO capacity_run (endMs, points, capacityMah) VALUES (1000, 60, 4000)")
+            close()
+        }
+        helper.runMigrationsAndValidate(NAME, 4, true, MetronDatabase.MIGRATION_3_4).close()
+
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.databaseBuilder(context, MetronDatabase::class.java, NAME)
+            .addMigrations(MetronDatabase.MIGRATION_3_4).allowMainThreadQueries().build()
+        runBlocking {
+            val dao = db.snapshots()
+            val row = dao.latest()!!
+            assertEquals(900L, row.unpluggedMs)
+            assertNull(row.signalNoneMs)
+            assertNull(row.signalPoorMs)
+            assertNull(row.signalTotalMs)
+            assertEquals(700L, dao.uidTotals(1).single().cpuMs)
+            assertEquals(600L, dao.appUsage(1).single().foregroundServiceMs)
+            assertEquals(3.5, dao.systemTotals(1).single().value, 0.0)
+            assertEquals("App", dao.knownApps().single().label)
+            assertEquals(4000, dao.capacityRuns().single().capacityMah)
+            assertNull(db.days().lastDay())
+        }
+        db.close()
+    }
+
+    @Test
+    fun fromOneToFour() {
+        helper.createDatabase(NAME, 1).apply {
+            execSQL(
+                "INSERT INTO snapshot (id, timeMs, levelPercent, plugged, screenOn, accessLevel) VALUES (1, 1000, 64, 0, 1, 'BASIC')",
+            )
+            close()
+        }
+        helper.runMigrationsAndValidate(
+            NAME, 4, true, MetronDatabase.MIGRATION_1_2, MetronDatabase.MIGRATION_2_3, MetronDatabase.MIGRATION_3_4,
+        ).close()
     }
 
     private companion object {

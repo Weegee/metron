@@ -7,6 +7,7 @@ import de.wg.metron.core.analysis.Level
 import de.wg.metron.core.analysis.PowerSource
 import de.wg.metron.core.analysis.SnapshotData
 import de.wg.metron.core.analysis.UidTotals
+import de.wg.metron.core.checkin.SignalTimes
 import de.wg.metron.store.AppUsageEntity
 import de.wg.metron.store.SnapshotEntity
 import de.wg.metron.store.SystemTotalEntity
@@ -36,6 +37,11 @@ object SnapshotMapping {
                 appsMah = system.filter { it.kind == SystemTotalEntity.COMPONENT_APPS }.associate { it.name to it.value },
                 drainMah = s.usageDrainMah,
                 statsAgeMs = s.statsAgeMs,
+                signal = if (s.signalNoneMs != null && s.signalPoorMs != null && s.signalTotalMs != null) {
+                    SignalTimes(s.signalNoneMs, s.signalPoorMs, s.signalTotalMs)
+                } else {
+                    null
+                },
             )
         } else {
             null

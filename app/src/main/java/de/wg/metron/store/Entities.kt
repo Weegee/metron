@@ -53,6 +53,10 @@ data class SnapshotEntity(
      * `Settings.Global.BOOT_COUNT`: that also counts restarts of Android's system service alone.
      */
     val bootId: String? = null,
+    /** Time on battery by strength of the mobile signal (`sgt`); null without checkin values and before schema 4. */
+    val signalNoneMs: Long? = null,
+    val signalPoorMs: Long? = null,
+    val signalTotalMs: Long? = null,
 )
 
 @Entity(
