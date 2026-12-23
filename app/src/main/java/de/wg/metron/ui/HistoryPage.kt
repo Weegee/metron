@@ -94,7 +94,7 @@ fun HistoryPage(
                     val bar = shareBar(row.report.sharePercent, largest)
                     AppListRow(row, state.services[row.report.key], state.nowMs, format, PageWidth, bar) { onOpenApp(row.report.key) }
                 }
-                if (listed.restShare >= LISTED_SHARE) {
+                if (listed.rest > 0) {
                     item(key = "rest:${rows.firstOrNull()?.androidService}") { RestLine(listed, format, PageWidth) }
                 }
             }

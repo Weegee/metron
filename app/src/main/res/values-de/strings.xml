@@ -289,6 +289,11 @@
     <string name="finding_notice">Einen Blick wert</string>
     <string name="list_since">Seit %1$s</string>
     <string name="list_android_services">Android-Dienste</string>
+    <!-- Without shares there is nothing to add up. -->
+    <plurals name="list_more">
+        <item quantity="one">%1$d weitere App</item>
+        <item quantity="other">%1$d weitere Apps</item>
+    </plurals>
     <plurals name="list_rest">
         <item quantity="one">%1$d weitere App, %2$s</item>
         <item quantity="other">%1$d weitere, zusammen %2$s</item>

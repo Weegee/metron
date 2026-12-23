@@ -43,11 +43,14 @@ fun listedApps(rows: List<AppRow>): ListedApps {
     return ListedApps(listed.take(LISTED_ROWS), rest.size, rest.sumOf { it.report.sharePercent ?: 0.0 })
 }
 
-/** "5 more, together 1,2 %", when they amount to something. */
+/** "5 more, together 1,2 %", or only how many where no shares are known. */
 @Composable
 fun RestLine(listed: ListedApps, format: Format, modifier: Modifier = Modifier) {
-    if (listed.restShare < LISTED_SHARE) return
-    Text(pluralStringResource(R.plurals.list_rest, listed.rest, listed.rest, format.percent(listed.restShare)), style = MaterialTheme.typography.bodyMedium,
+    if (listed.rest == 0) return
+    // Every listed row has at least LISTED_SHARE when shares are known.
+    val text = if (listed.restShare < LISTED_SHARE) pluralStringResource(R.plurals.list_more, listed.rest, listed.rest)
+    else pluralStringResource(R.plurals.list_rest, listed.rest, listed.rest, format.percent(listed.restShare))
+    Text(text, style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier.padding(vertical = 12.dp))
 }
 

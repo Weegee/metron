@@ -212,7 +212,7 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
             BatteryPage(state, actions) { capacityOpen = true }
         }
         composable(Routes.SETTINGS) {
-            SettingsPage(state, { nav.popBackStack() }, openAccess, { capacityOpen = true }, { daysOpen = true },
+            SettingsPage(state, { nav.navigateUp() }, openAccess, { capacityOpen = true }, { daysOpen = true },
                 { exportOpen = true }, snackbar)
         }
         composable(Routes.APP) { entry ->
@@ -220,13 +220,13 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
             val detail by remember(key) { viewModel.appDetail(key) }.collectAsState(null)
             detail?.let {
                 val target = remember(key) { AppSettings.target(context, key) }
-                AppDetailScreen(it, { nav.popBackStack() }, { accessOpen = true }, { pkg -> AppSettings.open(context, pkg) }, target)
+                AppDetailScreen(it, { nav.navigateUp() }, { accessOpen = true }, { pkg -> AppSettings.open(context, pkg) }, target)
             }
         }
         composable(Routes.SYSTEM) { entry ->
             val part = runCatching { SystemPart.valueOf(entry.arguments?.getString("part").orEmpty()) }.getOrDefault(SystemPart.OTHER)
             val detail by remember(part) { viewModel.systemDetail(part) }.collectAsState(null)
-            detail?.let { SystemDetailScreen(it, { nav.popBackStack() }, { accessOpen = true }) }
+            detail?.let { SystemDetailScreen(it, { nav.navigateUp() }, { accessOpen = true }) }
         }
     }
     }

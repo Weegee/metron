@@ -6,6 +6,7 @@ import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -77,6 +78,20 @@ class NavigationTest {
         Espresso.pressBack()
         compose.waitForIdle()
         assertEquals(0, compose.onAllNodesWithTextCount(text(R.string.access_adb_title)))
+        compose.onNodeWithText(text(R.string.locked_usage_text)).assertIsDisplayed()
+    }
+
+    @Test
+    fun twoQuickTapsOnBackLeaveTheStartPage() {
+        compose.onNodeWithContentDescription(text(R.string.settings_title)).performClick()
+        compose.waitForIdle()
+        val back = compose.onNodeWithContentDescription(text(R.string.action_back))
+        compose.mainClock.autoAdvance = false
+        back.performClick()
+        compose.mainClock.advanceTimeByFrame()
+        back.performClick()
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
         compose.onNodeWithText(text(R.string.locked_usage_text)).assertIsDisplayed()
     }
 

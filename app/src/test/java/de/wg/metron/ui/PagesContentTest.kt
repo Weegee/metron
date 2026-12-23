@@ -51,6 +51,16 @@ class PagesContentTest {
     private fun screenOff(value: Double) = context.getString(R.string.start_drain_screen_off, format.percent(value))
 
     @Test
+    fun aLongListWithoutSharesSaysHowManyAreLeftOut() {
+        val report = UiFixtures.usage.apps.first().report.copy(sharePercent = null)
+        val rows = List(35) { AppRow(report.copy(key = "org.example.app$it"), "App $it") }
+        val listed = listedApps(rows)
+        assertEquals(30 to 5, listed.rows.size to listed.rest)
+        show { RestLine(listed, format) }
+        exists(context.resources.getQuantityString(R.plurals.list_more, 5, 5), 1)
+    }
+
+    @Test
     fun anUnclearHealthSaysWhyAndAsksForNothing() {
         show { Battery(UiFixtures.halfCounted) }
         exists(context.getString(R.string.health_unclear), 1)
