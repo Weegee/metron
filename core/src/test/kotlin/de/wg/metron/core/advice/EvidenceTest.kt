@@ -14,7 +14,9 @@ class EvidenceTest {
             val evidence = kind.evidence
             assertTrue(kind.name, evidence.proof != Proof.PROVEN || !evidence.source.isNullOrBlank())
         }
-        assertEquals(AdviceKind.entries.toSet(), Metric.entries.map(::kindOf).toSet())
+        // Uninstalling and optimising follow from the rule, not from what was measured.
+        val byRule = setOf(AdviceKind.UNINSTALL, AdviceKind.OPTIMISE)
+        assertEquals(AdviceKind.entries.toSet(), Metric.entries.map(::kindOf).toSet() + byRule)
     }
 
     @Test

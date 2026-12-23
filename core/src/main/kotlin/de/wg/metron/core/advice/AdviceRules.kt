@@ -3,17 +3,26 @@ package de.wg.metron.core.advice
 
 import de.wg.metron.core.advice.AdviceLimits as L
 import de.wg.metron.core.analysis.AppReport
+import de.wg.metron.core.analysis.AppValues
 import de.wg.metron.core.analysis.Finding
 import de.wg.metron.core.analysis.FindingKind
+import de.wg.metron.core.analysis.Findings
+import de.wg.metron.core.analysis.Level
 import de.wg.metron.core.analysis.SYSTEM_PACKAGE
+import de.wg.metron.core.analysis.Thresholds
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import java.util.EnumMap
+import kotlin.math.ceil
 
 /** Fixed rules that compare what a phone does now with what it normally does. */
 object AdviceRules {
     private const val HOUR_MS = 60.0 * 60 * 1000
     private const val SYSTEM_SUBJECT = "system"
+
+    /** What MORE_BACKGROUND looks at; battery use and mobile data have rules of their own. */
+    private val BUSY = listOf(Metric.CPU, Metric.WAKELOCK, Metric.GPS, Metric.WAKEUPS, Metric.WIFI_SCANS, Metric.JOBS)
 
     fun median(values: List<Double>): Double {
         val sorted = values.sorted()
@@ -116,13 +125,7 @@ object AdviceRules {
             return if (jumped) rate to usual else null
         }
 
-        // All system UIDs together are no app that could be stopped or restricted.
-        val keys = current.apps.keys - SYSTEM_PACKAGE
-        val base = current.baseMah
-        val power = keys.mapNotNull { key ->
-            val (rate, usual) = jump(key, Metric.POWER) ?: return@mapNotNull null
-            val extra = (rate - usual) * hours
-            if (base == null || base <= 0 || extra < L.MIN_EXTRA_SHARE * base) return@mapNotNull null
+        fun screenExplains(key: String, ratio: Double): Boolean {
             val screen = current.apps.getValue(key).screenMs / hours
             val usualScreen = median(earlier.map { (it.apps[key]?.screenMs ?: 0L) / (it.lengthMs / HOUR_MS) })
             val screenRatio = when {
@@ -130,7 +133,17 @@ object AdviceRules {
                 screen > 0 -> Double.POSITIVE_INFINITY
                 else -> 1.0
             }
-            if (screenRatio >= L.SCREEN_EXPLAINS * (rate / usual)) return@mapNotNull null
+            return screenRatio >= L.SCREEN_EXPLAINS * ratio
+        }
+
+        // All system UIDs together are no app that could be stopped or restricted.
+        val keys = current.apps.keys - SYSTEM_PACKAGE
+        val base = current.baseMah
+        val power = keys.mapNotNull { key ->
+            val (rate, usual) = jump(key, Metric.POWER) ?: return@mapNotNull null
+            val extra = (rate - usual) * hours
+            if (base == null || base <= 0 || extra < L.MIN_EXTRA_SHARE * base) return@mapNotNull null
+            if (screenExplains(key, rate / usual)) return@mapNotNull null
             advice(Rule.MORE_POWER, key, Metric.POWER, rate, usual) to extra / base
         }.sortedByDescending { it.second }.map { it.first }
 
@@ -142,12 +155,118 @@ object AdviceRules {
             advice(Rule.MORE_DATA, key, Metric.BACKGROUND_DATA, rate, usual) to extra
         }.sortedByDescending { it.second }.map { it.first }
 
-        return power + data
+        val named = more + data.map { it.subject }
+        val busy = keys.filterNot { it in named }.mapNotNull { key ->
+            BUSY.mapNotNull { metric ->
+                val (rate, usual) = jump(key, metric) ?: return@mapNotNull null
+                if ((rate - usual) * hours < L.CAUSE_MINIMUM.getValue(metric)) return@mapNotNull null
+                // Only these two grow with the time on screen.
+                if ((metric == Metric.CPU || metric == Metric.GPS) && screenExplains(key, rate / usual)) return@mapNotNull null
+                Advice(
+                    Span.WEEK, Rule.MORE_BACKGROUND, key, metric, rate * hours, usual * hours, rate, usual, metric,
+                    basis = earlier.size,
+                ) to rate / usual
+            }.maxByOrNull { it.second }
+        }.sortedByDescending { it.second }.map { it.first }
+
+        return power + data + busy
     }
 
-    /** What holds for four weeks: weak reception and apps that always run in the background. */
-    fun long(days: List<DayFacts>, weeks: List<Week?>): List<Advice> =
-        listOfNotNull(weakSignal(days)) + alwaysBackground(weeks)
+    /**
+     * What holds for four weeks: weak reception, apps that always run in the background, and with [recent] apps that
+     * are not used, are often above a limit or are exempt from battery optimisation. [UNUSED][Rule.UNUSED] and
+     * [UNRESTRICTED][Rule.UNRESTRICTED] are only candidates: what Android says about the app now decides.
+     */
+    fun long(days: List<DayFacts>, weeks: List<Week?>, recent: Recent? = null): List<Advice> =
+        listOfNotNull(weakSignal(days)) + recent?.let(::unused).orEmpty() + alwaysBackground(weeks) +
+            recent?.let(::oftenOver).orEmpty() + recent?.let(::unrestricted).orEmpty()
+
+    private fun rates(metric: Metric, days: List<DayFacts>, own: Map<LocalDate, AppDay>) =
+        days.map { (own[it.day]?.values?.get(metric) ?: 0.0) / (it.lengthMs / HOUR_MS) }
+
+    private fun shares(days: List<DayFacts>, own: Map<LocalDate, AppDay>) =
+        days.filter { (it.baseMah ?: 0.0) > 0 }.map { (own[it.day]?.values?.get(Metric.POWER) ?: 0.0) / it.baseMah!! }
+
+    /** The part of the battery use of [days], 0 when it is not known. */
+    private fun share(days: List<DayFacts>, own: Map<LocalDate, AppDay>): Double {
+        val known = days.filter { (it.baseMah ?: 0.0) > 0 }
+        val base = known.sumOf { it.baseMah!! }
+        return if (base > 0) known.sumOf { own[it.day]?.values?.get(Metric.POWER) ?: 0.0 } / base else 0.0
+    }
+
+    /** A recommendation over [days] without a normal value; what a follow-up compares with is the middle day. */
+    private fun total(
+        rule: Rule, key: String, metric: Metric, days: List<DayFacts>, own: Map<LocalDate, AppDay>,
+    ): Advice {
+        val isShare = metric == Metric.POWER_SHARE
+        val value = if (isShare) share(days, own) else days.sumOf { own[it.day]?.values?.get(metric) ?: 0.0 }
+        val daily = if (isShare) shares(days, own) else rates(metric, days, own)
+        return Advice(
+            Span.LONG, rule, key, metric, value, null, if (daily.isEmpty()) 0.0 else median(daily), null, metric,
+            basis = days.size,
+        )
+    }
+
+    private fun Recent.byDay(): List<Pair<String, Map<LocalDate, AppDay>>> =
+        (apps - SYSTEM_PACKAGE).map { (key, own) -> key to own.associateBy { it.day } }
+
+    private fun unused(recent: Recent): List<Advice> {
+        val days = recent.days
+        if (days.size < L.MIN_LONG_DAYS) return emptyList()
+        val weeks = days.size / 7.0
+        return recent.byDay().mapNotNull { (key, own) ->
+            if (days.any { (own[it.day]?.screenMs ?: 0) > 0 }) return@mapNotNull null
+            fun weekly(metric: Metric) = days.sumOf { own[it.day]?.values?.get(metric) ?: 0.0 } / weeks
+            val metric = when {
+                share(days, own) >= L.UNUSED_SHARE -> Metric.POWER_SHARE
+                weekly(Metric.BACKGROUND_DATA) >= L.UNUSED_DATA_PER_WEEK -> Metric.BACKGROUND_DATA
+                weekly(Metric.CPU) > L.CAUSE_MINIMUM.getValue(Metric.CPU) -> Metric.CPU
+                weekly(Metric.WAKELOCK) > L.CAUSE_MINIMUM.getValue(Metric.WAKELOCK) -> Metric.WAKELOCK
+                else -> return@mapNotNull null
+            }
+            total(Rule.UNUSED, key, metric, days, own) to share(days, own)
+        }.sortedByDescending { it.second }.map { it.first }
+    }
+
+    /** Per app and action the limit that was crossed on the most days. */
+    private fun oftenOver(recent: Recent): List<Advice> {
+        val days = recent.days
+        if (recent.level == Level.BASIC || days.size < L.MIN_VALID_DAYS_OFTEN) return emptyList()
+        val needed = maxOf(L.MIN_OFTEN_DAYS, ceil(L.OFTEN_SHARE * days.size).toInt())
+        return recent.byDay().flatMap { (key, own) ->
+            val counts = EnumMap<FindingKind, Int>(FindingKind::class.java)
+            for (day in days) {
+                val values = own[day.day]?.findingValues(key) ?: continue
+                Findings.over(values, recent.level, day.lengthMs) { kind, _, _ -> counts[kind] = (counts[kind] ?: 0) + 1 }
+            }
+            counts.entries.filter { it.value >= needed }.sortedByDescending { it.value }
+                .distinctBy { kindOf(metricOf(it.key)) }
+                .map { (kind, over) ->
+                    total(Rule.OFTEN_OVER, key, metricOf(kind), days, own).copy(finding = kind, overDays = over)
+                }
+        }.sortedByDescending { it.overDays }
+    }
+
+    private fun AppDay.findingValues(key: String): AppValues {
+        fun long(metric: Metric) = values[metric]?.toLong()
+        return AppValues(
+            key, screenMs, long(Metric.CPU), longestWakelockMs, long(Metric.WAKELOCK), long(Metric.WAKEUPS),
+            long(Metric.WIFI_SCANS), long(Metric.JOBS), long(Metric.GPS), long(Metric.SERVICE) ?: 0,
+            long(Metric.BACKGROUND_DATA) ?: 0,
+        )
+    }
+
+    private fun unrestricted(recent: Recent): List<Advice> {
+        val days = recent.days
+        if (days.size < L.MIN_DAYS_UNRESTRICTED) return emptyList()
+        return recent.byDay().mapNotNull { (key, own) ->
+            fun sum(metric: Metric) = days.sumOf { own[it.day]?.values?.get(metric) ?: 0.0 }
+            val screen = days.sumOf { own[it.day]?.screenMs ?: 0L }
+            if (share(days, own) < L.UNRESTRICTED_SHARE) return@mapNotNull null
+            if (maxOf(sum(Metric.CPU), sum(Metric.SERVICE)) <= Thresholds.SCREEN_FACTOR * screen) return@mapNotNull null
+            total(Rule.UNRESTRICTED, key, Metric.POWER_SHARE, days, own)
+        }.sortedByDescending { it.value }
+    }
 
     private fun alwaysBackground(weeks: List<Week?>): List<Advice> {
         val four = weeks.take(L.LONG_DAYS / 7)
@@ -210,10 +329,15 @@ object AdviceRules {
         return advice(middle, all[(all.size - 1) / 4], null, measured, emptyList())
     }
 
-    /** Per subject only the shortest span; reception and radio findings share the subject "system". */
+    /**
+     * Each action once per subject, from the shortest span, in the order of [all]. An app that is not used is not also
+     * named for running all the time. To be called after what does not apply was taken out.
+     */
     fun distinct(all: List<Advice>): List<Advice> {
-        val shortest = all.groupBy { it.subject }.mapValues { (_, list) -> list.minOf { it.span } }
-        return all.filter { it.span == shortest[it.subject] }
+        val unused = all.filter { it.rule == Rule.UNUSED }.mapTo(HashSet()) { it.subject }
+        val kept = all.filterNot { it.rule == Rule.ALWAYS_BACKGROUND && it.subject in unused }
+        val first = kept.sortedBy { it.span }.distinctBy { it.subject to it.kind }.toHashSet()
+        return kept.filter { it in first }
     }
 
     /**

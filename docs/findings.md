@@ -26,8 +26,9 @@ limits are in `core/src/main/kotlin/de/wg/metron/core/analysis/Thresholds.kt`, e
 The **Findings** page lists one line per recommendation or finding, and the number at its icon counts them. A tap
 opens a sheet with these answers:
 
-- **Done, measure again**: you did what it says. Metron measures again, see below. For Wi-Fi calling the button reads
-  **Done, hide for 4 weeks**: Metron cannot see whether it is on, and the reception itself does not change.
+- **Done, measure again**: you did what it says. Metron measures again, see below. Where the days after it cannot show
+  a change, the button reads **Done, hide for 4 weeks**: for Wi-Fi calling, which does not change the reception, and
+  where the amount is nothing on most days.
 - **This is fine** takes away everything about this app for good. For the mobile radio and reception, which name no
   app, it takes away that kind. **Report again** below the list takes it back.
 - **Hide**: today's until the phone comes off the charger the next time, a week's for 7 days, a longer one for 4
@@ -60,16 +61,20 @@ Background data applies to all apps that share an app ID; the question names the
 
 ## Recommendations
 
-A recommendation names what to do, the measured value, your normal value and the reason. The normal value is the
-middle value (median), so that one unusual day does not move it. Days under 4 hours do not count. Of a week and of
-four weeks, at most three are shown each.
+A recommendation names what to do, the measured value, your normal value or the limit, and the reason. The normal value is the
+middle value (median), so that one unusual day does not move it. Days under 4 hours do not count. An app gets each
+action once, from the shortest period that asks for it. Of a week and of four weeks, at most three are shown each.
 
 | Rule | When it appears | Normal value |
 | --- | --- | --- |
 | Today's finding | a finding below is open | your daily values of the last 28 days, at least 7 |
 | More battery use | an app needed twice its usual and more than in any week before, at least 5 % of the week's use more, not explained by longer screen time | 3 to 8 earlier weeks of at least 5 days and 48 hours |
 | More background data | the same for mobile data, at least 350 MB a week more | the same |
+| More in the background | an app without either of the two needed twice its usual and more than in any week before of processor time, awake time, location, wake-ups, Wi-Fi scans or jobs, at least the amount below more; processor time and location not explained by longer screen time. Named is the one with the largest ratio | the same |
 | Always in the background | 5 % of the use over 4 weeks, at least 3 % in each, screen time at most 10 minutes a day, processor or service time more than twice the screen time | the other apps |
+| Often above a limit | a [finding's limit](#finding-kinds) crossed on at least half of the days of 4 weeks and on at least 5, with at least 7 days; per app and action the limit with the most days. Today's finding starts over at every charge | the limit |
+| Not used | never on screen on the days of 4 weeks (at least 20), yet 1 % of their battery use, or in a week on average 100 MB of mobile data in the background, over 1 h of processor time or over 2 h awake. Only your own apps with an icon. It replaces "Always in the background" | none |
+| Exempt from battery optimisation | an exempt app with 1 % of the battery use of 4 weeks (at least 7 days) and processor or service time above twice its screen time. Only your own apps | none |
 | Weak reception | weak or no signal for a quarter of the time on at least 20 days of 4 weeks, on workdays or weekends twice as much as on the others, or on all days | the other days; for all days the value that a quarter of the days stay below |
 
 The limits are in `core/src/main/kotlin/de/wg/metron/core/advice/AdviceLimits.kt`. Sources: at least 7 days as in
@@ -77,6 +82,26 @@ The limits are in `core/src/main/kotlin/de/wg/metron/core/advice/AdviceLimits.kt
 the median as the
 [NIST handbook](https://www.itl.nist.gov/div898/handbook/eda/section3/eda35h.htm) advises; the rest is derived by
 Metron.
+
+The amounts worth naming in a week are 1 h of processor time or location, 2 h awake, 500 wake-ups, 5000 jobs and
+300 Wi-Fi scans.
+
+A day's limit is scaled to the time the day's values cover, which with **Use per app** is the time on battery. A day is
+counted from the values Metron has kept, so these rules read nothing more in the background.
+
+- **Awake**: Android calls partial wakelocks
+  [excessive](https://developer.android.com/topic/performance/vitals/excessive-wakelock) from 2 hours in 24. It leaves
+  out those of audio, of location and of jobs the user started; Metron cannot tell these apart and counts them all.
+- **Not used**: it may serve a widget, a watch, a car or another app. With **Use per app** the daily values count the
+  screen only on battery, so Metron also asks Android which apps were on screen in the last 4 weeks. Android itself
+  holds back an [app unused for 8 days](https://developer.android.com/topic/performance/appstandby) (Android 13 and
+  later) and stops the background work of one
+  [unused for a few months](https://developer.android.com/topic/performance/app-hibernation).
+- **Exempt**: an exempt app [can use the network and hold wakelocks](https://developer.android.com/training/monitoring-device-state/doze-standby)
+  while the phone rests, and the [limits for rarely used apps](https://developer.android.com/topic/performance/appstandby)
+  do not hold for it. After the change, messages or syncing may arrive later. Metron asks Android whether an app is
+  exempt only when it shows recommendations, and the recommendation goes once it is not. It does not change this
+  through Shizuku.
 
 After **Done, measure again** the line moves to **Followed**. After 7 days with values it says **Less than before**
 when it is at least 30 % less, else that there is no clear difference. Until it has 28 such days the result is marked
@@ -94,6 +119,8 @@ on a current phone. That is not the same as saving nothing. Today every recommen
 | Stop an app, end its service | until you open it again, [push messages are dropped](https://firebase.blog/posts/2024/07/understand-fcm-delivery-rates/); from Android 15, [its widgets are off](https://developer.android.com/about/versions/15/behavior-changes-all) | no measurement found |
 | Restrict battery use | [alarms do not fire, jobs do not run](https://developer.android.com/topic/performance/background-optimization) | no measurement found for Android's setting |
 | Turn off background data | without Wi-Fi, the app loads nothing while it is closed | no measurement found |
+| Uninstall an app you do not need | its data on this phone is deleted with it | no measurement found |
+| Set battery use to "Optimised" | while the phone rests, Android holds back its network use and wakelocks | no measurement found |
 | Location only while in use | the app gets no location in the background | no measurement found |
 | Wi-Fi calling in weak reception | calls go over Wi-Fi where the carrier offers it | no measurement found |
 | Wi-Fi at home, airplane mode at night | the mobile radio has less to do; in airplane mode no calls arrive | no measurement found |
@@ -160,7 +187,7 @@ changes that and shows the storage it takes. The values stay on the phone.
 | Overview, history and findings | readings about every 30 minutes, kept for 10 days | enough for "since the last charge", 24 hours and 10 days |
 | Normal value for today's finding | the last 28 days, at least 7 | below 7 days one unusual day weighs too much |
 | Recommendation for the last 7 days | that week against the 8 weeks before, at least 3 | weekdays and weekends are in every week, so they compare fairly |
-| Recommendation for the last 4 weeks | 28 days: at least 20 for reception, at least 5 in each week for apps | shows what is always so, not what happened once |
+| Recommendation for the last 4 weeks | 28 days: at least 20 for reception and unused apps, 7 for limits often crossed and exempt apps, 5 in each week for apps always in the background | shows what is always so, not what happened once |
 | Is it less since a step? | the first 28 days with values after it; a provisional result from 7 | an early answer that gets firmer |
 
 Recommendations look back nine weeks at most, so three months of daily values are enough for them. Older values are
@@ -172,7 +199,7 @@ kept for longer comparisons, which Metron does not show yet.
 | --- | --- | --- | --- |
 | Background CPU | deep | CPU time is at least 30 min and 10 % of the period, and more than twice the screen time | derived from [LibrePods issue 911](https://github.com/librepods-org/librepods/issues/911): 142 min CPU in 330 min with the screen off |
 | Stuck wakelock | deep | one partial wakelock held for 60 min or more | [Android vitals, wake locks](https://developer.android.com/topic/performance/vitals/wakelock) |
-| Long wakelocks | deep | partial wakelocks add up to 2 h per day or more | [Android vitals, wake locks](https://developer.android.com/topic/performance/vitals/wakelock) |
+| Long wakelocks | deep | partial wakelocks add up to 2 h per day or more | [Android vitals, excessive wake locks](https://developer.android.com/topic/performance/vitals/excessive-wakelock) |
 | Frequent wake-ups | deep | more than 10 wake-up alarms per hour | [Android vitals, wake-ups](https://developer.android.com/topic/performance/vitals/wakeup) |
 | Wi-Fi scans in the background | deep | more than 4 scans per hour | [Android vitals, background Wi-Fi scans](https://developer.android.com/topic/performance/vitals/bg-wifi) |
 | Frequent jobs | deep | 120 jobs and syncs per hour or more | [Battery Historian](https://developer.android.com/topic/performance/power/battery-historian) |

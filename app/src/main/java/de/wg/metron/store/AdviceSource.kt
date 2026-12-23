@@ -8,6 +8,7 @@ import de.wg.metron.core.advice.AppDay
 import de.wg.metron.core.advice.AppWeek
 import de.wg.metron.core.advice.DayFacts
 import de.wg.metron.core.advice.Metric
+import de.wg.metron.core.advice.Recent
 import de.wg.metron.core.advice.Rule
 import de.wg.metron.core.advice.Week
 import de.wg.metron.core.analysis.Level
@@ -39,9 +40,21 @@ class AdviceSource(private val dao: DayDao) {
         }
         val days = same.map { it.facts() }
         return Longer(
-            AdviceRules.week(weeks) + AdviceRules.long(days, weeks), AdviceRules.missingDays(days, today), days,
+            AdviceRules.week(weeks) + AdviceRules.long(days, weeks, recent(same, to, newest.accessLevel)),
+            AdviceRules.missingDays(days, today), days,
             newest.accessLevel, newest.powerSource,
         )
+    }
+
+    /** The valid days of the last four weeks up to [to] with every app's values on them, in one query. */
+    private suspend fun recent(same: List<DayEntity>, to: Long, accessLevel: String): Recent? {
+        val level = Level.entries.firstOrNull { it.name == accessLevel } ?: return null
+        val from = to - AdviceLimits.LONG_DAYS + 1
+        val days = same.filter { it.epochDay >= from && it.lengthMs >= AdviceLimits.MIN_DAY_MS }
+        val kept = days.mapTo(HashSet()) { it.epochDay }
+        val apps = dao.allAppDays(from, to).filter { it.epochDay in kept }.groupBy { it.appKey }
+            .mapValues { (_, rows) -> rows.map { it.day() } }
+        return Recent(level, days.map { it.facts() }, apps)
     }
 
     /** The days of the nine weeks before [today] that have the level and source of the newest one; empty without any. */
@@ -55,7 +68,7 @@ class AdviceSource(private val dao: DayDao) {
     /** The last four weeks of one app. */
     suspend fun own(subject: String, today: LocalDate): List<AppDay> =
         dao.appDays(subject, today.toEpochDay() - AdviceLimits.TODAY_DAYS, today.toEpochDay() - 1)
-            .map { AppDay(LocalDate.ofEpochDay(it.epochDay), it.values()) }
+            .map { it.day() }
 
     /**
      * The daily rates of the reaction's metric on the first [AdviceLimits.FOLLOW_FULL_DAYS] valid days after it,
@@ -106,6 +119,8 @@ class AdviceSource(private val dao: DayDao) {
 
     private fun values(vararg values: Pair<Metric, Number?>): Map<Metric, Double> =
         values.mapNotNull { (metric, value) -> value?.let { metric to it.toDouble() } }.toMap()
+
+    private fun AppDayEntity.day() = AppDay(LocalDate.ofEpochDay(epochDay), values(), onScreenMs, longestWakelockMs)
 
     private fun AppDayEntity.values() = values(
         Metric.POWER to powerMah, Metric.CPU to cpuMs, Metric.WAKELOCK to partialWakelockMs, Metric.GPS to gpsMs,

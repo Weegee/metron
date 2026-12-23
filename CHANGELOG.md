@@ -9,6 +9,8 @@ All notable changes to Metron are listed here. The format follows
 - The Findings page has **For your phone**: settings that could save battery on this phone, with an estimate where a
   measurement shows one, what you lose and a button to the settings page. **Fine as it is** hides a tip.
 - A setting you change is followed: after 7 days Metron says what your own days show, or that they cannot tell.
+- More recommendations: apps often above a limit, doing much more in the background than usual, not used for 4 weeks
+  but active, or exempt from battery optimisation.
 
 ## 0.3.0 - 2026-12-23
 

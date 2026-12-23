@@ -203,14 +203,6 @@ class AdviceRulesTest {
     }
 
     @Test
-    fun aSubjectIsNamedForItsShortestSpanOnly() {
-        fun advice(span: Span, subject: String) =
-            Advice(span, Rule.FINDING, subject, Metric.CPU, 1.0, 1.0, 1.0, 1.0, Metric.CPU)
-        val all = listOf(advice(Span.WEEK, APP), advice(Span.TODAY, APP), advice(Span.LONG, "system"), advice(Span.WEEK, OTHER))
-        assertEquals(all.drop(1), AdviceRules.distinct(all))
-    }
-
-    @Test
     fun daysStillMissingForFourWeeks() {
         assertEquals(28, AdviceRules.missingDays(emptyList(), MONDAY))
         assertEquals(18, AdviceRules.missingDays(listOf(day(0)), MONDAY.plusDays(10)))

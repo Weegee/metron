@@ -9,6 +9,8 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import de.wg.metron.R
 import de.wg.metron.core.advice.Advice
+import de.wg.metron.core.advice.AdviceKind
+import de.wg.metron.core.advice.kind
 import de.wg.metron.core.advice.FixPage
 import de.wg.metron.core.advice.Metric
 import de.wg.metron.core.advice.Setting
@@ -28,6 +30,14 @@ internal fun fixButton(page: FixPage, name: String): String = when (page) {
 @Composable
 internal fun fixHint(advice: Advice, page: FixPage): AnnotatedString {
     val instead = page == FixPage.APP_INFO
+    // Two actions have their own steps, whatever was measured.
+    when (advice.kind) {
+        AdviceKind.UNINSTALL -> return boldName(R.string.fix_hint_tap, R.string.fix_label_uninstall)
+        AdviceKind.OPTIMISE -> return boldName(
+            if (instead) R.string.fix_hint_via_battery_optimised else R.string.fix_hint_optimised, R.string.fix_label_background,
+        )
+        else -> Unit
+    }
     val (text, label) = when (advice.cause) {
         Metric.CPU, Metric.WAKELOCK -> R.string.fix_hint_tap to R.string.fix_label_force_stop
         Metric.SERVICE -> R.string.fix_hint_service to R.string.fix_label_force_stop

@@ -51,6 +51,7 @@ import de.wg.metron.store.SnapshotRepository
 import de.wg.metron.store.upToLastDeep
 import de.wg.metron.store.withoutWrongTimes
 import de.wg.metron.core.advice.Advice
+import de.wg.metron.core.advice.AdviceLimits
 import de.wg.metron.core.advice.AdviceRules
 import de.wg.metron.core.advice.FollowResult
 import de.wg.metron.core.advice.FollowUp
@@ -74,6 +75,7 @@ import java.io.IOException
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import java.time.ZoneId
+import java.util.concurrent.TimeUnit
 import java.time.LocalDate
 import java.time.Instant
 import de.wg.metron.store.bytesPerDay
@@ -569,8 +571,9 @@ class MainViewModel(
             .filterNot { it.setting == Setting.BACKGROUND_USE && live.backgroundRestricted(it.subject) == true }
             // Apps that have to keep running get no recommendation.
             .filterNot { isProtected(it.subject, packagesOf[it.subject], inUse) }
+            .filter(stillApplies())
         val advice = AdviceRules.top(AdviceRules.distinct(wanted)).map { a ->
-            val finding = shownFindings.firstOrNull { it.kind == a.finding && it.key == a.subject }
+            val finding = shownFindings.firstOrNull { a.span == Span.TODAY && it.kind == a.finding && it.key == a.subject }
             AdviceUi(a, names[a.subject] ?: a.subject, resolved[a.subject]?.packageName, finding?.strong == true, finding)
         }
         val followed = results.map { (r, result) ->
@@ -654,6 +657,21 @@ class MainViewModel(
         val days = comparable?.days.orEmpty()
         val own = if (days.isEmpty()) emptyMap() else open.map { it.subject }.distinct().associateWith { source.own(it, today()) }
         return AdviceRules.today(open, report.apps, open.first().windowMs, { own[it].orEmpty() }, days)
+    }
+
+    /**
+     * UNUSED and UNRESTRICTED rest also on what only the phone knows now. It is asked for the apps those rules name,
+     * and only here, never in the background run.
+     */
+    private fun stillApplies(): (Advice) -> Boolean {
+        val shown by lazy { live.shownSince(clock() - TimeUnit.DAYS.toMillis(AdviceLimits.LONG_DAYS.toLong())) }
+        return { a ->
+            when (a.rule) {
+                Rule.UNUSED -> !live.isSystemApp(a.subject) && live.hasLauncherIcon(a.subject) && a.subject !in shown
+                Rule.UNRESTRICTED -> !live.isSystemApp(a.subject) && live.batteryExempt(a.subject) == true
+                else -> true
+            }
+        }
     }
 
     /** What was called fine counts for every span. Those of today have been filtered with their findings. */

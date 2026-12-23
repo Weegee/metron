@@ -24,9 +24,16 @@ enum class AdviceKind(val evidence: Evidence) {
     RESTRICT(Evidence.NOT_PROVEN),
     WIFI_CALLING(Evidence.NOT_PROVEN),
     NETWORK(Evidence.NOT_PROVEN),
+    UNINSTALL(Evidence.NOT_PROVEN),
+    OPTIMISE(Evidence.NOT_PROVEN),
 }
 
-val Advice.kind: AdviceKind get() = kindOf(cause)
+val Advice.kind: AdviceKind
+    get() = when (rule) {
+        Rule.UNUSED -> AdviceKind.UNINSTALL
+        Rule.UNRESTRICTED -> AdviceKind.OPTIMISE
+        else -> kindOf(cause)
+    }
 
 internal fun kindOf(cause: Metric): AdviceKind = when (cause) {
     Metric.CPU, Metric.WAKELOCK -> AdviceKind.STOP

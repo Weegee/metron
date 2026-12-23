@@ -57,6 +57,9 @@ import androidx.compose.ui.semantics.heading
 import de.wg.metron.core.advice.FollowResult
 import de.wg.metron.core.advice.Metric
 import de.wg.metron.core.advice.Advice
+import de.wg.metron.core.advice.AdviceKind
+import de.wg.metron.core.advice.kind
+import de.wg.metron.core.advice.measurable
 import de.wg.metron.core.advice.FixPage
 import de.wg.metron.core.advice.page
 import de.wg.metron.core.advice.Rule
@@ -236,7 +239,7 @@ private sealed class Entry(val key: String) {
     class Section(val title: Int) : Entry("s:$title")
     class Missing(val span: Span, val days: Int) : Entry("m:$span")
     class Advised(val a: AdviceUi) : Entry(
-        a.finding?.let { itemKey(it) } ?: "a:${a.advice.span}:${a.advice.rule}:${a.advice.subject}",
+        a.finding?.let { itemKey(it) } ?: "a:${a.advice.span}:${a.advice.rule}:${a.advice.kind}:${a.advice.subject}",
     )
     class Bare(val f: FindingUi) : Entry(itemKey(f))
     class Changes(val rows: List<ChangedUi>) : Entry("changes")
@@ -343,7 +346,9 @@ internal fun AdviceSheet(
         }
         val normal = advice.normal
         if (normal == null) {
-            Text(stringResource(R.string.advice_normal_unknown), style = MaterialTheme.typography.bodyMedium)
+            // Only today's finding waits for a normal value; the others compare with a limit.
+            val text = if (advice.rule == Rule.FINDING) stringResource(R.string.advice_normal_unknown) else adviceValues(advice, format)
+            Text(text, style = MaterialTheme.typography.bodyMedium)
         } else {
             val most = maxOf(advice.value, normal).takeIf { it > 0 } ?: 1.0
             val other = when {
@@ -366,10 +371,10 @@ internal fun AdviceSheet(
         val reasons = adviceReasons(advice, format)
         if (reasons.isNotEmpty()) Text(reasons.joinToString(" "), style = MaterialTheme.typography.bodyMedium)
         // A running service is ended in the app first, and stopped by force where that does not help.
-        if (advice.cause == Metric.CPU || advice.cause == Metric.WAKELOCK || advice.cause == Metric.SERVICE) {
+        if (advice.kind == AdviceKind.STOP || advice.kind == AdviceKind.END_SERVICE) {
             Text(stringResource(R.string.advice_stop_effect), style = MaterialTheme.typography.bodyMedium)
         }
-        if (advice.cause == Metric.CPU || advice.cause == Metric.WAKELOCK) {
+        if (advice.kind == AdviceKind.STOP) {
             Text(stringResource(R.string.advice_then_restrict), style = MaterialTheme.typography.bodyMedium)
         }
         adviceBasis(advice)?.let {
@@ -382,8 +387,8 @@ internal fun AdviceSheet(
         if (page != null && (now == null || withPage)) lostText(advice)?.let {
             Text(stringResource(it), style = MaterialTheme.typography.bodyMedium)
         }
-        val unseen = advice.rule == Rule.WEAK_SIGNAL
-        if (unseen) Text(stringResource(R.string.advice_calling_unseen), style = MaterialTheme.typography.bodyMedium)
+        val unseen = !advice.measurable
+        if (advice.rule == Rule.WEAK_SIGNAL) Text(stringResource(R.string.advice_calling_unseen), style = MaterialTheme.typography.bodyMedium)
         if (page != null && now == null) Text(fixHint(advice, page), style = MaterialTheme.typography.bodyMedium)
         Column {
             if (now != null) {
@@ -422,6 +427,7 @@ internal fun AdviceSheet(
 
 /** What stops working when the person follows [advice] in Android's settings; null where nothing is lost. */
 private fun lostText(advice: Advice): Int? = when {
+    advice.kind == AdviceKind.UNINSTALL -> R.string.advice_lost_uninstall
     advice.setting == Setting.BACKGROUND_USE -> R.string.change_lost_use
     advice.setting == Setting.BACKGROUND_DATA -> R.string.change_lost_data
     advice.cause == Metric.GPS -> R.string.advice_lost_location

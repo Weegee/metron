@@ -30,11 +30,14 @@ class AdviceSourceTest {
     @After
     fun close() = db.close()
 
-    private fun keep(ago: Int, powerMah: Double, cpuMs: Long = 0, powerSource: String = "CHECKIN") = runBlocking {
+    private fun keep(
+        ago: Int, powerMah: Double, cpuMs: Long = 0, powerSource: String = "CHECKIN", screenMs: Long = 1,
+        lengthMs: Long = 24 * HOUR,
+    ) = runBlocking {
         val day = today - ago
         db.days().keep(
-            DayEntity(day, "DEEP", powerSource, 24 * HOUR, 80, null, null, null, null, null, null, null, 2000.0, null, null, null),
-            listOf(AppDayEntity(day, "org.example.app", powerMah, 0, 0, cpuMs, 0, 0, 0, 0, 0, 0, 0, 0, 0)),
+            DayEntity(day, "DEEP", powerSource, lengthMs, 80, null, null, null, null, null, null, null, 2000.0, null, null, null),
+            listOf(AppDayEntity(day, "org.example.app", powerMah, screenMs, 0, cpuMs, 0, 0, 0, 0, 0, 0, 0, 0, 0)),
         )
     }
 
@@ -52,6 +55,19 @@ class AdviceSourceTest {
         assertEquals(8, advice.basis)
         assertEquals("DEEP" to "CHECKIN", longer.accessLevel to longer.powerSource)
         assertEquals(0, longer.missingDays)
+    }
+
+    @Test
+    fun theRulesOverDaysReadTheLastFourWeeksOfOneSourceAndEnoughTime() {
+        // 3 h of processor time and 5 % of the use on every day, never on screen.
+        for (ago in 1..40) keep(ago, 100.0, cpuMs = 3 * HOUR, screenMs = 0)
+        // Neither counts: a day of another source, and one that is too short.
+        keep(3, 100.0, cpuMs = 3 * HOUR, powerSource = "USAGE", screenMs = HOUR)
+        keep(4, 100.0, cpuMs = 3 * HOUR, screenMs = HOUR, lengthMs = HOUR)
+        val advice = runBlocking { source.longer(TODAY)!! }.advice.associateBy { it.rule }
+        assertEquals(setOf(Rule.UNUSED, Rule.OFTEN_OVER, Rule.UNRESTRICTED), advice.keys)
+        assertEquals(26 to 26, advice.getValue(Rule.OFTEN_OVER).let { it.overDays to it.basis })
+        assertEquals(0.05, advice.getValue(Rule.UNUSED).value, 1e-9)
     }
 
     @Test

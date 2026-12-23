@@ -20,18 +20,31 @@ private fun pageOf(cause: Metric): FixPage = when (cause) {
     Metric.RADIO -> FixPage.NETWORK
 }
 
-val Advice.page: FixPage get() = pageOf(cause)
+val Advice.page: FixPage
+    get() = when (kind) {
+        AdviceKind.UNINSTALL -> FixPage.APP_INFO
+        AdviceKind.OPTIMISE -> FixPage.APP_BATTERY
+        else -> pageOf(cause)
+    }
 
 /** The change that is the recommendation itself; null where only the person can act. */
-val Advice.setting: Setting? get() = when (page) {
-    FixPage.APP_BATTERY -> Setting.BACKGROUND_USE
-    FixPage.APP_DATA -> Setting.BACKGROUND_DATA
-    else -> null
-}
+val Advice.setting: Setting?
+    get() = when {
+        // Metron cannot uninstall, and it does not end an exemption from battery optimisation.
+        kind == AdviceKind.UNINSTALL || kind == AdviceKind.OPTIMISE -> null
+        page == FixPage.APP_BATTERY -> Setting.BACKGROUND_USE
+        page == FixPage.APP_DATA -> Setting.BACKGROUND_DATA
+        else -> null
+    }
 
 /** The change that keeps it from coming back, where the recommendation is to stop the app. */
-val Advice.laterSetting: Setting? get() =
-    if (cause == Metric.CPU || cause == Metric.WAKELOCK) Setting.BACKGROUND_USE else null
+val Advice.laterSetting: Setting? get() = if (kind == AdviceKind.STOP) Setting.BACKGROUND_USE else null
+
+/**
+ * Whether the days after the action can show a change. Calls over Wi-Fi do not change the reception, and an amount that
+ * is nothing on most days cannot get smaller in the middle value.
+ */
+val Advice.measurable: Boolean get() = rule != Rule.WEAK_SIGNAL && rate > 0
 
 /** The page that fits a finding without a recommendation. */
 val FindingKind.page: FixPage get() = pageOf(AdviceRules.metricOf(this))
