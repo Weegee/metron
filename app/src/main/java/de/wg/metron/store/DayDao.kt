@@ -91,7 +91,7 @@ abstract class DayDao {
     )
     abstract suspend fun usageSums(snapshotIds: List<Long>): List<UsageSum>
 
-    /** Only days of one access level and source are summed. */
+    /** Only days of one access level and source are summed, and only those of at least [minLengthMs]. */
     @Query(
         "SELECT app_day.appKey AS appKey, (:to - app_day.epochDay) / 7 AS week, SUM(app_day.powerMah) AS " +
             "powerMah, SUM(app_day.onScreenMs) AS onScreenMs, SUM(app_day.foregroundServiceMs) AS " +
@@ -101,9 +101,11 @@ abstract class DayDao {
             "SUM(app_day.wifiScansBackground) AS wifiScansBackground, SUM(app_day.mobileBytes) AS mobileBytes, " +
             "SUM(app_day.wifiBytes) AS wifiBytes, SUM(app_day.mobileBackgroundBytes) AS mobileBackgroundBytes " +
             "FROM app_day JOIN day USING (epochDay) WHERE epochDay BETWEEN :from AND :to AND day.accessLevel = " +
-            ":accessLevel AND day.powerSource IS :powerSource GROUP BY appKey, week",
+            ":accessLevel AND day.powerSource IS :powerSource AND day.lengthMs >= :minLengthMs GROUP BY appKey, week",
     )
-    abstract suspend fun appWeeks(from: Long, to: Long, accessLevel: String, powerSource: String?): List<AppWeekRow>
+    abstract suspend fun appWeeks(
+        from: Long, to: Long, accessLevel: String, powerSource: String?, minLengthMs: Long,
+    ): List<AppWeekRow>
 
     @Insert
     abstract suspend fun react(reaction: ReactionEntity): Long

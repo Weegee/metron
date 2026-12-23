@@ -48,6 +48,8 @@ statistics the counters go on, so only the snapshots at the ends of a run and at
 update the days still covered by the 10 days of snapshots are written at once. The person chooses how long they are
 kept (`DayRetention`, 2 years by default). When yesterday is there, a run costs one query. What was called fine stays
 in the preferences of `FindingMarks`; other reactions to recommendations are rows of `reaction`.
+Recommendations of a week and longer are worked out when a new day is there or a reaction changes, those of today with
+each state.
 
 ## Names of apps
 

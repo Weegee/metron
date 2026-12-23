@@ -22,6 +22,9 @@ import de.wg.metron.store.DayEntity
 import de.wg.metron.store.MetronDatabase
 import de.wg.metron.store.SnapshotRepository
 import de.wg.metron.store.upToLastDeep
+import de.wg.metron.core.advice.FollowResult
+import de.wg.metron.store.AppDayEntity
+import kotlinx.coroutines.flow.first
 import java.io.File
 import java.time.Instant
 import java.time.ZoneId
@@ -38,7 +41,9 @@ import org.robolectric.Shadows.shadowOf
 class MainViewModelTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     // Never closed: the view model may still read when a test ends, and the exception would fail the next test.
-    private val db = Room.inMemoryDatabaseBuilder(context, MetronDatabase::class.java).allowMainThreadQueries().build()
+    private val statements: MutableList<String> = java.util.concurrent.CopyOnWriteArrayList()
+    private val db = Room.inMemoryDatabaseBuilder(context, MetronDatabase::class.java).allowMainThreadQueries()
+        .setQueryCallback(androidx.room.RoomDatabase.QueryCallback { sql, _ -> statements += sql }) { it.run() }.build()
     private var now = 1_766_400_000_000L
     private var access: AccessState = UiFixtures.accessBasic
     private var usage: List<AppUsage>? = null
@@ -600,5 +605,108 @@ class MainViewModelTest {
         viewModel.keepDaysFor(90)
         settle { keptDays().size == 1 }
         assertEquals(listOf(today - 1), keptDays())
+    }
+
+    private val today get() = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()
+
+    /**
+     * Nine weeks of invented days in which two apps send ten times their usual data in the last one; the music app
+     * also has a finding today.
+     */
+    private fun advised(): Pair<MainViewModel, () -> StartUiState> {
+        access = UiFixtures.accessUsage
+        usage = listOf(AppUsage("org.example.music", 0, 3 * 60 * 60_000L))
+        runBlocking {
+            for (ago in 1..63) {
+                val day = today - ago
+                val bytes = if (ago <= 7) 100_000_000L else 10_000_000L
+                db.days().keep(
+                    DayEntity(day, "USAGE", null, 24 * 60 * 60_000L, 50, null, null, null, null, null, null, null, null, null, null, null),
+                    listOf("org.example.music", "org.example.sync").map {
+                        AppDayEntity(day, it, null, 0, 0, null, null, null, null, null, null, null, 0, 0, bytes)
+                    },
+                )
+            }
+            repository.takeSnapshot()
+            now += 2 * 60 * 60_000L
+            repository.takeSnapshot(0L)
+        }
+        val detector = object : AccessDetector(context) {
+            override fun current() = access
+        }
+        val vm = MainViewModel(context as android.app.Application, SavedStateHandle(), repository, detector) { now }
+        var shown = StartUiState()
+        kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) { vm.state.collect { shown = it } }
+        settle { shown.advice.size == 2 }
+        return vm to { shown }
+    }
+
+    private fun StartUiState.spans() = advice.map { it.advice.subject.removePrefix("org.example.") + " " + it.advice.span }
+
+    private val both = listOf("music TODAY", "sync WEEK")
+
+    @Test
+    fun whatWasFollowedIsMeasuredUntilItIsEnded() {
+        val (vm, shown) = advised()
+        assertEquals(both, shown().spans())
+        var id = 0L
+        vm.follow(shown().advice[1]) { id = it }
+        settle { shown().followed.size == 1 && id > 0 }
+        assertEquals(listOf("music TODAY"), shown().spans())
+        assertEquals(FollowResult.Measuring::class, shown().followed.single().result::class)
+        vm.endReaction(id)
+        settle { shown().followed.isEmpty() }
+        assertEquals(both, shown().spans())
+        // The finding of today goes with its recommendation; the longer one about the same app takes its place.
+        vm.follow(shown().advice[0]) { id = it }
+        settle { shown().findings.isEmpty() }
+        assertEquals(emptyList<FindingKind>(), shown().findings.map { it.kind })
+        assertEquals(listOf("music WEEK", "sync WEEK"), shown().spans().sorted())
+        vm.endReaction(id)
+        settle { shown().findings.isNotEmpty() }
+        assertEquals(both, shown().spans())
+    }
+
+    @Test
+    fun aHiddenWeekComesBackAfterSevenDays() {
+        val (vm, shown) = advised()
+        var id = 0L
+        vm.hideAdvice(shown().advice[1]) { id = it }
+        settle { shown().advice.size == 1 && id > 0 }
+        assertEquals(listOf("music TODAY"), shown().spans())
+        val kept = runBlocking { db.days().observeReactions().first() }.single()
+        fun hiddenFor(days: Long) = runBlocking {
+            repository.endReaction(id)
+            id = repository.react(kept.copy(id = 0, epochDay = today - days))
+        }
+        hiddenFor(6)
+        settle { false }
+        assertEquals(listOf("music TODAY"), shown().spans())
+        hiddenFor(7)
+        settle { shown().advice.size == 2 }
+        assertEquals(both, shown().spans())
+    }
+
+    @Test
+    fun whatIsCalledFineIsGoneForEverySpan() {
+        val (vm, shown) = advised()
+        vm.fineAdvice(shown().advice[0])
+        settle { shown().advice.size == 1 }
+        assertEquals(listOf("sync WEEK"), shown().spans())
+        assertEquals(emptyList<FindingKind>(), shown().findings.map { it.kind })
+    }
+
+    @Test
+    fun aSecondSnapshotOfTheDayDoesNotWorkTheWeeksOutAgain() {
+        val (vm, shown) = advised()
+        fun weekQueries() = statements.count { it.startsWith("SELECT app_day.appKey") }
+        val before = weekQueries()
+        assertEquals(1, before)
+        now += 61_000
+        vm.refresh(0L)
+        settle { shown().updatedMs == now }
+        assertEquals(now, shown().updatedMs)
+        assertEquals(both, shown().spans())
+        assertEquals(before, weekQueries())
     }
 }

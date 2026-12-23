@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.ui
 
+import de.wg.metron.core.advice.Advice
+import de.wg.metron.core.advice.FollowResult
+import de.wg.metron.core.advice.Metric
+import de.wg.metron.core.advice.Rule
 import de.wg.metron.core.analysis.WakeGroup
 import de.wg.metron.core.analysis.AppReport
 import de.wg.metron.core.analysis.FindingKind
@@ -69,6 +73,17 @@ data class AppRow(
 /** The daily values: how long they are kept, and what they take. */
 data class DaysUi(val keepDays: Int, val bytesPerDay: Long?, val firstDay: LocalDate?)
 
+/** One recommendation as shown. [finding] is set for those of today. */
+data class AdviceUi(
+    val advice: Advice, val name: String, val packageName: String?, val strong: Boolean, val finding: FindingUi?,
+)
+
+/** Something the person did, and what the days since show. */
+data class FollowedUi(
+    val id: Long, val metric: Metric, val rule: Rule, val finding: FindingKind?, val subject: String, val name: String,
+    val packageName: String?, val since: LocalDate, val result: FollowResult,
+)
+
 data class StartUiState(
     val loading: Boolean = true,
     val nowMs: Long = 0,
@@ -101,6 +116,11 @@ data class StartUiState(
     /** The report of the whole period since the charge, for the detail views and the export. */
     val report: Report? = null,
     val days: DaysUi? = null,
+    /** What helps, without what was hidden, called fine or is being measured. */
+    val advice: List<AdviceUi> = emptyList(),
+    val followed: List<FollowedUi> = emptyList(),
+    /** Days still to come until four weeks are known; null before the first daily value. */
+    val adviceMissingDays: Int? = null,
     /** The report of the picked section, null without one. */
     val sectionReport: Report? = null,
     val names: Map<String, String> = emptyMap(),

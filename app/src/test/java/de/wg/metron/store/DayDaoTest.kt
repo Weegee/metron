@@ -57,13 +57,14 @@ class DayDaoTest {
         for (d in 1L..14L) dao.keep(day(d), listOf(app(d, wakelockMs = d)))
         dao.keep(day(15, level = "USAGE", source = null), listOf(app(15)))
         dao.keep(day(16, source = "CHECKIN"), listOf(app(16)))
-        val weeks = dao.appWeeks(1, 14, "DEEP", "USAGE").associateBy { it.week }
+        val weeks = dao.appWeeks(1, 14, "DEEP", "USAGE", 0).associateBy { it.week }
         assertEquals(setOf(0, 1), weeks.keys)
         assertEquals(14.0, weeks.getValue(0).powerMah!!, 0.0001)
         assertEquals(70L, weeks.getValue(0).onScreenMs)
         assertEquals(14L, weeks.getValue(0).longestWakelockMs)
         assertEquals(7L, weeks.getValue(1).longestWakelockMs)
-        assertEquals(1, dao.appWeeks(15, 15, "USAGE", null).size)
+        assertEquals(1, dao.appWeeks(15, 15, "USAGE", null, 0).size)
+        assertTrue(dao.appWeeks(1, 14, "DEEP", "USAGE", 1_001).isEmpty())
     }
 
     @Test

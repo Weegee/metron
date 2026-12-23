@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.ui
 
+import de.wg.metron.core.advice.Span
+import de.wg.metron.core.advice.Rule
+import de.wg.metron.core.advice.Metric
+import de.wg.metron.core.advice.FollowResult
+import de.wg.metron.core.advice.Advice
 import de.wg.metron.core.analysis.AppReport
 import de.wg.metron.core.analysis.FindingKind
 import de.wg.metron.core.analysis.Level
@@ -208,6 +213,37 @@ object UiFixtures {
             fromMs = since + 480 * MIN, toMs = since + 630 * MIN, drainPercentPerHour = 5.4, drainScreenOffPercentPerHour = 4.1,
         ),
     )
+
+    private fun advice(
+        span: Span, rule: Rule, subject: String, metric: Metric, value: Double, normal: Double?, name: String,
+        finding: FindingUi? = null, cause: Metric = metric,
+    ) = AdviceUi(
+        Advice(
+            span, rule, subject, metric, value, normal, value, normal, cause,
+            finding = finding?.kind, basis = if (normal == null) 0 else 8,
+        ),
+        name, subject.takeIf { it != "system" }, finding?.strong == true, finding,
+    )
+
+    private fun followed(id: Long, subject: String, name: String, metric: Metric, result: FollowResult) = FollowedUi(
+        id, metric, Rule.MORE_DATA, null, subject, name, subject, java.time.LocalDate.of(2026, 12, 12), result,
+    )
+
+    /** One recommendation per span, one action that helped and one still being measured. */
+    val advice = deep.copy(
+        advice = listOf(
+            advice(Span.TODAY, Rule.FINDING, "org.example.pods", Metric.CPU, 142.0 * MIN, 21.0 * MIN, "LibrePods", deep.findings[0]),
+            advice(Span.WEEK, Rule.MORE_POWER, "org.example.browser", Metric.POWER, 820.0, 310.0, "Browser", cause = Metric.GPS),
+            advice(Span.LONG, Rule.WEAK_SIGNAL, "system", Metric.WEAK_SIGNAL, 0.41, 0.12, "Mobile network"),
+        ),
+        followed = listOf(
+            followed(1, "org.example.chat", "Chat", Metric.BACKGROUND_DATA, FollowResult.Less(9_000_000.0, 3_000_000.0)),
+            followed(2, "org.example.maps", "Maps", Metric.BACKGROUND_DATA, FollowResult.Measuring(5_000_000.0, 3, 7)),
+        ),
+        adviceMissingDays = 0,
+    )
+
+    val adviceMissing = deep.copy(findings = emptyList(), adviceMissingDays = 9)
 
     val deepSystem = deep.copy(tab = ListTab.SYSTEM)
 

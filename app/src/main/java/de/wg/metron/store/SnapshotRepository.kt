@@ -245,6 +245,11 @@ class SnapshotRepository(
         runCatching { DayKeeper(db).keep(clock(), days) }.getOrElse { if (it is CancellationException) throw it else 0 }
     }
 
+    /** Keeps what the person did with a recommendation and returns its id. */
+    suspend fun react(reaction: ReactionEntity): Long = mutex.withLock { db.days().react(reaction) }
+
+    suspend fun endReaction(id: Long) = mutex.withLock { db.days().endReaction(id, clock()) }
+
     /** Drops the daily values before [epochDay]. */
     suspend fun dropDaysBefore(epochDay: Long): Int = mutex.withLock { db.days().deleteBefore(epochDay) }
 

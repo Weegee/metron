@@ -39,6 +39,16 @@ import de.wg.metron.store.SnapshotOutcome
 import de.wg.metron.store.SnapshotRepository
 import de.wg.metron.store.upToLastDeep
 import de.wg.metron.store.withoutWrongTimes
+import de.wg.metron.core.advice.Advice
+import de.wg.metron.core.advice.AdviceRules
+import de.wg.metron.core.advice.FollowResult
+import de.wg.metron.core.advice.FollowUp
+import de.wg.metron.core.advice.Metric
+import de.wg.metron.core.advice.Rule
+import de.wg.metron.core.advice.Span
+import de.wg.metron.store.AdviceSource
+import de.wg.metron.store.ReactionEntity
+import kotlinx.coroutines.flow.distinctUntilChanged
 import java.io.IOException
 import kotlinx.coroutines.flow.onStart
 import java.time.ZoneId
@@ -98,13 +108,35 @@ class MainViewModel(
     @Volatile var latest: SnapshotEntity? = null
         private set
 
+    private val source = AdviceSource(repository.days)
+
+    /** What rests on the daily values; [ratesAfter] belongs to the reactions that are followed, by their id. */
+    private data class Known(
+        val longer: AdviceSource.Longer?, val reactions: List<ReactionEntity>, val ratesAfter: Map<Long, List<Double>>,
+    )
+
+    private fun today(): LocalDate = Instant.ofEpochMilli(clock()).atZone(ZoneId.systemDefault()).toLocalDate()
+
+    // The rules over weeks are worked out once a day, not with every snapshot or return to the app.
+    @Volatile private var lastLonger: Pair<Long?, AdviceSource.Longer?>? = null
+    private val longer = repository.days.observeLastDay().distinctUntilChanged().map { day ->
+        (lastLonger?.takeIf { it.first == day } ?: (day to source.longer(today())).also { lastLonger = it }).second
+    }
+
+    private val known: Flow<Known?> =
+        combine(longer, repository.days.observeReactions()) { rules, reactions ->
+            val rates = reactions.filter { it.kind == FOLLOWED }.associate { it.id to source.after(it, today()) }
+            Known(rules, reactions, rates)
+        }.flowOn(Dispatchers.Default)
+
     private val built = combine(
         repository.dao.observeRange(clock() - SnapshotRepository.RETENTION_MS),
         combine(access, whenNew.entered, marks.marks) { a, _, _ -> a },
         saved.getStateFlow<LongArray?>(KEY_SELECTION, null),
         saved.getStateFlow(KEY_TAB, ListTab.APPS.name),
-    ) { rows, accessState, selection, tab ->
-        suspend { build(rows, accessState, selection?.let { it[0] to it[1] }, ListTab.valueOf(tab)) }
+        known.onStart { emit(null) },
+    ) { rows, accessState, selection, tab, daily ->
+        suspend { build(rows, accessState, selection?.let { it[0] to it[1] }, ListTab.valueOf(tab), daily) }
     }.conflate() // What was picked meanwhile is skipped, only the newest is worked out.
         .map { it() }.flowOn(Dispatchers.Default)
 
@@ -119,7 +151,10 @@ class MainViewModel(
         fun List<FindingUi>.toActOn() =
             filterNot { it.kind == FindingKind.LONG_FOREGROUND_SERVICE && now[it.key] is ServiceState.Ended }
         s.copy(updating = running > 0, saveFailed = unsaved, services = now, findings = s.findings.toActOn(),
-            hiddenFindings = s.hiddenFindings.toActOn())
+            hiddenFindings = s.hiddenFindings.toActOn(),
+            advice = s.advice.filterNot { a ->
+                a.finding?.let { listOf(it).toActOn().isEmpty() } == true
+            })
     }.combine(days.onStart { emit(null) }) { s, kept -> s.copy(days = kept) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StartUiState())
 
@@ -154,6 +189,41 @@ class MainViewModel(
     fun markFine(finding: FindingUi) = marks.markFine(finding.kind, finding.key)
 
     fun unmarkFine(id: String) = marks.unmarkFine(id)
+
+    /** The person did what was recommended: it goes, and the days from tomorrow show what changed. */
+    fun follow(a: AdviceUi, onKept: (Long) -> Unit = {}) = react(FOLLOWED, a, onKept)
+
+    /** Today's recommendation is hidden with its finding; a longer one for a while, under an id to take it back. */
+    fun hideAdvice(a: AdviceUi, onKept: (Long) -> Unit = {}) {
+        if (a.advice.span == Span.TODAY) a.finding?.let(::hide) else react(HIDDEN, a, onKept)
+    }
+
+    fun fineAdvice(a: AdviceUi) = marks.markFine(fineKind(a.advice), a.advice.subject)
+
+    fun endReaction(id: Long) = write { repository.endReaction(id) }
+
+    private fun react(kind: String, a: AdviceUi, onKept: (Long) -> Unit) {
+        val advice = a.advice
+        val reaction = ReactionEntity(
+            kind = kind, span = advice.span.name, rule = advice.rule.name, finding = advice.finding?.name,
+            metric = advice.metric.name, subject = advice.subject, atMs = clock(), epochDay = today().toEpochDay(),
+            measured = advice.rate, normal = advice.normalRate,
+        )
+        write {
+            val id = repository.react(reaction)
+            withContext(Dispatchers.Main) { onKept(id) }
+        }
+    }
+
+    private fun write(change: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) { change() }
+            } catch (_: SQLiteException) {
+                saveFailed.value = true
+            }
+        }
+    }
 
     fun showTab(tab: ListTab) {
         saved[KEY_TAB] = tab.name
@@ -206,6 +276,7 @@ class MainViewModel(
         accessState: AccessState?,
         selection: Pair<Long, Long>?,
         tab: ListTab,
+        daily: Known?,
     ): StartUiState {
         val read = stored.withoutWrongTimes()
         // While the newest deep values are missing, the screen stays at the last good ones, with their time.
@@ -242,7 +313,9 @@ class MainViewModel(
         appNames = resolver
         val keys = section?.apps.orEmpty().map { it.key to it.packages } + report.apps.map { it.key to it.packages } +
             report.findings.map { it.subject to emptyList() } +
-            current.fine.mapNotNull(FindingMarks::appOf).map { it to emptyList() }
+            current.fine.mapNotNull(FindingMarks::appOf).map { it to emptyList() } +
+            daily?.longer?.advice.orEmpty().map { it.subject to emptyList() } +
+            daily?.reactions.orEmpty().map { it.subject to emptyList() }
         // A finding names its subject without packages: the list entry of the same key wins.
         val resolved = keys.sortedBy { it.second.size }.toMap().mapValues { (key, packages) -> resolver.of(key, packages) }
         val names = resolved.mapValues { it.value.name }
@@ -259,6 +332,24 @@ class MainViewModel(
         fun shown(f: Finding) = FindingUi(
             f.kind, f.subject, names[f.subject] ?: f.subject, f.value, f.since, stronglyMarked(f), f.value / f.threshold,
         )
+        val results = followResults(daily)
+        val measuring = results.filter { it.second is FollowResult.Measuring }.map { it.first }
+        val followedFindings = measuring.filter { it.rule == Rule.FINDING.name }.mapTo(HashSet()) { it.finding to it.subject }
+        val shownFindings = open.filterNot { (it.kind.name to it.subject) in followedFindings }.map(::shown)
+        val today = todayAdvice(open, report, latest, daily)
+        val wanted = (today + daily?.longer?.advice.orEmpty().filterNot { fine(current, it) })
+            .filterNot { a -> measuring.any { matches(it, a) } || hiddenByReaction(daily?.reactions.orEmpty(), a) }
+        val advice = AdviceRules.distinct(wanted).map { a ->
+                val finding = shownFindings.firstOrNull { it.kind == a.finding && it.key == a.subject }
+            AdviceUi(a, names[a.subject] ?: a.subject, resolved[a.subject]?.packageName, finding?.strong == true, finding)
+        }
+        val followed = results.map { (r, result) ->
+            FollowedUi(
+                r.id, Metric.valueOf(r.metric), Rule.valueOf(r.rule), FindingKind.entries.firstOrNull { it.name == r.finding },
+                r.subject, names[r.subject] ?: r.subject, resolved[r.subject]?.packageName,
+                LocalDate.ofEpochDay(r.epochDay), result,
+            )
+        }
         return StartUiState(
             loading = false,
             nowMs = clock(),
@@ -271,7 +362,7 @@ class MainViewModel(
             drainPerHour = report.drainPercentPerHour,
             drainScreenOffPerHour = report.drainScreenOffPercentPerHour,
             checkinFailure = read.last().checkinFailure,
-            findings = open.map(::shown),
+            findings = shownFindings,
             hiddenFindings = hidden.map(::shown),
             fine = fine,
             timeline = timeline,
@@ -284,8 +375,53 @@ class MainViewModel(
             sectionReport = section,
             names = names,
             health = health,
+            advice = advice,
+            followed = followed,
+            adviceMissingDays = daily?.longer?.missingDays,
         )
     }
+
+    /** The reactions that are being followed with what the days since show; rows of unknown names are left out. */
+    private fun followResults(daily: Known?): List<Pair<ReactionEntity, FollowResult>> =
+        daily?.reactions.orEmpty()
+            .filter { r ->
+                r.kind == FOLLOWED && Metric.entries.any { it.name == r.metric } && Rule.entries.any { it.name == r.rule }
+            }
+            .map { it to FollowUp.judge(it.measured, daily?.ratesAfter?.get(it.id).orEmpty()) }
+
+    /** One recommendation for each open finding, compared with the days of the same level and source. */
+    private suspend fun todayAdvice(
+        open: List<Finding>, report: Report, latest: SnapshotEntity, daily: Known?,
+    ): List<Advice> {
+        if (open.isEmpty()) return emptyList()
+        val comparable = daily?.longer?.takeIf {
+            it.accessLevel == report.level.name && (report.level != Level.DEEP || it.powerSource == latest.powerSource)
+        }
+        val days = comparable?.days.orEmpty()
+        val own = if (days.isEmpty()) emptyMap() else open.map { it.subject }.distinct().associateWith { source.own(it, today()) }
+        return AdviceRules.today(open, report.apps, open.first().windowMs, { own[it].orEmpty() }, days)
+    }
+
+    /** What was called fine counts for every span. Those of today have been filtered with their findings. */
+    private fun fine(marks: FindingMarks.Marks, advice: Advice): Boolean =
+        marks.isFine(fineKind(advice), advice.subject)
+
+    private fun matches(reaction: ReactionEntity, advice: Advice) =
+        reaction.rule == advice.rule.name && reaction.subject == advice.subject && reaction.finding == advice.finding?.name
+
+    /** A week stays hidden for 7 days, four weeks for 28; today's findings are hidden by [FindingMarks]. */
+    private fun hiddenByReaction(reactions: List<ReactionEntity>, advice: Advice): Boolean {
+        val days = when (advice.span) {
+            Span.TODAY -> return false
+            Span.WEEK -> 7
+            Span.LONG -> 28
+        }
+        val today = today().toEpochDay()
+        return reactions.any { it.kind == HIDDEN && matches(it, advice) && today - it.epochDay < days }
+    }
+
+    private fun fineKind(advice: Advice): FindingKind = advice.finding
+        ?: if (advice.rule == Rule.WEAK_SIGNAL) FindingKind.MODEM_ACTIVE else FindingKind.BACKGROUND_CPU
 
     /**
      * What the battery holds today: as Android learned it, else the median of the last larger charges and
@@ -440,6 +576,8 @@ class MainViewModel(
 
         private const val KEY_SELECTION = "selection"
         private const val KEY_TAB = "tab"
+        private const val HIDDEN = "HIDDEN"
+        private const val FOLLOWED = "FOLLOWED"
 
         val Factory = viewModelFactory {
             initializer {
