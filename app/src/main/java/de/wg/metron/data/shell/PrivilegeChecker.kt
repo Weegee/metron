@@ -22,6 +22,11 @@ object PrivilegeChecker {
 
     fun hasInteractAcrossUsers(context: Context): Boolean = granted(context, INTERACT_ACROSS_USERS)
 
+    /** All four reading rights, each as a permission: what `pm grant` gives, whatever usage access says. */
+    fun hasAllGrants(context: Context): Boolean =
+        hasDump(context) && hasBatteryStats(context) && hasInteractAcrossUsers(context) &&
+            granted(context, Manifest.permission.PACKAGE_USAGE_STATS)
+
     fun hasUsageStats(context: Context): Boolean {
         val appOps = context.getSystemService(AppOpsManager::class.java) ?: return false
         val mode = try {

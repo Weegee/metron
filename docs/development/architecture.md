@@ -20,6 +20,8 @@ Metron is useful without any grant; each level adds data.
 1. **adb grant** (first choice: it survives restarts and needs no running service). Four grants, given once from a
    computer: `DUMP`, `BATTERY_STATS`, `PACKAGE_USAGE_STATS` and `INTERACT_ACROSS_USERS`. Metron then runs
    `/system/bin/dumpsys batterystats --checkin` and `--usage` in its own process with `ProcessBuilder`, no shell.
+   With Shizuku running, Metron gives itself the four rights after the person confirms (`data/SelfGrant.kt`);
+   `BuildConfig.APPLICATION_ID` fixes the package in these commands.
 2. **Shizuku**: Metron binds `ShellUserService` as a Shizuku user service with shell rights. The service runs only
    commands from the fixed list `CommandId`; only the command number, a package name and a UID cross the binder,
    never command text.

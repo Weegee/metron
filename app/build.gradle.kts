@@ -30,6 +30,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     // Google Play's encrypted list of libraries: only Google can read it, and F-Droid refuses an APK with it.
     dependenciesInfo {

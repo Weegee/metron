@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.data
 
+import de.wg.metron.BuildConfig
 import de.wg.metron.data.shell.CommandId
 import de.wg.metron.data.shell.ShellTarget
 import org.junit.Assert.assertEquals
@@ -10,6 +11,7 @@ import org.junit.Test
 
 class CommandIdTest {
     private val cmd = "/system/bin/cmd"
+    private val pm = "/system/bin/pm"
     private val app = ShellTarget("org.example.app", 10123)
 
     @Test
@@ -29,6 +31,10 @@ class CommandIdTest {
                 listOf(cmd, "netpolicy", "list", "restrict-background-whitelist"),
                 listOf(cmd, "netpolicy", "add", "restrict-background-blacklist", "{uid}"),
                 listOf(cmd, "netpolicy", "remove", "restrict-background-blacklist", "{uid}"),
+                listOf(pm, "grant", "de.wg.metron", "android.permission.DUMP"),
+                listOf(pm, "grant", "de.wg.metron", "android.permission.BATTERY_STATS"),
+                listOf(pm, "grant", "de.wg.metron", "android.permission.PACKAGE_USAGE_STATS"),
+                listOf(pm, "grant", "de.wg.metron", "android.permission.INTERACT_ACROSS_USERS"),
             ),
             CommandId.entries.map { it.argv },
         )
@@ -47,6 +53,17 @@ class CommandIdTest {
         assertNull(CommandId.BACKGROUND_OP.argvFor(null))
         assertNull(CommandId.BACKGROUND_OP.argvFor(ShellTarget("org.example.app;reboot", 10123)))
         assertNull(CommandId.DATA_BLOCK.argvFor(ShellTarget("org.example.app", 1000)))
+    }
+
+    @Test
+    fun theGrantsNameOnlyMetronAndTakeNoTarget() {
+        assertEquals(4, CommandId.GRANTS.size)
+        CommandId.GRANTS.forEach { command ->
+            assertEquals(command.argv, command.argvFor(null))
+            assertEquals(command.argv, command.argvFor(app))
+            assertEquals(BuildConfig.APPLICATION_ID, command.argv[2])
+            assertTrue(command.argv.none { "{package}" in it || it == app.packageName })
+        }
     }
 
     @Test
