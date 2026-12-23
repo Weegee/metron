@@ -4,6 +4,12 @@ All notable changes to Metron are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- Recommendations open the fitting settings page. With Shizuku, Metron restricts an app or its background data after
+  you confirm, and takes it back.
+- Apps that must keep running, such as your VPN or phone app, get no recommendation.
+
 ## 0.2.0 - 2026-12-23
 
 - The Findings page says what helps: recommendations for today, 7 days and from 4 weeks on, each with the measured and

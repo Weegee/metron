@@ -8,18 +8,19 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-/** Schema 4. A later schema needs a migration; never a destructive fallback. */
+/** Schema 5. A later schema needs a migration; never a destructive fallback. */
 @Database(
     entities = [
         SnapshotEntity::class, UidTotalEntity::class, AppUsageEntity::class, SystemTotalEntity::class, KnownAppEntity::class,
-        CapacityRunEntity::class, DayEntity::class, AppDayEntity::class, ReactionEntity::class,
+        CapacityRunEntity::class, DayEntity::class, AppDayEntity::class, ReactionEntity::class, SettingChangeEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 abstract class MetronDatabase : RoomDatabase() {
     abstract fun snapshots(): SnapshotDao
     abstract fun days(): DayDao
+    abstract fun changes(): ChangeDao
 
     companion object {
         const val FILE_NAME = "metron.db"
@@ -87,9 +88,21 @@ abstract class MetronDatabase : RoomDatabase() {
             }
         }
 
+        /** 0.2 to 0.3: the log of changed settings. */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `setting_change` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`setting` TEXT NOT NULL, `packageName` TEXT NOT NULL, `atMs` INTEGER NOT NULL, `stateBefore` " +
+                        "TEXT NOT NULL, `stateWanted` TEXT NOT NULL, `stateAfter` TEXT, `reactionId` INTEGER, " +
+                        "`undoneMs` INTEGER, `undoneHow` TEXT)",
+                )
+            }
+        }
+
         fun open(context: Context): MetronDatabase =
             Room.databaseBuilder(context.applicationContext, MetronDatabase::class.java, FILE_NAME)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .build()
     }
 }

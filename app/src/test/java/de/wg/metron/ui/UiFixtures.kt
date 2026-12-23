@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.ui
 
+import de.wg.metron.core.advice.SettingState
+import de.wg.metron.core.advice.Setting
 import de.wg.metron.core.advice.Span
 import de.wg.metron.core.advice.Rule
 import de.wg.metron.core.advice.Metric
@@ -231,6 +233,9 @@ object UiFixtures {
         id, metric, Rule.MORE_DATA, null, subject, name, subject, java.time.LocalDate.of(2026, 12, 12), result,
     )
 
+    /** A recommendation to restrict an app: its sheet opens the battery page. */
+    val restrict = advice(Span.TODAY, Rule.FINDING, "org.example.pods", Metric.JOBS, 420.0, 40.0, "LibrePods")
+
     /** One recommendation per span, one action that helped and one still being measured. */
     val advice = deep.copy(
         advice = listOf(
@@ -247,6 +252,27 @@ object UiFixtures {
         ),
         adviceMissingDays = 0,
     )
+
+    private fun changed(
+        id: Long, setting: Setting, app: String, name: String, atMs: Long, certain: Boolean, metric: Metric, result: FollowResult,
+    ) = ChangedUi(
+        id, setting, "org.example.$app", name, "org.example.$app", atMs, SettingState.ALLOWED, certain,
+        followed(id, "org.example.$app", name, metric, result),
+    )
+
+    /** With Shizuku: one change still being measured and an older one that helped. */
+    val changed = advice.copy(
+        canChange = true,
+        followed = emptyList(),
+        changes = listOf(
+            changed(11, Setting.BACKGROUND_USE, "music", "Music", now - 60 * MIN, true, Metric.POWER,
+                FollowResult.Measuring(5.0, 0, 7)),
+            changed(12, Setting.BACKGROUND_DATA, "store", "Store", now - 11 * 24 * 60 * MIN, true, Metric.BACKGROUND_DATA,
+                FollowResult.Less(4_000_000.0, 170_000.0)),
+        ),
+    )
+
+    val changedUnclear = changed.copy(changes = changed.changes.map { it.copy(certain = false) }.take(1))
 
     val adviceMissing = deep.copy(findings = emptyList(), adviceMissingDays = 9)
 

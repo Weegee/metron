@@ -46,7 +46,7 @@ class ShizukuBridge(private val context: Context) {
 
         const val PERMISSION_REQUEST_CODE = 1001
 
-        private const val SERVICE_VERSION = 4
+        private const val SERVICE_VERSION = 5
 
         private const val BIND_TIMEOUT_MS = 10_000L
         private const val DEFAULT_CMD_TIMEOUT_MS = 20_000L
@@ -228,7 +228,7 @@ class ShizukuBridge(private val context: Context) {
         return granted
     }
 
-    suspend fun run(command: CommandId, timeoutMs: Long = DEFAULT_CMD_TIMEOUT_MS): RunResult =
+    suspend fun run(command: CommandId, target: ShellTarget? = null, timeoutMs: Long = DEFAULT_CMD_TIMEOUT_MS): RunResult =
         withContext(Dispatchers.IO) {
             if (!isRunning()) {
                 return@withContext RunResult.Error("Shizuku is not running", Failure.NOT_RUNNING)
@@ -246,7 +246,7 @@ class ShizukuBridge(private val context: Context) {
                     Failure.BIND_FAILED
                 )
 
-            val first = execute(binder, command, timeoutMs)
+            val first = execute(binder, command, target, timeoutMs)
             if (first !is RunResult.Error || first.reason != Failure.TRANSPORT) {
                 return@withContext first
             }
@@ -254,15 +254,15 @@ class ShizukuBridge(private val context: Context) {
             Log.d(TAG, "Retrying after transport failure: ${first.message}")
             binderRef.set(null)
             val fresh = ensureBound() ?: return@withContext first
-            execute(fresh, command, timeoutMs)
+            execute(fresh, command, target, timeoutMs)
         }
 
-    private suspend fun execute(binder: IBinder, command: CommandId, timeoutMs: Long): RunResult {
+    private suspend fun execute(binder: IBinder, command: CommandId, target: ShellTarget?, timeoutMs: Long): RunResult {
         if (!binder.isBinderAlive) {
             return RunResult.Error("Helper service is no longer alive", Failure.TRANSPORT)
         }
         return try {
-            runViaPipe(binder, command, timeoutMs)
+            runViaPipe(binder, command, target, timeoutMs)
                 ?: RunResult.Error("Helper service refused the command", Failure.TRANSPORT)
         } catch (ce: CancellationException) {
             throw ce
@@ -272,7 +272,9 @@ class ShizukuBridge(private val context: Context) {
         }
     }
 
-    private suspend fun runViaPipe(binder: IBinder, command: CommandId, timeoutMs: Long): RunResult? {
+    private suspend fun runViaPipe(
+        binder: IBinder, command: CommandId, target: ShellTarget?, timeoutMs: Long,
+    ): RunResult? {
         val pipe = ParcelFileDescriptor.createPipe()
         val readSide = pipe[0]
         val writeSide = pipe[1]
@@ -282,6 +284,8 @@ class ShizukuBridge(private val context: Context) {
             val reply = Parcel.obtain()
             try {
                 data.writeInt(command.ordinal)
+                data.writeString(target?.packageName)
+                data.writeInt(target?.uid ?: -1)
                 data.writeLong(timeoutMs)
                 writeSide.writeToParcel(data, 0)
                 if (!binder.transact(ShellUserService.TRANSACTION_RUN_PIPE, data, reply, 0)) {

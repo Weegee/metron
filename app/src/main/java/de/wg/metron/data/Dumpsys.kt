@@ -119,7 +119,7 @@ class DefaultDumpsysRunner(
 
     private suspend fun viaShizuku(command: CommandId): DumpResult {
         val start = clock()
-        return when (val result = shizuku.run(command, TIMEOUT_MS)) {
+        return when (val result = shizuku.run(command, timeoutMs = TIMEOUT_MS)) {
             is ShizukuBridge.RunResult.Success -> judge(result.output, DeepSource.SHIZUKU, clock() - start)
             is ShizukuBridge.RunResult.Error -> DumpResult.Failure(
                 when (result.reason) {

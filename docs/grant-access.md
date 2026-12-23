@@ -39,6 +39,9 @@ the battery health where the phone reports one. The grants stay after restarts.
 
 After each restart of the phone, start Shizuku and connect again.
 
+With Shizuku, Metron can also [change two settings of an app](findings.md#change-a-setting-from-metron), each time
+only after you confirm.
+
 ## Check it
 
 The row "Deep values missing" is gone. The **Overview** page draws the ring "Battery use" and shows the
@@ -52,7 +55,8 @@ permission: the values stay on the phone until you export them.
 
 ## Take it back
 
-Revoke the grants, or uninstall Metron:
+First take back the settings Metron changed, under **Findings › Followed**. Then revoke the grants, or uninstall
+Metron:
 
 ```sh
 adb shell pm revoke de.wg.metron android.permission.DUMP

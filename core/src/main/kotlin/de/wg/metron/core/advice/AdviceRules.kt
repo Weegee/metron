@@ -23,7 +23,7 @@ object AdviceRules {
 
     private fun valid(days: List<DayFacts>) = days.filter { it.lengthMs >= L.MIN_DAY_MS }.sortedBy { it.day }
 
-    private fun metricOf(kind: FindingKind): Metric = when (kind) {
+    internal fun metricOf(kind: FindingKind): Metric = when (kind) {
         FindingKind.BACKGROUND_CPU -> Metric.CPU
         FindingKind.STUCK_WAKELOCK, FindingKind.LONG_WAKELOCKS -> Metric.WAKELOCK
         FindingKind.FREQUENT_WAKEUPS -> Metric.WAKEUPS

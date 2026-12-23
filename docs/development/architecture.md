@@ -21,10 +21,23 @@ Metron is useful without any grant; each level adds data.
    computer: `DUMP`, `BATTERY_STATS`, `PACKAGE_USAGE_STATS` and `INTERACT_ACROSS_USERS`. Metron then runs
    `/system/bin/dumpsys batterystats --checkin` and `--usage` in its own process with `ProcessBuilder`, no shell.
 2. **Shizuku**: Metron binds `ShellUserService` as a Shizuku user service with shell rights. The service runs only
-   commands from the fixed list `CommandId`; only the command number crosses the binder, never text.
+   commands from the fixed list `CommandId`; only the command number, a package name and a UID cross the binder,
+   never command text.
 
 Both ways end in `DefaultDumpsysRunner`, which caps the output at 32 MiB, stops after 20 s and rejects outputs with
 the error markers of `DumpOutput`.
+
+## Changing a setting
+
+`change/SettingChanges` writes the row of a change before the first command and only closes it once the old state is
+read again. `SettingControl` reads and sets two settings of one app through the fixed commands of `CommandId`; the helper checks
+the package name and UID (`ShellTarget`) again and passes each as one argument. Only apps of the first user.
+
+- Taking a restriction back sets appops to `allow`, never `default`: Android kept the app restricted for over an hour
+  after `default`, although appops showed it.
+- Battery use is appops and the list exempt from battery optimisation together, as in Android Settings: a listed app
+  stays free despite `ignore`.
+- After a change the level Android acts on (`am get-bg-restriction-level`) is read too, because it follows with a delay.
 
 ## Counters and charge
 
@@ -33,12 +46,13 @@ The checkin gives the counters (times, bytes, alarms) and the package names, `--
 the next good one, or a charge, the app shows the last good snapshot with its time (`upToLastDeep`). Each snapshot
 stores the source of its charge (`USAGE` or `CHECKIN`); a range only subtracts and adds snapshots of one source.
 
-The database is at schema 4 (`app/schemas/`). Migration 1 to 2 keeps all rows; the charge values of 0.1.1 have no
+The database is at schema 5 (`app/schemas/`). Migration 1 to 2 keeps all rows; the charge values of 0.1.1 have no
 source and are not used, and its times on screen from the usage statistics are set to 0, because they were counted
 several times over. Migration 2 to 3 adds what tells new statistics from older ones (`startsNewStatistics` in
 `core/.../analysis/Windows.kt`): their age (`bt` totalRealtime), the time since the phone started and the kernel's boot id.
 Rows without these are compared by their counters.
 Migration 3 to 4 adds the reception times and the tables `day`, `app_day` and `reaction`; nothing is changed or dropped.
+Migration 4 to 5 adds the table `setting_change`, the log of what Metron changed; nothing else is touched.
 
 ## Daily values
 

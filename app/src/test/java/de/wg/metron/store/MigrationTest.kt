@@ -4,9 +4,11 @@ package de.wg.metron.store
 import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,7 +46,10 @@ class MigrationTest {
 
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.databaseBuilder(context, MetronDatabase::class.java, NAME)
-            .addMigrations(MetronDatabase.MIGRATION_1_2, MetronDatabase.MIGRATION_2_3, MetronDatabase.MIGRATION_3_4)
+            .addMigrations(
+                MetronDatabase.MIGRATION_1_2, MetronDatabase.MIGRATION_2_3, MetronDatabase.MIGRATION_3_4,
+                MetronDatabase.MIGRATION_4_5,
+            )
             .allowMainThreadQueries().build()
         runBlocking {
             val dao = db.snapshots()
@@ -77,7 +82,8 @@ class MigrationTest {
 
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.databaseBuilder(context, MetronDatabase::class.java, NAME)
-            .addMigrations(MetronDatabase.MIGRATION_2_3, MetronDatabase.MIGRATION_3_4).allowMainThreadQueries().build()
+            .addMigrations(MetronDatabase.MIGRATION_2_3, MetronDatabase.MIGRATION_3_4, MetronDatabase.MIGRATION_4_5)
+            .allowMainThreadQueries().build()
         runBlocking {
             val row = db.snapshots().latest()!!
             assertEquals("USAGE", row.powerSource)
@@ -115,7 +121,7 @@ class MigrationTest {
 
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.databaseBuilder(context, MetronDatabase::class.java, NAME)
-            .addMigrations(MetronDatabase.MIGRATION_3_4).allowMainThreadQueries().build()
+            .addMigrations(MetronDatabase.MIGRATION_3_4, MetronDatabase.MIGRATION_4_5).allowMainThreadQueries().build()
         runBlocking {
             val dao = db.snapshots()
             val row = dao.latest()!!
@@ -134,7 +140,37 @@ class MigrationTest {
     }
 
     @Test
-    fun fromOneToFour() {
+    fun fromFourToFiveKeepsTheData() {
+        helper.createDatabase(NAME, 4).apply {
+            execSQL(
+                "INSERT INTO day (epochDay, accessLevel, lengthMs, levelDrop) VALUES (20000, 'USAGE', 1000, 10)",
+            )
+            execSQL(
+                "INSERT INTO app_day (epochDay, appKey, onScreenMs, foregroundServiceMs, mobileBytes, wifiBytes, " +
+                    "mobileBackgroundBytes) VALUES (20000, 'org.example.app', 1, 2, 3, 4, 5)",
+            )
+            execSQL(
+                "INSERT INTO reaction (id, kind, span, rule, metric, subject, atMs, epochDay, measured) " +
+                    "VALUES (1, 'FOLLOWED', 'WEEK', 'MORE_DATA', 'BACKGROUND_DATA', 'org.example.app', 1000, 20000, 5.0)",
+            )
+            close()
+        }
+        helper.runMigrationsAndValidate(NAME, 5, true, MetronDatabase.MIGRATION_4_5).close()
+
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.databaseBuilder(context, MetronDatabase::class.java, NAME)
+            .addMigrations(MetronDatabase.MIGRATION_4_5).allowMainThreadQueries().build()
+        runBlocking {
+            assertEquals(20000L, db.days().lastDay())
+            assertEquals(1, db.days().appDays("org.example.app", 0, 30_000).size)
+            assertEquals(1L, db.days().observeReactions().first().single().id)
+            assertTrue(db.changes().observeOpen().first().isEmpty())
+        }
+        db.close()
+    }
+
+    @Test
+    fun fromOneToFive() {
         helper.createDatabase(NAME, 1).apply {
             execSQL(
                 "INSERT INTO snapshot (id, timeMs, levelPercent, plugged, screenOn, accessLevel) VALUES (1, 1000, 64, 0, 1, 'BASIC')",
@@ -142,7 +178,8 @@ class MigrationTest {
             close()
         }
         helper.runMigrationsAndValidate(
-            NAME, 4, true, MetronDatabase.MIGRATION_1_2, MetronDatabase.MIGRATION_2_3, MetronDatabase.MIGRATION_3_4,
+            NAME, 5, true, MetronDatabase.MIGRATION_1_2, MetronDatabase.MIGRATION_2_3, MetronDatabase.MIGRATION_3_4,
+            MetronDatabase.MIGRATION_4_5,
         ).close()
     }
 

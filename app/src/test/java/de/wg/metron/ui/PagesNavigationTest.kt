@@ -29,6 +29,9 @@ import de.wg.metron.store.MetronDatabase
 import de.wg.metron.store.SnapshotRepository
 import java.io.File
 import kotlinx.coroutines.runBlocking
+import android.provider.Settings
+import org.robolectric.Shadows.shadowOf
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Rule
@@ -145,6 +148,19 @@ class PagesNavigationTest {
         compose.onNodeWithText(text(R.string.advice_done_note)).assertExists()
         compose.onNodeWithText(text(R.string.action_undo)).performClick()
         waitFor(row())
+    }
+
+    @Test
+    fun theSheetOpensTheAppInfoAndStaysForDone() {
+        page(R.string.page_findings).performClick()
+        open()
+        compose.onNodeWithText(context.getString(R.string.fix_open_info, "org.example.music")).performClick()
+        compose.waitForIdle()
+        assertEquals(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            shadowOf(compose.activity).nextStartedActivity?.action,
+        )
+        compose.onNodeWithText(text(R.string.advice_done)).assertExists()
     }
 
     @Test

@@ -46,7 +46,11 @@ class StoreScreenshotTest {
             advice = UiFixtures.advice.advice.map { a ->
                 a.copy(name = neutral[a.advice.subject] ?: a.name, strong = false, finding = a.finding?.let { listOf(it).renamed().single() })
             },
-            followed = UiFixtures.advice.followed.map { it.copy(name = neutral[it.subject] ?: it.name) })
+            followed = UiFixtures.advice.followed.map { it.copy(name = neutral[it.subject] ?: it.name) },
+            changes = UiFixtures.changed.changes.map { c ->
+                val name = neutral[c.subject] ?: c.name
+                c.copy(name = name, follow = c.follow?.copy(name = name))
+            })
 
     private fun List<AppRow>.neutral() = map { it.copy(name = neutral[it.iconPackage] ?: it.name) }
 
@@ -54,7 +58,8 @@ class StoreScreenshotTest {
     fun everyListedAppHasANeutralName() {
         val shown = UiFixtures.deep.renamed().apps.filter { !it.androidService }.map { it.name }
         assertEquals(emptyList<String>(), shown - neutral.values.toSet())
-        val advised = UiFixtures.deep.renamed().let { s -> s.advice.map { it.advice.subject to it.name } + s.followed.map { it.subject to it.name } }
+        val advised = UiFixtures.deep.renamed().let { s -> s.advice.map { it.advice.subject to it.name } + s.followed.map { it.subject to it.name } +
+            s.changes.map { it.subject to it.name } }
         assertEquals(emptyList<String>(), advised.filter { it.first != "system" }.map { it.second } - neutral.values.toSet())
     }
 

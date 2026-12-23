@@ -12,6 +12,8 @@ limits are in `core/src/main/kotlin/de/wg/metron/core/analysis/Thresholds.kt`, e
 - Findings are ordered by how far the value is above its limit; at twice the limit the card stands out more. A
   service that keeps running never does. An app that offers a VPN gets no card for its long service and no
   recommendation of any kind: a VPN has to keep running.
+  Metron itself, Shizuku, parts of Android, your phone and SMS app and device admins get no recommendation either,
+  but their findings stay visible.
 - An app that was removed gets neither a card nor a recommendation. What you followed stays under **Followed**.
 - With deep values Android counts CPU time, jobs, GPS and data only while the phone runs on battery, and wakelocks
   and wake-up alarms only while the screen is off too.
@@ -27,8 +29,27 @@ opens a sheet with these answers:
 - **Hide**: today's until the phone comes off the charger the next time, a week's for 7 days, a longer one for 4
   weeks. Today's returns earlier when it gets twice as bad; below the list the page says how many are hidden.
 
+- **Open ... page**: the sheet opens the settings page that fits the recommendation, and the next best one where the
+  phone lacks it. There you change the setting yourself, then come back and tap **Done, measure again**.
+
 **Undo** takes an answer back. The answers only change what the app shows: the [export](export.md) still names every
 finding.
+
+## Change a setting from Metron
+
+Without Shizuku, the sheet opens the settings page and you change the setting yourself.
+
+With [Shizuku connected](grant-access.md#unlock-deep-values-with-shizuku), **Restrict …** and **Turn off …** do it for
+you, after a question that says what changes and what stops working:
+
+- battery use of an app in the background
+- background data of an app
+
+Protected apps (see the rules above) are never offered. Metron reads the setting again and says so when Android did
+not take it over. Each change is listed under **Followed**, with the result after 7 days and **Take back**, which
+returns the setting as it was.
+
+**Before you uninstall Metron, take back what you do not want to keep:** the settings stay with Android.
 
 ## Recommendations
 

@@ -2,14 +2,36 @@
 package de.wg.metron.data.shell
 
 /**
- * The only commands the Shizuku helper runs. Only the ordinal crosses the binder; the helper never runs
- * text it receives, and there is no `sh -c`.
+ * The only commands the Shizuku helper runs. Only the ordinal, a package name and a UID cross the binder; the helper
+ * never runs text it receives, and there is no `sh -c`. New entries go to the end.
  */
 enum class CommandId(val argv: List<String>) {
     BATTERYSTATS_CHECKIN(listOf("/system/bin/dumpsys", "batterystats", "--checkin")),
-    BATTERYSTATS_USAGE(listOf("/system/bin/dumpsys", "batterystats", "--usage"));
+    BATTERYSTATS_USAGE(listOf("/system/bin/dumpsys", "batterystats", "--usage")),
+    BACKGROUND_OP(listOf("/system/bin/cmd", "appops", "get", "{package}", "RUN_ANY_IN_BACKGROUND")),
+    BACKGROUND_OP_IGNORE(listOf("/system/bin/cmd", "appops", "set", "{package}", "RUN_ANY_IN_BACKGROUND", "ignore")),
+    // Never "default": Android keeps the app restricted for over an hour then, although appops shows "default".
+    BACKGROUND_OP_ALLOW(listOf("/system/bin/cmd", "appops", "set", "{package}", "RUN_ANY_IN_BACKGROUND", "allow")),
+    RESTRICTION_LEVEL(listOf("/system/bin/am", "get-bg-restriction-level", "{package}")),
+    EXEMPT_LIST(listOf("/system/bin/cmd", "deviceidle", "whitelist")),
+    EXEMPT_ADD(listOf("/system/bin/cmd", "deviceidle", "whitelist", "+{package}")),
+    EXEMPT_REMOVE(listOf("/system/bin/cmd", "deviceidle", "whitelist", "-{package}")),
+    DATA_BLOCKED_LIST(listOf("/system/bin/cmd", "netpolicy", "list", "restrict-background-blacklist")),
+    DATA_FREE_LIST(listOf("/system/bin/cmd", "netpolicy", "list", "restrict-background-whitelist")),
+    DATA_BLOCK(listOf("/system/bin/cmd", "netpolicy", "add", "restrict-background-blacklist", "{uid}")),
+    DATA_UNBLOCK(listOf("/system/bin/cmd", "netpolicy", "remove", "restrict-background-blacklist", "{uid}"));
+
+    /** The arguments with [target] filled in; null when the command needs an app and [target] is missing or invalid. */
+    fun argvFor(target: ShellTarget?): List<String>? {
+        if (argv.none { PACKAGE in it || UID in it }) return argv
+        val app = target?.takeIf { it.isValid } ?: return null
+        return argv.map { it.replace(PACKAGE, app.packageName).replace(UID, app.uid.toString()) }
+    }
 
     companion object {
+        private const val PACKAGE = "{package}"
+        private const val UID = "{uid}"
+
         /** The command for a number from the binder, or null for an unknown number. */
         fun fromOrdinal(ordinal: Int): CommandId? = entries.getOrNull(ordinal)
     }

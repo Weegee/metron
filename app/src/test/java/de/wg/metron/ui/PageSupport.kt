@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.ui
 
+import de.wg.metron.core.advice.Setting
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import de.wg.metron.core.advice.page
 import org.robolectric.Shadows.shadowOf
 
 /** The pages with nothing to do on a tap, for tests and renders. */
@@ -27,8 +29,12 @@ fun Battery(state: StartUiState) = BatteryPage(state, PageActions()) {}
 fun Settings(state: StartUiState) = SettingsPage(state, {}, {}, {}, {}, {})
 
 @Composable
-fun AdviceSheetOf(index: Int) = Sheet {
-    AdviceSheet(UiFixtures.advice.advice[index], Format(LocalContext.current), UiFixtures.now, {}, {}, {}, {})
+fun AdviceSheetOf(index: Int) = AdviceSheetOf(UiFixtures.advice.advice[index])
+
+@Composable
+fun AdviceSheetOf(a: AdviceUi, canChange: Boolean = false) = Sheet {
+    val onChange: ((Setting) -> Unit)? = if (canChange) ({}) else null
+    AdviceSheet(a, Format(LocalContext.current), UiFixtures.now, {}, {}, {}, {}, a.advice.page, {}, onChange)
 }
 
 /** Installs invented apps: one that is not installed counts as removed and gets no recommendation. */

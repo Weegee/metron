@@ -36,6 +36,9 @@ For that, Metron keeps daily values: two years unless you choose otherwise, with
 
 Change settings for one app or the whole system from inside Metron.
 
+A recommendation opens the fitting settings page. With Shizuku, Metron restricts an app's battery use or data in the
+background after you confirm, and takes each change back.
+
 ## What stays
 
 - No internet permission: your data stays on the phone unless you export it.
