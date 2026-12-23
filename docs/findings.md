@@ -82,9 +82,9 @@ that was weak only on workdays or only at the weekend is measured on those days 
 weeks. Battery use is only compared between days whose values come from the same source of Android. Other reasons for
 the change are possible. **Stop following** in that line's sheet ends the measurement; **Undo** brings it back.
 
-## What "not proven" means
+## What "saving not proven" means
 
-A recommendation marked **not proven** does something known, but we found no measurement of how much battery it saves
+A recommendation marked **saving not proven** does something known, but we found no measurement of how much battery it saves
 on a current phone. That is not the same as saving nothing. Today every recommendation carries the mark.
 
 | Recommendation | What it does | Saving |

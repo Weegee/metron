@@ -541,7 +541,7 @@
     <string name="advice_weak_cost">An diesen Tagen brauchte Mobilfunk %1$s des Akkus, an den anderen %2$s.</string>
     <string name="advice_unproven">Nicht belegt: Wir haben keine Messung gefunden, wie viel das spart. Ob es hilft, misst Metron bei dir nach.</string>
     <string name="advice_unproven_unchecked">Nicht belegt: Wir haben keine Messung gefunden, wie viel das spart.</string>
-    <string name="advice_unproven_short">nicht belegt</string>
+    <string name="advice_unproven_short">Ersparnis nicht belegt</string>
     <string name="advice_done">Erledigt, nachmessen</string>
     <string name="advice_done_note">Ab 7 Tagen mit Werten steht unter „Befolgt“ ein vorläufiges Ergebnis, ab 28 Tagen das volle.</string>
     <string name="fix_open_battery">Akkuseite von %1$s öffnen</string>

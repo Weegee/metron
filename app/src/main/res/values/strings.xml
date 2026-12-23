@@ -541,7 +541,7 @@
     <string name="advice_weak_cost">On those days the mobile network took %1$s of the battery, on the others %2$s.</string>
     <string name="advice_unproven">Not proven: we found no measurement of how much this saves. Metron checks on your phone whether it helps.</string>
     <string name="advice_unproven_unchecked">Not proven: we found no measurement of how much this saves.</string>
-    <string name="advice_unproven_short">not proven</string>
+    <string name="advice_unproven_short">saving not proven</string>
     <string name="advice_done">Done, measure again</string>
     <string name="advice_done_note">From 7 days with values, \"Followed\" shows a provisional result, from 28 days the full one.</string>
     <string name="fix_open_battery">Open battery page of %1$s</string>

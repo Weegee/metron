@@ -17,7 +17,7 @@ All notable changes to Metron are listed here. The format follows
 - Once Shizuku is connected, Metron can keep the reading rights after you confirm: use per app then stays after a
   restart.
 - Alarm clock and calendar apps are never offered for restricting, and the question names alarms and health apps.
-- Recommendations without a measured saving are marked "not proven", and stopping an app names what stops with it.
+- Recommendations without a measured saving are marked "saving not proven", and stopping an app names what stops with it.
 - Results under Followed are provisional with a day count until they rest on 28 days.
 
 ## 0.2.0 - 2026-12-23

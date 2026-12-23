@@ -59,9 +59,9 @@ class AdviceSource(private val dao: DayDao) {
             .map { AppDay(LocalDate.ofEpochDay(it.epochDay), it.values()) }
 
     /**
-     * The daily rates of the reaction's metric on the first [AdviceLimits.FOLLOW_FULL_DAYS] valid days after it, however long they take:
-     * a weekend has only two, and days are missing while the phone is off or has less access. Charge is only compared
-     * with days of the source it was measured with.
+     * The daily rates of the reaction's metric on the first [AdviceLimits.FOLLOW_FULL_DAYS] valid days after it,
+     * however long they take: a weekend has only two, and days are missing while the phone is off or has less access.
+     * Charge is only compared with days of the source it was measured with.
      */
     suspend fun after(reaction: ReactionEntity, today: LocalDate): List<Double> {
         val metric = Metric.entries.firstOrNull { it.name == reaction.metric } ?: return emptyList()
