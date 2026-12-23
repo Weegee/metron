@@ -107,6 +107,9 @@ class PagesContentTest {
         restoration.setContent { MetronTheme { Findings(state) } }
         exists("App no. ", 3)
         assertEquals(7, openCount(state))
+        compose.onNodeWithContentDescription(
+            context.getString(R.string.advice_show_all_span, 7, context.getString(R.string.advice_week)),
+        ).assertExists()
         compose.onNodeWithText(context.getString(R.string.advice_show_all, 7)).assertHeightIsAtLeast(48.dp).performClick()
         exists("App no. 7", 1)
         exists(context.getString(R.string.advice_show_all, 7), 0)

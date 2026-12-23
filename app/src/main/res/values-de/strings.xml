@@ -430,7 +430,7 @@
     </plurals>
     <string name="findings_show">Zeigen</string>
     <string name="findings_fine_title">In Ordnung</string>
-    <string name="findings_fine_text">Dazu kommt kein Hinweis.</string>
+    <string name="findings_fine_text">Dazu kommen keine Hinweise oder Tipps.</string>
     <string name="findings_report_again">Wieder melden</string>
     <string name="findings_rule_modem">Mobilfunk aktiv bei Bildschirm aus</string>
     <string name="ring_title">Akkuverbrauch</string>
@@ -632,6 +632,7 @@
     <string name="app_advice_none">Nichts fällt auf: weder seit dem Laden noch in den letzten 4 Wochen.</string>
     <string name="app_advice_no_action">Zum Hinweis unten hat Metron keine Empfehlung.</string>
     <string name="advice_show_all">Alle %1$d zeigen</string>
+    <string name="advice_show_all_span">Alle %1$d zeigen, %2$s</string>
     <plurals name="advice_measuring">
         <item quantity="one">Wird gemessen, noch %1$d Tag</item>
         <item quantity="other">Wird gemessen, noch %1$d Tage</item>
@@ -894,12 +895,13 @@
     <string name="tip_about">etwa %1$s</string>
     <string name="tip_estimate">Geschätzt %1$s am Tag</string>
     <string name="tip_estimate_sheet">Geschätzt %1$s vom Akku am Tag</string>
-    <string name="tip_estimate_basis">Geschätzt aus Messungen an anderen Handys und aus deiner Nutzung.</string>
+    <string name="tip_estimate_basis">Geschätzt aus Messungen an anderen Handys und aus deiner Nutzung, auf 24 Stunden im Akkubetrieb gerechnet.</string>
     <string name="tip_proven">Belegt</string>
+    <string name="tip_unproven_title">Ersparnis nicht belegt</string>
     <string name="tip_unproven_text">Wir haben keine Messung gefunden, wie viel das spart.</string>
     <string name="tip_source_always_on">DXOMARK, 2022/23, unter anderem Pixel 7 Pro und iPhone 14 Pro Max: mit Always-on-Display etwa 36\u00a0mA statt 10\u00a0mA.</string>
     <string name="tip_source_refresh_study">Studie, noch nicht begutachtet, Galaxy S23 Ultra, 2026: 120\u00a0Hz braucht mehr Strom als 60\u00a0Hz.</string>
-    <string name="tip_source_refresh_test">Tom’s Guide, nachzulesen bei Android Central, Galaxy S20 Ultra, 2020: Der Akku hielt bei 120\u00a0Hz 9\u00a0Std. 13\u00a0Min., bei 60\u00a0Hz 11\u00a0Std. 58\u00a0Min.</string>
+    <string name="tip_source_refresh_test">Tom’s Guide, nachzulesen bei Android Central, Galaxy S20 Ultra, 2020: Der Akku hielt bei 120\u00a0Hz 9\u00a0h 13\u00a0min, bei 60\u00a0Hz 11\u00a0h 58\u00a0min</string>
     <string name="tip_source_brightness">Studie, noch nicht begutachtet, Galaxy S23 Ultra, 2026: Volle Helligkeit braucht deutlich mehr Energie als halbe.</string>
     <string name="tip_source_dark_university" formatted="false">Purdue University, 2021, Pixel 2, Moto Z3, Pixel 4 und 5: Dunkel spart bei mittlerer Helligkeit bis zu 9\u00a0%.</string>
     <string name="tip_source_dark_study">Studie, noch nicht begutachtet, Galaxy S23 Ultra, 2026: insgesamt 1,4\u00a0%.</string>

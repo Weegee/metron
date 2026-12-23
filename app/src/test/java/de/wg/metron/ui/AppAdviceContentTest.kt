@@ -116,6 +116,7 @@ class AppAdviceContentTest(private val lang: String) {
         onlyReason(0)
         exists(text(R.string.change_back), 1)
         exists(followedRow(), 1)
+        compose.onAllNodesWithText(text(R.string.advice_followed)).assertCountEquals(1)
     }
 
     @Test

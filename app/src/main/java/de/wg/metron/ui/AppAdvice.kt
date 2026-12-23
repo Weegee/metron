@@ -115,6 +115,7 @@ internal fun AppRecommendations(
             NoAdvice.NOTHING_FOR_FINDINGS -> Line(stringResource(R.string.app_advice_no_action))
             NoAdvice.NOTHING -> Line(stringResource(R.string.app_advice_none))
         }
+        if (advice.changes.isNotEmpty() || advice.followed.isNotEmpty()) SectionTitle(stringResource(R.string.advice_followed))
         if (advice.changes.isNotEmpty()) {
             ChangeCard(advice.changes.sortedByDescending { it.atMs }, format, detail.nowMs, actions.advice.takeBack,
                 Modifier.fillMaxWidth())

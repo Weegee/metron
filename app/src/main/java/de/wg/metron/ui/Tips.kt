@@ -216,7 +216,7 @@ internal fun TipSheet(tip: Tip, phone: PhoneState, format: Format, actions: TipA
             }
         }
         Column {
-            SectionTitle(stringResource(if (proven) R.string.tip_proven else R.string.advice_unproven_short))
+            SectionTitle(stringResource(if (proven) R.string.tip_proven else R.string.tip_unproven_title))
             if (!proven) Text(stringResource(R.string.tip_unproven_text), style = MaterialTheme.typography.bodyMedium)
             texts.sources.zip(tipLinks(kind)).forEach { (source, link) ->
                 Text(stringResource(source), style = MaterialTheme.typography.bodyMedium)
