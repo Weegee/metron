@@ -12,10 +12,13 @@ import de.wg.metron.data.DeepSource
 import de.wg.metron.data.DumpResult
 import de.wg.metron.data.DumpsysRunner
 import de.wg.metron.data.InstalledApp
+import de.wg.metron.data.PhoneStateReader
 import de.wg.metron.data.UidTraffic
 import de.wg.metron.store.AppsNoted
 import de.wg.metron.store.MetronDatabase
 import de.wg.metron.store.SnapshotRepository
+import de.wg.metron.store.TipChanges
+import de.wg.metron.store.TipMemory
 import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
@@ -86,6 +89,7 @@ class RunCostTest {
         bootId = { "boot" },
         installedApps = { appLists++; List(200) { InstalledApp(10_000 + it, "org.example.app$it", "App $it", true) } },
         appsNoted = AppsNoted(context.getSharedPreferences("run-cost", Context.MODE_PRIVATE)) { "same" },
+        noteTips = { TipChanges(db.tips(), TipMemory(context)).note(PhoneStateReader(context).readForChanges(), it) },
     )
 
     private class Cost(val commands: Int, val statements: Int, val appLists: Int, val usageReads: Int, val ms: Long)

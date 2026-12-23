@@ -45,7 +45,7 @@ class AdviceSource(private val dao: DayDao) {
     }
 
     /** The days of the nine weeks before [today] that have the level and source of the newest one; empty without any. */
-    private suspend fun comparable(today: LocalDate): List<DayEntity> {
+    internal suspend fun comparable(today: LocalDate): List<DayEntity> {
         val to = today.toEpochDay() - 1
         val all = dao.days(to - WEEKS * 7 + 1, to)
         val newest = all.lastOrNull { it.lengthMs > 0 } ?: return emptyList()

@@ -26,7 +26,6 @@ import de.wg.metron.store.SettingChangeEntity
 import de.wg.metron.R
 import de.wg.metron.core.analysis.Analysis
 import de.wg.metron.core.analysis.Capacity
-import de.wg.metron.core.analysis.CapacityRun
 import de.wg.metron.core.analysis.Finding
 import de.wg.metron.core.analysis.FindingKind
 import de.wg.metron.core.analysis.Level
@@ -59,6 +58,9 @@ import de.wg.metron.core.advice.Metric
 import de.wg.metron.core.advice.Rule
 import de.wg.metron.core.advice.Span
 import de.wg.metron.store.AdviceSource
+import de.wg.metron.store.chargeCapacityMah
+import de.wg.metron.store.learnedCapacityMah
+import de.wg.metron.store.newestRuns
 import de.wg.metron.store.ReactionEntity
 import kotlinx.coroutines.flow.distinctUntilChanged
 import java.io.IOException
@@ -644,20 +646,11 @@ class MainViewModel(
      * comes first, and after few cycles without such a report no percentage is shown.
      */
     private suspend fun health(rows: List<SnapshotEntity>, latest: SnapshotEntity): HealthUi {
-        val learned = (listOf(latest) + rows.asReversed())
-            .firstNotNullOfOrNull { row -> row.learnedCapacityMah?.takeIf { it in Capacity.PLAUSIBLE_MAH } }
-        // A run that ended after now was read under a wrong clock and would stay the newest.
-        val until = clock() + SnapshotRepository.CLOCK_TOLERANCE_MS
-        val runs = Capacity.newest(
-            repository.dao.capacityRuns().filter { it.endMs <= until }
-                .map { CapacityRun(it.endMs, it.points, it.capacityMah) },
-        )
+        val learned = learnedCapacityMah(rows, latest)
+        val runs = newestRuns(repository.dao.capacityRuns(), clock())
         val (capacity, source) = learned?.let { it to CapacitySource.LEARNED }
             ?: Capacity.median(runs)?.let { it to CapacitySource.RUNS }
-            ?: latest.chargeCounterUah?.takeIf { it > 0 && latest.levelPercent in 5..100 }
-                ?.let { (it / latest.levelPercent / 10).toInt() }
-                // Too little or too much for a battery: a placeholder or another unit, as in the Android emulator.
-                ?.takeIf { it in Capacity.PLAUSIBLE_MAH }?.let { it to CapacitySource.CHARGE }
+            ?: chargeCapacityMah(latest)?.let { it to CapacitySource.CHARGE }
             ?: (null to null)
         val entered = whenNew.entered.value
         // A battery that measures far more than the list says is another variant of the model.

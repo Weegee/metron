@@ -2,6 +2,7 @@
 package de.wg.metron.core.tips
 
 import de.wg.metron.core.advice.AdviceLimits
+import java.time.LocalDate
 import kotlin.math.sqrt
 import de.wg.metron.core.tips.TipLimits as L
 
@@ -33,6 +34,12 @@ sealed interface TipResult {
      */
     data class Undecided(override val days: Int, val atMostPercent: Double? = null) : Judged
 
+    /**
+     * [others] act on the same time, the screen on or off, and were changed or set back within the measured days: what
+     * the days show cannot be told apart, so no saving is named.
+     */
+    data class Mixed(val others: Set<TipKind>) : TipResult
+
     /** The days cannot show it, see [TipKind.measurable]. */
     data object NotMeasurable : TipResult
 }
@@ -50,8 +57,7 @@ object TipFollowUp {
     /** [before] and [after] leave out the day of the change. */
     fun judge(kind: TipKind, before: List<UseDay>, after: List<UseDay>, capacityMah: Double?): TipResult {
         if (!kind.measurable) return TipResult.NotMeasurable
-        val old = usable(before).takeLast(L.FOLLOW_DAYS)
-        val new = usable(after).take(L.FOLLOW_DAYS)
+        val (old, new) = judged(before, after)
         if (old.size < L.MIN_DAYS_BEFORE) return TipResult.NotEnoughBefore(old.size, L.MIN_DAYS_BEFORE)
         if (new.size < L.MIN_DAYS_AFTER) return TipResult.Measuring(new.size, L.MIN_DAYS_AFTER)
 
@@ -121,6 +127,16 @@ object TipFollowUp {
         }
     }
 
+    /** The first and the last day [judge] reads from [before] and [after]; null when it reads none. */
+    fun period(before: List<UseDay>, after: List<UseDay>): ClosedRange<LocalDate>? {
+        val (old, new) = judged(before, after)
+        val days = old + new
+        return if (days.isEmpty()) null else days.first().day..days.last().day
+    }
+
+    private fun judged(before: List<UseDay>, after: List<UseDay>) =
+        usable(before).takeLast(L.FOLLOW_DAYS) to usable(after).take(L.FOLLOW_DAYS)
+
     private fun usable(days: List<UseDay>) = days
         .filter {
             it.lengthMs >= AdviceLimits.MIN_DAY_MS && it.dischargeMah != null && it.screenOnMs != null &&
@@ -128,7 +144,8 @@ object TipFollowUp {
         }
         .sortedBy { it.day }
 
-    private fun actsWithScreenOff(kind: TipKind) = when (kind) {
+    /** Whether [kind] acts while the screen is off; the others act while it is on. */
+    fun actsWithScreenOff(kind: TipKind): Boolean = when (kind) {
         TipKind.ALWAYS_ON_DISPLAY, TipKind.WIFI_SCAN, TipKind.BLUETOOTH_SCAN -> true
         TipKind.REFRESH_RATE, TipKind.BRIGHTNESS, TipKind.DARK_THEME, TipKind.SCREEN_TIMEOUT -> false
     }

@@ -32,23 +32,42 @@ object TipRules {
             .sortedByDescending { it.saving?.highPercent ?: -1.0 }
     }
 
-    /** Whether the setting is not yet as suggested; a value that could not be read never counts. */
-    private fun suggested(kind: TipKind, state: PhoneState, days: List<UseDay>): Boolean = when (kind) {
-        TipKind.ALWAYS_ON_DISPLAY -> state.alwaysOn == true
+    /**
+     * Whether the setting is as the tip of [kind] suggests it; null: not readable, or, for the brightness, between what
+     * is named as bright and what is suggested.
+     */
+    fun asSuggested(kind: TipKind, state: PhoneState): Boolean? = when (kind) {
+        TipKind.ALWAYS_ON_DISPLAY -> state.alwaysOn?.not()
         TipKind.REFRESH_RATE -> {
             val peak = state.peakRefreshHz
             val max = state.maxRefreshHz
-            peak != null && max != null && minOf(peak, max) >= L.REFRESH_FROM_HZ
+            if (peak == null || max == null) null else minOf(peak, max) < L.REFRESH_FROM_HZ
         }
-        TipKind.BRIGHTNESS ->
-            state.brightnessAuto == false && state.brightnessShare?.let { it >= L.BRIGHT_FROM } == true
-        TipKind.DARK_THEME -> state.darkTheme == false && state.oled == true
-        TipKind.SCREEN_TIMEOUT ->
-            state.screenTimeoutMs?.let { it > L.LONG_TIMEOUT_MS } == true &&
-                perDay(days) { it.screenOnMs?.toDouble() }?.let { it >= L.TIMEOUT_MIN_SCREEN_MS } == true
-        TipKind.WIFI_SCAN -> state.wifiScanAlways == true
-        TipKind.BLUETOOTH_SCAN -> state.bluetoothScanAlways == true
+        TipKind.BRIGHTNESS -> brightnessAsSuggested(state)
+        // Without an OLED display the dark theme saves nothing, so it says nothing there.
+        TipKind.DARK_THEME -> state.darkTheme.takeIf { state.oled == true }
+        TipKind.SCREEN_TIMEOUT -> state.screenTimeoutMs?.let { it <= L.LONG_TIMEOUT_MS }
+        TipKind.WIFI_SCAN -> state.wifiScanAlways?.not()
+        TipKind.BLUETOOTH_SCAN -> state.bluetoothScanAlways?.not()
     }
+
+    private fun brightnessAsSuggested(state: PhoneState): Boolean? {
+        val auto = state.brightnessAuto ?: return null
+        if (auto) return true
+        val share = state.brightnessShare ?: return null
+        return when {
+            share <= L.BRIGHT_SUGGESTED -> true
+            share >= L.BRIGHT_FROM -> false
+            else -> null
+        }
+    }
+
+    /** Whether to suggest [kind]; a value that could not be read never counts. */
+    private fun suggested(kind: TipKind, state: PhoneState, days: List<UseDay>): Boolean =
+        asSuggested(kind, state) == false && (
+            kind != TipKind.SCREEN_TIMEOUT ||
+                perDay(days) { it.screenOnMs?.toDouble() }?.let { it >= L.TIMEOUT_MIN_SCREEN_MS } == true
+            )
 
     private fun saving(kind: TipKind, state: PhoneState, days: List<UseDay>, capacityMah: Double): Saving? {
         fun percent(mah: Double) = mah / capacityMah * 100

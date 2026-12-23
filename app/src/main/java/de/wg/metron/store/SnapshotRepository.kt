@@ -25,6 +25,7 @@ import de.wg.metron.core.analysis.ChargeReading
 import de.wg.metron.data.DumpResult
 import de.wg.metron.data.DumpsysRunner
 import de.wg.metron.data.NetworkReader
+import de.wg.metron.data.PhoneStateReader
 import de.wg.metron.data.UidTraffic
 import de.wg.metron.data.UsageReader
 import de.wg.metron.data.shell.ShizukuBridge
@@ -63,6 +64,8 @@ class SnapshotRepository(
     private val exportDirectory: File? = null,
     /** Says when the installed apps need to be read again; null reads them with every snapshot. */
     private val appsNoted: AppsNoted? = null,
+    /** Notes which settings are as a tip suggests, once for every stored snapshot; the time is that of the snapshot. */
+    private val noteTips: suspend (Long) -> Unit = {},
 ) {
     private val mutex = Mutex()
     val dao: SnapshotDao get() = db.snapshots()
@@ -170,6 +173,8 @@ class SnapshotRepository(
         if (previous?.plugged != snapshot.plugged) keepCapacityRuns(snapshot)
         val id = dao.insertSnapshot(snapshot, uids, usageRows, system)
         rememberApps(now)
+        // After the snapshot is stored: a failure here never costs it.
+        runCatching { noteTips(takenAt) }.onFailure { if (it is CancellationException) throw it }
         SnapshotOutcome.Saved(id, level, failure)
     }
 
@@ -395,8 +400,11 @@ class SnapshotRepository(
             val network = NetworkReader(app)
             val installed = InstalledApps(app)
             val boot = { runCatching { File(BOOT_ID).readText().trim() }.getOrNull()?.ifEmpty { null } }
+            val db = MetronDatabase.open(app)
+            val phone = PhoneStateReader(app)
+            val tips = TipChanges(db.tips(), TipMemory(app))
             return SnapshotRepository(
-                db = MetronDatabase.open(app),
+                db = db,
                 readBattery = battery::read,
                 readAccess = access::awaited,
                 readUsage = usage::appUsage,
@@ -412,6 +420,7 @@ class SnapshotRepository(
                 appsNoted = AppsNoted(app.getSharedPreferences("apps", Context.MODE_PRIVATE)) {
                     boot()?.let { "$it ${installed.state()}" }
                 },
+                noteTips = { tips.note(phone.readForChanges(), it) },
             )
         }
     }

@@ -8,19 +8,21 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-/** Schema 5. A later schema needs a migration; never a destructive fallback. */
+/** Schema 6. A later schema needs a migration; never a destructive fallback. */
 @Database(
     entities = [
         SnapshotEntity::class, UidTotalEntity::class, AppUsageEntity::class, SystemTotalEntity::class, KnownAppEntity::class,
         CapacityRunEntity::class, DayEntity::class, AppDayEntity::class, ReactionEntity::class, SettingChangeEntity::class,
+        TipChangeEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 abstract class MetronDatabase : RoomDatabase() {
     abstract fun snapshots(): SnapshotDao
     abstract fun days(): DayDao
     abstract fun changes(): ChangeDao
+    abstract fun tips(): TipDao
 
     companion object {
         const val FILE_NAME = "metron.db"
@@ -100,9 +102,19 @@ abstract class MetronDatabase : RoomDatabase() {
             }
         }
 
+        /** 0.3 to the next: since when a setting is as a tip suggests. */
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `tip_change` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`kind` TEXT NOT NULL, `atMs` INTEGER NOT NULL, `epochDay` INTEGER NOT NULL, `endedMs` INTEGER)",
+                )
+            }
+        }
+
         fun open(context: Context): MetronDatabase =
             Room.databaseBuilder(context.applicationContext, MetronDatabase::class.java, FILE_NAME)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                 .build()
     }
 }
