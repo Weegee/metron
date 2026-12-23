@@ -104,10 +104,10 @@ fun FindingsPage(
     // The row last put away: when "Undo" brings it back, it may be above the screen, so it is scrolled to.
     var putAway by rememberSaveable { mutableStateOf<String?>(null) }
     var gone by rememberSaveable { mutableStateOf(false) }
-    // After a change that failed, the sheet offers the way over the settings page.
+    // After a change that failed, the sheet also shows the way over the settings page.
     var failed by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(problem) { if (problem) failed = opened }
-    // Only for as long as this sheet is open: once Shizuku runs again, the button is back.
+    // Only for as long as this sheet is open.
     LaunchedEffect(opened) { if (opened == null) failed = null }
     LaunchedEffect(closeSheet) {
         if (!closeSheet) return@LaunchedEffect
@@ -190,9 +190,10 @@ fun FindingsPage(
                     onMore = { close { advice.more(a.advice.subject) } },
                     page = page,
                     onOpenPage = { AppSettings.open(context, a.advice.page, pkg) },
-                    onChange = if (state.canChange && pkg != null && failed != shown.key) {
+                    onChange = if (state.canChange && pkg != null) {
                         { advice.change(a, it) }
                     } else null,
+                    withPage = failed == shown.key,
                 )
             }
             is Entry.Bare -> FindingSheet(
@@ -298,6 +299,8 @@ private fun Bar(name: String, value: String, part: Float, color: Color) {
 internal fun AdviceSheet(
     a: AdviceUi, format: Format, nowMs: Long, onDone: () -> Unit, onFine: () -> Unit, onHide: () -> Unit, onMore: () -> Unit,
     page: FixPage?, onOpenPage: () -> Unit, onChange: ((Setting) -> Unit)? = null,
+    /** A change failed: the settings page is shown besides the button. */
+    withPage: Boolean = false,
 ) {
     val advice = a.advice
     // With Shizuku Metron sets it itself; where the app is to be stopped, the restriction is the step after.
@@ -324,9 +327,9 @@ internal fun AdviceSheet(
                 false -> R.string.advice_weekend
                 null -> R.string.advice_measured
             }
-            Bar(stringResource(measured), metricValue(advice.metric, advice.value, format),
+            Bar(stringResource(measured), adviceAmount(advice, advice.metric, advice.value, format),
                 (advice.value / most).toFloat(), MaterialTheme.colorScheme.onSurface)
-            Bar(stringResource(other), metricValue(advice.metric, normal, format),
+            Bar(stringResource(other), adviceAmount(advice, advice.metric, normal, format),
                 (normal / most).toFloat(), MaterialTheme.colorScheme.outline)
         }
         val reasons = adviceReasons(advice, format)
@@ -343,6 +346,11 @@ internal fun AdviceSheet(
                 Button(onClick = { onChange?.invoke(now) }, modifier = Modifier.heightIn(min = 48.dp)) {
                     val text = if (now == Setting.BACKGROUND_DATA) R.string.change_data_off else R.string.change_restrict
                     Text(stringResource(text))
+                }
+                if (withPage && page != null) {
+                    Text(fixHint(advice, page), style = MaterialTheme.typography.bodyMedium)
+                    TextButton(onClick = onOpenPage, modifier = Modifier.heightIn(min = 48.dp)) { Text(fixButton(page, a.name)) }
+                    SheetButton(R.string.advice_done, onDone)
                 }
             } else if (page != null) {
                 Button(onClick = onOpenPage, modifier = Modifier.heightIn(min = 48.dp)) { Text(fixButton(page, a.name)) }

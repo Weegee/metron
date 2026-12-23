@@ -724,6 +724,7 @@ class MainViewModelTest {
 
     private val phone = InventedPhone()
     private var vpnApp: String? = null
+    private var shared = emptyList<String>()
 
     private fun open(state: AccessState = shizuku()): Pair<MainViewModel, () -> StartUiState> {
         access = state
@@ -735,7 +736,9 @@ class MainViewModelTest {
             override fun backgroundRestricted(packageName: String): Boolean? = null
             override fun isVpnApp(packageName: String) = packageName == vpnApp
         }
-        val control = SettingControl("de.wg.metron", reader, { if (it == "org.example.sync") 10123 else null }, phone) {}
+        val control = SettingControl(
+            "de.wg.metron", reader, { if (it == "org.example.sync") 10123 else null }, packagesOf = { shared }, shell = phone,
+        ) {}
         val vm = MainViewModel(
             context as android.app.Application, SavedStateHandle(), repository, detector, reader,
             changes = SettingChanges(repository, control) { now }, clock = { now },
@@ -790,6 +793,60 @@ class MainViewModelTest {
         settle { state().changes.isEmpty() && state().advice.isNotEmpty() }
         assertEquals(ChangeResult.Done(SettingState.ALLOWED), results.last())
         assertFalse(phone.blocked)
+    }
+
+    @Test
+    fun whatIsSetBackAlreadyIsTakenBackWithoutAQuestion() {
+        busyWeek()
+        runBlocking {
+            val id = repository.startChange(SettingChangeEntity(0, "BACKGROUND_USE", "org.example.sync", now, "ALLOWED", "RESTRICTED"))
+            repository.finishChange(id, "RESTRICTED", null)
+            phone.run(CommandId.BACKGROUND_OP_IGNORE, null)
+            phone.run(CommandId.RESTRICTION_LEVEL, null)
+            // Set back by hand; the level follows two readings later.
+            phone.lag = 2
+            phone.run(CommandId.BACKGROUND_OP_ALLOW, null)
+        }
+        val (vm, state) = open()
+        settle { state().changes.isNotEmpty() }
+        val steps = mutableListOf<ChangeStep>()
+        kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) {
+            vm.change.collect { it?.let { change -> steps += change.step } }
+        }
+        val results = mutableListOf<ChangeResult>()
+        vm.askTakeBack(state().changes.single()) { _, r -> results += r }
+        settle { results.isNotEmpty() }
+        assertEquals(listOf<ChangeResult>(ChangeResult.Done(SettingState.ALLOWED)), results)
+        assertEquals(listOf(ChangeStep.READING, ChangeStep.WORKING), steps)
+    }
+
+    @Test
+    fun whatIsLiftedInAndroidIsNoLongerFollowedAndIsAdvisedAgain() {
+        busyWeek()
+        val (vm, state) = open()
+        settle { state().advice.isNotEmpty() }
+        vm.askChange(state().advice.single(), Setting.BACKGROUND_DATA) { _, _ -> }
+        asked(vm, ChangeStep.ASK)
+        vm.confirmChange { _, _ -> }
+        settle { vm.change.value == null && state().changes.singleOrNull()?.certain == true }
+        assertEquals(emptyList<AdviceUi>(), state().advice)
+        phone.blocked = false
+        vm.checkChanges()
+        settle { state().changes.isEmpty() && state().advice.isNotEmpty() }
+        assertEquals(emptyList<ChangedUi>(), state().changes)
+        assertEquals(1, state().advice.size)
+    }
+
+    @Test
+    fun theQuestionNamesTheAppsSharingTheAppId() {
+        installApps(context, "org.example.store")
+        shared = listOf("org.example.sync", "org.example.store")
+        busyWeek()
+        val (vm, state) = open()
+        settle { state().advice.isNotEmpty() }
+        vm.askChange(state().advice.single(), Setting.BACKGROUND_DATA) { _, _ -> }
+        asked(vm, ChangeStep.ASK)
+        assertEquals(listOf("org.example.store"), vm.change.value!!.others)
     }
 
     @Test

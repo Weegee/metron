@@ -10,6 +10,7 @@ import android.provider.Settings
 import androidx.core.content.edit
 import de.wg.metron.core.advice.FixPage
 import de.wg.metron.core.analysis.FindingKind
+import de.wg.metron.data.AccessDetector
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -20,6 +21,13 @@ object AppSettings {
 
     /** Not in the SDK either. */
     const val ACTION_WIFI_CALLING = "android.settings.WIFI_CALLING_SETTINGS"
+
+    /** Android Settings marks the row with this key; the SDK does not list the extra. */
+    private const val EXTRA_ROW = ":settings:fragment_args_key"
+
+    /** The rows of USB and wireless debugging in the developer options. */
+    const val ROW_USB = "enable_adb"
+    const val ROW_WIFI = "toggle_adb_wireless"
 
     private val APP_PAGES = setOf(FixPage.APP_BATTERY, FixPage.APP_DATA, FixPage.APP_INFO)
 
@@ -64,6 +72,22 @@ object AppSettings {
 
     /** The page where usage access is allowed. */
     fun openUsageAccess(context: Context) = openOrSettings(context, Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+
+    /** The page with the build number. */
+    fun openAboutPhone(context: Context) = openOrSettings(context, Intent(Settings.ACTION_DEVICE_INFO_SETTINGS))
+
+    /** The developer options, with [row] marked where the phone knows it. */
+    fun openDeveloperOptions(context: Context, row: String? = null) {
+        val page = Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
+        row?.let { page.putExtra(EXTRA_ROW, it) }
+        openOrSettings(context, page)
+    }
+
+    /** Opens Shizuku itself; false when it is not installed or does not start. */
+    fun openShizuku(context: Context): Boolean {
+        val app = context.packageManager.getLaunchIntentForPackage(AccessDetector.SHIZUKU_PACKAGE) ?: return false
+        return start(context, app)
+    }
 
     /** A phone may leave a page out: then the settings open at their start, and without those nothing happens. */
     private fun openOrSettings(context: Context, page: Intent) {

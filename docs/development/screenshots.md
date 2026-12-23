@@ -12,6 +12,8 @@ apps.
 | `4_battery.jpg` | Battery with health and capacity |
 | `5_app.jpg` | Detail of one app |
 
+The pictures of the [setup guide](../grant-access.md) are in `docs/images/setup/en/` and `de/`, drawn by `SetupScreenshotTest.kt`.
+
 ## Take them again
 
 1. Run `make screenshots`. It needs ImageMagick 7 and takes about a minute.

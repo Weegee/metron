@@ -93,6 +93,8 @@ data class ChangeUi(
     val setting: Setting, val name: String, val packageName: String, val step: ChangeStep,
     val from: SettingState? = null, val to: SettingState = SettingState.RESTRICTED,
     val changeId: Long? = null, val problem: ChangeProblem? = null,
+    /** Names of the other apps the change applies to, because they share an app ID. */
+    val others: List<String> = emptyList(),
 )
 
 /** A change that holds. [certain] is false when nobody read that it was made. */

@@ -9,7 +9,7 @@ to send it. The file goes through the Android share sheet; Metron has no network
 | --- | --- | --- |
 | **Report (Markdown)** | findings, apps with share, screen, background, CPU, wakelocks, wake-ups and mobile data, system parts, charge cycles, temperature, capacity and access level | reading, or pasting into a message or issue |
 | **Data (JSON)** | findings, apps, system parts and access level as numbers (schema 1), and the battery level curve; no cycles, temperature or capacity | scripts and other tools |
-| **Raw data (batterystats)** | the last `dumpsys batterystats --checkin` text, without account names | your own analysis; needs deep values |
+| **Raw data (batterystats)** | the last `dumpsys batterystats --checkin` text, without account names | your own analysis; needs **Use per app** |
 
 ## Details
 
@@ -22,8 +22,8 @@ to send it. The file goes through the Android share sheet; Metron has no network
   `sharesPending` is true while there is too little time on battery for shares, `noCpu` when Android estimated no
   charge for the processor, so that the shares lack it.
 - The JSON field names are English; missing values are `null` and never left out. Later versions only add fields.
-- Without deep values the app values that need them read "n/a (needs adb or Shizuku)", and **Raw data** shows "Needs more access"
-  instead of a button. See [Unlock deep values](grant-access.md).
+- Without deep values (**Use per app** in the app) the app values that need them read "n/a (needs adb or Shizuku)", and **Raw data** shows "Needs more access"
+  instead of a button. See [Set up Metron](grant-access.md#use-per-app-on-the-phone).
 - Some Android 14 versions put the account name, often an e-mail address, into the names of syncs. Metron cuts it out before
   it keeps the raw text.
 - Files are named `metron-YYYY-MM-DD-HHMM` plus `.md`, `.json` or `-checkin.txt`. Metron keeps only the newest one

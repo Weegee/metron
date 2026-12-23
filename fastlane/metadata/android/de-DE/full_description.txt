@@ -9,7 +9,7 @@ Metron zeigt, was deinen Akku leert, App für App, auch im Hintergrund.
 <b>Zugriff in Stufen</b>
 Ohne Freigabe zeigt Metron Akkustand, Temperatur und den Akkuzustand, sofern das Handy ihn meldet.
 Mit Nutzungszugriff kommen Bildschirmzeit, lange laufende Dienste und Daten je App dazu.
-Der Anteil am Akkuverbrauch je App braucht tiefe Werte. Du schaltest sie einmal mit adb am Computer frei oder direkt am Handy mit Shizuku. Root ist nicht nötig.
+Verbrauch je App zeigt den Anteil jeder App am Akkuverbrauch und warum. Metron führt dich am Handy Schritt für Schritt dorthin, ohne Computer. Root ist nicht nötig.
 
 <b>Deine Daten bleiben auf dem Handy</b>
 Metron hat keine Internetberechtigung, kein Konto, keine Werbung und kein Tracking. Berichte verlassen das Handy nur, wenn du sie selbst teilst.

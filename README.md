@@ -27,10 +27,10 @@ open it and allow your browser to install apps when Android asks.
 
 ## What Metron shows with which access
 
-**On the phone alone, Metron shows the battery and, with usage access, how long each app ran and how much data
-it used. How much battery each app took, and why, needs deep values: adb from a computer once, or Shizuku.**
+**Metron shows the battery right away and, with one switch, how long each app ran. How much battery each app took,
+and why, needs a setup of six steps, once.**
 
-| What you see | No access | Usage access | Deep values |
+| What you see | Basic values | Time per app | Use per app |
 | --- | :---: | :---: | :---: |
 | Battery level since the last charge, temperature | ✓ | ✓ | ✓ |
 | Battery health and capacity, charge cycles (where the phone reports them) | ✓ | ✓ | ✓ |
@@ -44,31 +44,9 @@ it used. How much battery each app took, and why, needs deep values: adb from a 
 
 Sometimes Android does not estimate what the apps’ computing takes. Metron then says so, and the share per app leaves it out.
 
-How you get each level:
-
-- **No access:** nothing to do.
-- **Usage access:** on the phone alone. Tap **Access missing** on the **Overview** page, then **Allow in Settings**,
-  and switch Metron on.
-- **Deep values with adb:** once from a computer, see below. The grants stay after restarts.
-- **Deep values with [Shizuku](https://shizuku.rikka.app/):** an app that gives apps adb rights right on the phone.
-  Start it, then tap **Connect with Shizuku** in Metron; again after each restart.
-
-## Unlock deep values with adb
-
-You need adb on the computer ([platform tools](https://developer.android.com/tools/releases/platform-tools)) and
-USB debugging on in the developer options. Connect the phone, allow the computer when the phone asks, then run:
-
-```sh
-adb shell pm grant de.wg.metron android.permission.DUMP
-adb shell pm grant de.wg.metron android.permission.BATTERY_STATS
-adb shell pm grant de.wg.metron android.permission.PACKAGE_USAGE_STATS
-adb shell pm grant de.wg.metron android.permission.INTERACT_ACROSS_USERS
-```
-
-Metron's access sheet shows the same commands with a **Copy** button. Open Metron again: the hint "Access missing" or
-"Deep values missing" is gone, and the app list shows the share per app once enough battery was used.
-
-Step by step with adb or Shizuku, and how to take it back: [Unlock deep values](docs/grant-access.md).
+Tap the hint on the **Overview** page, or **Set up** in the settings: Metron leads you there on the phone, one step per
+screen. The same guide with pictures: [Set up Metron](docs/grant-access.md) ([Deutsch](docs/de/grant-access.md)); it
+also covers the way with a computer.
 
 ## Read on
 

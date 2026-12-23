@@ -131,8 +131,20 @@ internal fun metricValue(metric: Metric, value: Double, format: Format): String 
     Metric.POWER -> stringResource(R.string.format_mah, format.milliampHours(value))
     Metric.CPU, Metric.WAKELOCK, Metric.GPS, Metric.SERVICE -> format.duration(value.toLong())
     Metric.BACKGROUND_DATA -> format.megabytes(value.toLong())
-    Metric.WAKEUPS, Metric.WIFI_SCANS, Metric.JOBS -> format.number(value, 0)
+    Metric.WAKEUPS, Metric.WIFI_SCANS, Metric.JOBS -> stringResource(R.string.format_times, format.number(value, 0))
     Metric.POWER_SHARE, Metric.RADIO, Metric.WEAK_SIGNAL -> format.percent(value * 100)
+}
+
+/**
+ * A value of [advice] in [metric]: a counter becomes a rate per hour, as the finding's sentence names it. All values of
+ * an advice are over the same period, which is as many hours as its value holds its rate.
+ */
+@Composable
+internal fun adviceAmount(advice: Advice, metric: Metric, value: Double, format: Format): String {
+    val counter = metric == Metric.WAKEUPS || metric == Metric.WIFI_SCANS || metric == Metric.JOBS
+    if (!counter || advice.rate <= 0 || advice.value <= 0) return metricValue(metric, value, format)
+    val perHour = value / (advice.value / advice.rate)
+    return stringResource(R.string.format_per_hour, format.number(perHour, if (perHour < 10) 1 else 0))
 }
 
 /** What to do about it, naming the app. */
@@ -196,14 +208,15 @@ internal fun adviceFinding(a: AdviceUi, format: Format, nowMs: Long): String {
 internal fun adviceValues(advice: Advice, format: Format): String {
     val normal = advice.normal ?: return stringResource(R.string.advice_normal_unknown)
     if (advice.rule == Rule.FINDING) {
-        return stringResource(R.string.advice_normally, metricValue(advice.metric, normal, format))
+        return stringResource(R.string.advice_normally, adviceAmount(advice, advice.metric, normal, format))
     }
     val text = when (advice.workdays) {
         true -> R.string.advice_values_weekend
         false -> R.string.advice_values_workdays
         null -> R.string.advice_values
     }
-    return stringResource(text, metricValue(advice.metric, advice.value, format), metricValue(advice.metric, normal, format))
+    return stringResource(text, adviceAmount(advice, advice.metric, advice.value, format),
+        adviceAmount(advice, advice.metric, normal, format))
 }
 
 /** Why the action is this one, one sentence per reason; empty when the finding says it all. */
@@ -214,7 +227,7 @@ internal fun adviceReasons(advice: Advice, format: Format): List<String> {
     val causeNormal = advice.causeNormal
     if (causeValue != null && causeNormal != null) {
         reasons += stringResource(R.string.advice_cause, stringResource(metricName(advice.cause)),
-            metricValue(advice.cause, causeValue, format), metricValue(advice.cause, causeNormal, format))
+            adviceAmount(advice, advice.cause, causeValue, format), adviceAmount(advice, advice.cause, causeNormal, format))
     }
     if (advice.rule == Rule.MORE_POWER) reasons += stringResource(R.string.advice_not_screen)
     if (advice.rule == Rule.WEAK_SIGNAL) reasons += stringResource(R.string.advice_weak_share)

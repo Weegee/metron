@@ -8,7 +8,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
-import de.wg.metron.data.AccessState
+import de.wg.metron.setup.SetupStep
 import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
@@ -27,15 +27,17 @@ class ShizukuLinkTest {
     @Test
     fun aPageNobodyCanOpenIsReported() {
         shadowOf(app).checkActivities(true)
-        compose.runOnUiThread { assertFalse(openPage(compose.activity, ShizukuUrl)) }
+        compose.runOnUiThread { assertFalse(openPage(compose.activity, ShizukuDownloadUrl)) }
     }
 
     @Test
-    fun theSheetNamesTheAddress() {
-        val state = AccessState(false, false, false, false, false, false, false)
-        compose.setContent { MetronTheme { AccessContent(state, {}, {}, {}, { false }, {}) } }
-        compose.onNodeWithText("Open the Shizuku website").performScrollTo().performClick()
-        compose.onNodeWithText("No app here opens web pages. Install a browser, then open shizuku.rikka.app.")
+    fun theFirstStepNamesTheAddress() {
+        val actions = SetupPhones.noActions.copy(openShizukuPage = { false })
+        compose.setContent {
+            MetronTheme { SetupStepScreen(SetupPhones.at(SetupStep.INSTALL), actions, {}, {}) }
+        }
+        compose.onNodeWithText("Open the Shizuku page").performScrollTo().performClick()
+        compose.onNodeWithText("No app here opens web pages. Install a browser, then open shizuku.rikka.app/download.")
             .performScrollTo().assertExists()
     }
 }

@@ -20,6 +20,10 @@ Metron is useful without any grant; each level adds data.
 1. **adb grant** (first choice: it survives restarts and needs no running service). Four grants, given once from a
    computer: `DUMP`, `BATTERY_STATS`, `PACKAGE_USAGE_STATS` and `INTERACT_ACROSS_USERS`. Metron then runs
    `/system/bin/dumpsys batterystats --checkin` and `--usage` in its own process with `ProcessBuilder`, no shell.
+   With Shizuku running, Metron gives itself the four rights after the person confirms (`data/SelfGrant.kt`);
+   `BuildConfig.APPLICATION_ID` fixes the package in these commands.
+   Android 14 to 17 refuse the battery statistics without `DUMP` or `PACKAGE_USAGE_STATS`, and the detailed part of
+   them without `INTERACT_ACROSS_USERS`. `BATTERY_STATS` is there to read the battery health where the phone reports one.
 2. **Shizuku**: Metron binds `ShellUserService` as a Shizuku user service with shell rights. The service runs only
    commands from the fixed list `CommandId`; only the command number, a package name and a UID cross the binder,
    never command text.
@@ -37,7 +41,10 @@ the package name and UID (`ShellTarget`) again and passes each as one argument. 
   after `default`, although appops showed it.
 - Battery use is appops and the list exempt from battery optimisation together, as in Android Settings: a listed app
   stays free despite `ignore`.
-- After a change the level Android acts on (`am get-bg-restriction-level --user 0`) is read too, because it follows with a delay.
+- After a change the level Android acts on (`am get-bg-restriction-level --user 0`) is read too, because it follows with
+  a delay. Without a user Android 17 answers `unknown`.
+- `endLifted`, which closes the changes lifted in Android's settings, runs only when the app reaches `RESUMED`, never in
+  the background.
 
 ## Counters and charge
 

@@ -10,6 +10,7 @@ import android.provider.Settings
 import de.wg.metron.core.advice.FixPage
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -38,10 +39,12 @@ class AppSettingsTest {
     private fun opened(wanted: FixPage = FixPage.APP_BATTERY, pkg: String? = this.pkg): String? =
         started { AppSettings.open(it, wanted, pkg) }
 
-    private fun started(open: (Activity) -> Unit): String? {
+    private fun started(open: (Activity) -> Unit): String? = startedIntent(open)?.action
+
+    private fun startedIntent(open: (Activity) -> Unit): Intent? {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         open(activity)
-        return shadowOf(activity).nextStartedActivity?.action
+        return shadowOf(activity).nextStartedActivity
     }
 
     private fun addSettings() = add(Settings.ACTION_SETTINGS, data = false)
@@ -95,6 +98,38 @@ class AppSettingsTest {
         shadowOf(context).checkActivities(true)
         for (wanted in FixPage.entries) assertEquals(wanted.name, null, opened(wanted))
         assertEquals(null, started { AppSettings.openUsageAccess(it) })
+    }
+
+    @Test
+    fun thePagesOfTheSetup() {
+        shadowOf(context).checkActivities(true)
+        add(Settings.ACTION_DEVICE_INFO_SETTINGS, data = false)
+        add(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, data = false)
+        assertEquals(Settings.ACTION_DEVICE_INFO_SETTINGS, started { AppSettings.openAboutPhone(it) })
+        assertEquals(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, started { AppSettings.openDeveloperOptions(it) })
+    }
+
+    @Test
+    fun theDeveloperOptionsMarkTheRow() {
+        for (row in listOf(AppSettings.ROW_USB, AppSettings.ROW_WIFI)) {
+            val page = startedIntent { AppSettings.openDeveloperOptions(it, row) }
+            assertEquals(row, page?.getStringExtra(":settings:fragment_args_key"))
+        }
+        assertEquals(null, startedIntent { AppSettings.openDeveloperOptions(it) }?.extras)
+    }
+
+    @Test
+    fun aMissingSetupPageOpensTheSettings() {
+        shadowOf(context).checkActivities(true)
+        addSettings()
+        assertEquals(Settings.ACTION_SETTINGS, started { AppSettings.openAboutPhone(it) })
+        assertEquals(Settings.ACTION_SETTINGS, started { AppSettings.openDeveloperOptions(it, AppSettings.ROW_USB) })
+    }
+
+    @Test
+    fun withoutShizukuThereIsNothingToOpen() {
+        val opened = started { assertFalse(AppSettings.openShizuku(it)) }
+        assertEquals(null, opened)
     }
 
     @Test

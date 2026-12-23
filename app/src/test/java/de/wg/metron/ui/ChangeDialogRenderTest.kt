@@ -27,13 +27,17 @@ class ChangeDialogRenderTest(private val look: Look) {
         RuntimeEnvironment.setQualifiers("${look.lang}-w${look.widthDp}dp-h${look.heightDp}dp-${if (look.dark) "night" else "notnight"}")
         RuntimeEnvironment.setFontScale(look.fontScale)
         compose.mainClock.autoAdvance = false // The progress circle never comes to rest.
-        compose.setContent { MetronTheme(dark = look.dark) { ChangeDialog(change, {}, {}, {}, {}) } }
+        compose.setContent { MetronTheme(dark = look.dark) { ChangeDialog(change, pageOf(change.setting), {}, {}, {}, {}) } }
         compose.mainClock.advanceTimeBy(500)
         compose.onNode(isDialog()).captureRoboImage("build/outputs/roborazzi/$name-${look.name}.png")
     }
 
     @Test fun askUse() = shoot("change-ask-use", use)
     @Test fun askData() = shoot("change-ask-data", use.copy(setting = Setting.BACKGROUND_DATA))
+    @Test fun askDataShared() = shoot(
+        "change-ask-data-shared",
+        use.copy(setting = Setting.BACKGROUND_DATA, others = listOf("Music Store", "Podcasts")),
+    )
     @Test fun askBack() = shoot(
         "change-ask-back", use.copy(from = SettingState.RESTRICTED, to = SettingState.ALLOWED, changeId = 11),
     )
@@ -43,6 +47,9 @@ class ChangeDialogRenderTest(private val look: Look) {
     @Test fun notBack() = shoot(
         "change-problem-not-back", use.copy(step = ChangeStep.PROBLEM, problem = ChangeProblem.NOT_TAKEN_BACK, changeId = 11),
     )
+
+    @Test fun interrupted() =
+        shoot("change-problem-interrupted", use.copy(step = ChangeStep.PROBLEM, problem = ChangeProblem.INTERRUPTED))
 
     companion object {
         @JvmStatic

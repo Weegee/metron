@@ -26,8 +26,16 @@ To delete everything, uninstall Metron or clear its storage in Android's setting
 
 ## What Metron changes
 
+With Shizuku and after you confirm, Metron gives itself the rights to read Android's battery statistics. They stay
+until you uninstall it.
+
 Only with Shizuku, and only after you confirm: whether an app may use the battery and data in the background. The list
 of these changes stays on the phone.
+
+## Notifications
+
+Only while you pair Shizuku, and only if you allow it: one notification with the three steps. It names no app and no
+value, and disappears after 15 minutes at the latest.
 
 ## When data leaves the phone
 

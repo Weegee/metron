@@ -67,9 +67,15 @@ render: test-jdk
 SCREENSHOTS := fastlane/metadata/android/en-US/images/phoneScreenshots
 screenshots: test-jdk
 	@command -v magick >/dev/null || { echo "make: error: magick not found. Install ImageMagick 7." >&2; exit 1; }
-	$(GRADLE) :app:recordRoborazziDebug --tests '*StoreScreenshotTest*'
+	$(GRADLE) :app:recordRoborazziDebug --tests '*StoreScreenshotTest*' --tests '*SetupScreenshotTest*'
 	for name in 1_overview 2_history 3_findings 4_battery 5_app; do \
 	  magick app/build/outputs/screenshots/$$name.png -strip -sampling-factor 4:4:4 -quality 90 $(SCREENSHOTS)/$$name.jpg || exit 1; \
+	done
+	for lang in en de; do \
+	  mkdir -p docs/images/setup/$$lang || exit 1; \
+	  for name in 1_levels 2_options 3_debugging 4_pairing 5_unlock 6_done; do \
+	    magick app/build/outputs/screenshots/setup/$$lang/$$name.png -strip -resize 540x -quality 88 docs/images/setup/$$lang/$$name.jpg || exit 1; \
+	  done; \
 	done
 
 release:
