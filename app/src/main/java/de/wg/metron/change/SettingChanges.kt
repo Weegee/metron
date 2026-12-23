@@ -5,6 +5,7 @@ import android.database.sqlite.SQLiteException
 import de.wg.metron.core.advice.Setting
 import de.wg.metron.core.advice.SettingState
 import de.wg.metron.data.ChangeProblem
+import de.wg.metron.data.LiveReader
 import de.wg.metron.data.SettingControl
 import de.wg.metron.data.SettingReading
 import de.wg.metron.store.ChangeDao
@@ -12,6 +13,7 @@ import de.wg.metron.store.ReactionEntity
 import de.wg.metron.store.SettingChangeEntity
 import de.wg.metron.store.SnapshotRepository
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 /** What came of a change or of taking one back. */
@@ -29,6 +31,9 @@ class SettingChanges(
     private val repository: SnapshotRepository, private val control: SettingControl, private val clock: () -> Long,
 ) {
     suspend fun read(setting: Setting, packageName: String): SettingReading = control.read(setting, packageName)
+
+    /** The other apps a change of [packageName]'s background data hits too. */
+    fun sharing(packageName: String): List<String> = control.sharing(packageName)
 
     suspend fun restrict(setting: Setting, packageName: String, reaction: ReactionEntity): ChangeResult {
         val before = when (val reading = control.read(setting, packageName)) {
@@ -122,4 +127,25 @@ class SettingChanges(
 
     /** The person set it back in Android's settings. */
     suspend fun tookBackByHand(id: Long) = repository.closeChange(id, ChangeDao.BY_HAND)
+
+    /**
+     * Closes the restrictions the person lifted in Android's settings without saying so. Only a change that certainly
+     * took hold is looked at, and only a certain answer closes it. Background data is read through Shizuku, so those
+     * rows are skipped unless [withShizuku].
+     */
+    suspend fun endLifted(live: LiveReader, withShizuku: Boolean) {
+        val restricted = SettingState.RESTRICTED.name
+        repository.changes.observeOpen().first()
+            .filter { it.stateWanted == restricted && it.stateAfter == restricted }
+            .forEach { row ->
+                val lifted = when (row.setting) {
+                    Setting.BACKGROUND_USE.name -> live.backgroundRestricted(row.packageName) == false
+                    Setting.BACKGROUND_DATA.name -> withShizuku &&
+                        control.read(Setting.BACKGROUND_DATA, row.packageName)
+                            .let { it is SettingReading.Known && it.state != SettingState.RESTRICTED }
+                    else -> false
+                }
+                if (lifted) repository.closeChange(row.id, ChangeDao.BY_HAND)
+            }
+    }
 }

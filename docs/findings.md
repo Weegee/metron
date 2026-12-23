@@ -49,6 +49,9 @@ Protected apps (see the rules above) are never offered. Metron reads the setting
 not take it over. Each change is listed under **Followed**, with the result after 7 days and **Take back**, which
 returns the setting as it was.
 
+If you lift a restriction in Android's settings yourself, Metron notices it the next time you open it.
+Background data applies to all apps that share an app ID; the question names them.
+
 **Before you uninstall Metron, take back what you do not want to keep:** the settings stay with Android.
 
 ## Recommendations

@@ -591,6 +591,7 @@
     <string name="change_back">Take back</string>
     <string name="change_use">Battery use in the background: %1$s → %2$s</string>
     <string name="change_data">Background data: %1$s → %2$s</string>
+    <string name="change_shared">This also applies to %1$s, because Android counts the data of these apps together.</string>
     <string name="change_state_unrestricted">always allowed</string>
     <string name="change_state_allowed">allowed</string>
     <string name="change_state_restricted">restricted</string>

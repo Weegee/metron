@@ -34,6 +34,10 @@ class ChangeDialogRenderTest(private val look: Look) {
 
     @Test fun askUse() = shoot("change-ask-use", use)
     @Test fun askData() = shoot("change-ask-data", use.copy(setting = Setting.BACKGROUND_DATA))
+    @Test fun askDataShared() = shoot(
+        "change-ask-data-shared",
+        use.copy(setting = Setting.BACKGROUND_DATA, others = listOf("Music Store", "Podcasts")),
+    )
     @Test fun askBack() = shoot(
         "change-ask-back", use.copy(from = SettingState.RESTRICTED, to = SettingState.ALLOWED, changeId = 11),
     )

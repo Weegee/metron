@@ -591,6 +591,7 @@
     <string name="change_back">Zurücknehmen</string>
     <string name="change_use">Akkunutzung im Hintergrund: %1$s → %2$s</string>
     <string name="change_data">Hintergrunddaten: %1$s → %2$s</string>
+    <string name="change_shared">Das gilt auch für %1$s, weil Android die Daten dieser Apps zusammen zählt.</string>
     <string name="change_state_unrestricted">immer erlaubt</string>
     <string name="change_state_allowed">erlaubt</string>
     <string name="change_state_restricted">eingeschränkt</string>

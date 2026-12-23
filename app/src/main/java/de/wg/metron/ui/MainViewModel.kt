@@ -271,12 +271,30 @@ class MainViewModel(
         readForQuestion(question, onDone)
     }
 
+    /** Ends the changes the person lifted in Android's own settings since they last looked. */
+    fun checkChanges() {
+        val control = changes ?: return
+        if (asked.value != null) return
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val now = detector.current()
+                control.endLifted(live, withShizuku = now.shizukuRunning && now.shizukuPermitted)
+            } catch (_: SQLiteException) {
+                saveFailed.value = true
+            }
+        }
+    }
+
     private fun readForQuestion(question: ChangeUi, onDone: (ChangeUi, ChangeResult) -> Unit) {
         val control = changes ?: return
         if (asked.value != null) return
         asked.value = question
         viewModelScope.launch {
-            val reading = withContext(Dispatchers.IO) { control.read(question.setting, question.packageName) }
+            val (reading, others) = withContext(Dispatchers.IO) {
+                val sharing =
+                    if (question.setting == Setting.BACKGROUND_DATA) control.sharing(question.packageName) else emptyList()
+                control.read(question.setting, question.packageName) to sharing.map { appNames.of(it, listOf(it)).name }
+            }
             // Dismissed meanwhile.
             if (asked.value !== question) return@launch
             val problem = (reading as? SettingReading.Unknown)?.problem
@@ -299,7 +317,7 @@ class MainViewModel(
                     // Set, but Android does not act on it: nothing Metron could ask for.
                     state == question.to && question.changeId == null ->
                         question.copy(step = ChangeStep.PROBLEM, problem = ChangeProblem.UNCLEAR)
-                    else -> question.copy(step = ChangeStep.ASK, from = state)
+                    else -> question.copy(step = ChangeStep.ASK, from = state, others = others)
                 }
             }
         }
@@ -763,7 +781,11 @@ class MainViewModel(
                         app.packageManager.getApplicationInfo(pkg, PackageManager.ApplicationInfoFlags.of(0)).uid
                     }.getOrNull()
                 }
-                val control = SettingControl(app.packageName, live, uidOf, { command, target -> shizuku.run(command, target) })
+                val control = SettingControl(
+                    app.packageName, live, uidOf,
+                    packagesOf = { app.packageManager.getPackagesForUid(it)?.toList().orEmpty() },
+                    shell = { command, target -> shizuku.run(command, target) },
+                )
                 MainViewModel(
                     app, createSavedStateHandle(), app.repository, AccessDetector(app), live = live,
                     changes = SettingChanges(app.repository, control, System::currentTimeMillis),

@@ -724,6 +724,7 @@ class MainViewModelTest {
 
     private val phone = InventedPhone()
     private var vpnApp: String? = null
+    private var shared = emptyList<String>()
 
     private fun open(state: AccessState = shizuku()): Pair<MainViewModel, () -> StartUiState> {
         access = state
@@ -735,7 +736,9 @@ class MainViewModelTest {
             override fun backgroundRestricted(packageName: String): Boolean? = null
             override fun isVpnApp(packageName: String) = packageName == vpnApp
         }
-        val control = SettingControl("de.wg.metron", reader, { if (it == "org.example.sync") 10123 else null }, phone) {}
+        val control = SettingControl(
+            "de.wg.metron", reader, { if (it == "org.example.sync") 10123 else null }, packagesOf = { shared }, shell = phone,
+        ) {}
         val vm = MainViewModel(
             context as android.app.Application, SavedStateHandle(), repository, detector, reader,
             changes = SettingChanges(repository, control) { now }, clock = { now },
@@ -815,6 +818,35 @@ class MainViewModelTest {
         settle { results.isNotEmpty() }
         assertEquals(listOf<ChangeResult>(ChangeResult.Done(SettingState.ALLOWED)), results)
         assertEquals(listOf(ChangeStep.READING, ChangeStep.WORKING), steps)
+    }
+
+    @Test
+    fun whatIsLiftedInAndroidIsNoLongerFollowedAndIsAdvisedAgain() {
+        busyWeek()
+        val (vm, state) = open()
+        settle { state().advice.isNotEmpty() }
+        vm.askChange(state().advice.single(), Setting.BACKGROUND_DATA) { _, _ -> }
+        asked(vm, ChangeStep.ASK)
+        vm.confirmChange { _, _ -> }
+        settle { vm.change.value == null && state().changes.singleOrNull()?.certain == true }
+        assertEquals(emptyList<AdviceUi>(), state().advice)
+        phone.blocked = false
+        vm.checkChanges()
+        settle { state().changes.isEmpty() && state().advice.isNotEmpty() }
+        assertEquals(emptyList<ChangedUi>(), state().changes)
+        assertEquals(1, state().advice.size)
+    }
+
+    @Test
+    fun theQuestionNamesTheAppsSharingTheAppId() {
+        installApps(context, "org.example.store")
+        shared = listOf("org.example.sync", "org.example.store")
+        busyWeek()
+        val (vm, state) = open()
+        settle { state().advice.isNotEmpty() }
+        vm.askChange(state().advice.single(), Setting.BACKGROUND_DATA) { _, _ -> }
+        asked(vm, ChangeStep.ASK)
+        assertEquals(listOf("org.example.store"), vm.change.value!!.others)
     }
 
     @Test

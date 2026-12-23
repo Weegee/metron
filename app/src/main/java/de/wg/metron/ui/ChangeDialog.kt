@@ -142,6 +142,9 @@ private fun Question(change: ChangeUi, back: Boolean) {
             if (at >= 0) addStyle(SpanStyle(fontWeight = FontWeight.Bold), at, at + to.length)
         },
     )
+    if (change.others.isNotEmpty()) {
+        Text(stringResource(R.string.change_shared, change.others.joinToString()))
+    }
     if (back) {
         Text(stringResource(R.string.change_back_note))
     } else {

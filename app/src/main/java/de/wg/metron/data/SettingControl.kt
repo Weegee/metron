@@ -23,7 +23,8 @@ sealed interface SettingReading {
 
 /** Reads and sets one setting of one app through Shizuku, and reads again what became of it. */
 class SettingControl(
-    private val own: String, private val live: LiveReader, private val uidOf: (String) -> Int?, private val shell: Shell,
+    private val own: String, private val live: LiveReader, private val uidOf: (String) -> Int?,
+    private val packagesOf: (Int) -> List<String> = { emptyList() }, private val shell: Shell,
     private val pause: suspend (Long) -> Unit = { delay(it) },
 ) {
     suspend fun read(setting: Setting, packageName: String): SettingReading {
@@ -31,12 +32,20 @@ class SettingControl(
         return look(setting, target)
     }
 
+    /** The other packages with the same UID, sorted. */
+    fun sharing(packageName: String): List<String> =
+        uidOf(packageName)?.let(packagesOf).orEmpty().filter { it != packageName }.sorted()
+
     /** Runs the commands for [wanted] and returns what is read afterwards, whether it worked or not. */
     suspend fun set(setting: Setting, packageName: String, wanted: SettingState): SettingReading {
         val target = target(packageName) ?: return refused(packageName)
         // Taking a restriction back is allowed for every app.
-        if (wanted == SettingState.RESTRICTED && live.isProtected(packageName, own)) {
-            return SettingReading.Unknown(ChangeProblem.PROTECTED)
+        if (wanted == SettingState.RESTRICTED) {
+            // Android restricts background data per UID, so one protected app among those sharing it is enough.
+            val others = if (setting == Setting.BACKGROUND_DATA) sharing(packageName) else emptyList()
+            if ((others + packageName).any { live.isProtected(it, own) }) {
+                return SettingReading.Unknown(ChangeProblem.PROTECTED)
+            }
         }
         val commands = commands(setting, wanted) ?: return SettingReading.Unknown(ChangeProblem.UNCLEAR)
         // An error says little: removing what is not there fails too. Only what is read afterwards counts.

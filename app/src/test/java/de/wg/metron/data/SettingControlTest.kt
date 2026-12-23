@@ -15,12 +15,16 @@ class SettingControlTest {
     private val phone = InventedPhone()
     private val app = "org.example.sync"
     private var vpn = false
+    private var vpnApp: String? = null
+    private var shared = listOf(app)
     private val live = object : LiveReader {
         override fun services(fromMs: Long, toMs: Long): Map<String, ServiceState>? = null
         override fun backgroundRestricted(packageName: String): Boolean? = null
-        override fun isVpnApp(packageName: String) = vpn
+        override fun isVpnApp(packageName: String) = vpn || packageName == vpnApp
     }
-    private val control = SettingControl("de.wg.metron", live, { if (it == app) 10123 else null }, phone) {}
+    private val control = SettingControl(
+        "de.wg.metron", live, { if (it == app) 10123 else null }, packagesOf = { shared }, shell = phone,
+    ) {}
 
     private fun set(setting: de.wg.metron.core.advice.Setting, wanted: de.wg.metron.core.advice.SettingState) =
         runBlocking { control.set(setting, app, wanted) }
@@ -73,6 +77,24 @@ class SettingControlTest {
         assertEquals(SettingReading.Unknown(ChangeProblem.PROTECTED), set(BACKGROUND_USE, RESTRICTED))
         assertEquals(emptyList<CommandId>(), phone.writes)
         assertEquals(known(ALLOWED), set(BACKGROUND_USE, ALLOWED))
+    }
+
+    @Test
+    fun appsSharingTheAppIdAreNamedInOrder() {
+        shared = listOf("org.example.zeta", app, "org.example.alpha")
+        assertEquals(listOf("org.example.alpha", "org.example.zeta"), control.sharing(app))
+        assertEquals(emptyList<String>(), control.sharing("org.example.gone"))
+    }
+
+    @Test
+    fun aProtectedAppSharingTheAppIdKeepsBackgroundDataOn() {
+        shared = listOf(app, "org.example.vpn")
+        vpnApp = "org.example.vpn"
+        assertEquals(SettingReading.Unknown(ChangeProblem.PROTECTED), set(BACKGROUND_DATA, RESTRICTED))
+        assertEquals(emptyList<CommandId>(), phone.writes)
+        assertEquals(known(ALLOWED), set(BACKGROUND_DATA, ALLOWED))
+        // Battery use is set for the one app.
+        assertEquals(known(RESTRICTED), set(BACKGROUND_USE, RESTRICTED))
     }
 
     @Test

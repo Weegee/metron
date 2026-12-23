@@ -108,6 +108,8 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            // What was lifted in Android's settings meanwhile is no longer listed as followed.
+            viewModel.checkChanges()
             while (true) {
                 viewModel.refresh()
                 delay(REFRESH_EVERY_MS)

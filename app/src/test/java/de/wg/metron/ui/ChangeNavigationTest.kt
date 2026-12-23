@@ -111,7 +111,7 @@ class ChangeNavigationTest {
             override fun backgroundRestricted(packageName: String): Boolean? = null
             override fun isVpnApp(packageName: String) = false
         }
-        val control = SettingControl("de.wg.metron", reader, { if (it == app) 10123 else null }, phone) {}
+        val control = SettingControl("de.wg.metron", reader, { if (it == app) 10123 else null }, shell = phone) {}
         val vm = MainViewModel(
             context as android.app.Application, SavedStateHandle(), repository, detector, reader,
             changes = SettingChanges(repository, control) { now }, clock = { now },

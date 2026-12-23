@@ -1,13 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.change
 
+import android.app.AppOpsManager
 import android.content.Context
+import android.content.pm.PackageManager
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import de.wg.metron.core.advice.Setting
+import de.wg.metron.core.advice.Setting.BACKGROUND_DATA
 import de.wg.metron.core.advice.Setting.BACKGROUND_USE
 import de.wg.metron.core.advice.SettingState.ALLOWED
 import de.wg.metron.core.advice.SettingState.RESTRICTED
 import de.wg.metron.core.advice.SettingState.UNRESTRICTED
+import de.wg.metron.data.AndroidLiveReader
 import de.wg.metron.data.ChangeProblem
 import de.wg.metron.data.InventedPhone
 import de.wg.metron.data.LiveReader
@@ -19,6 +24,7 @@ import de.wg.metron.store.MetronDatabase
 import de.wg.metron.store.ReactionEntity
 import de.wg.metron.store.SettingChangeEntity
 import de.wg.metron.store.SnapshotRepository
+import de.wg.metron.ui.installApps
 import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -29,6 +35,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 class SettingChangesTest {
@@ -47,12 +54,13 @@ class SettingChangesTest {
     private val app = "org.example.sync"
     private var installed = true
     private var vpn = false
+    private var restricted: Boolean? = null
     private val live = object : LiveReader {
         override fun services(fromMs: Long, toMs: Long): Map<String, ServiceState>? = null
-        override fun backgroundRestricted(packageName: String): Boolean? = null
+        override fun backgroundRestricted(packageName: String): Boolean? = restricted
         override fun isVpnApp(packageName: String) = vpn
     }
-    private val control = SettingControl("de.wg.metron", live, { if (installed && it == app) 10123 else null }, phone) {}
+    private val control = SettingControl("de.wg.metron", live, { if (installed && it == app) 10123 else null }, shell = phone) {}
     private val changes = SettingChanges(repository, control) { 100 }
 
     @After
@@ -60,7 +68,9 @@ class SettingChangesTest {
 
     private fun reaction() = ReactionEntity(0, "FOLLOWED", "WEEK", "MORE_POWER", null, "POWER", app, 1, 1, 2.0, null)
 
-    private fun restrict() = runBlocking { changes.restrict(BACKGROUND_USE, app, reaction()) }
+    private fun restrict(setting: Setting = BACKGROUND_USE) = runBlocking { changes.restrict(setting, app, reaction()) }
+
+    private fun endLifted(withShizuku: Boolean = true) = runBlocking { changes.endLifted(live, withShizuku) }
 
     private fun takeBack(id: Long) = runBlocking { changes.takeBack(id) }
 
@@ -210,6 +220,66 @@ class SettingChangesTest {
     fun byHandEndsAChange() {
         restrict()
         runBlocking { changes.tookBackByHand(1) }
+        assertEquals(ChangeDao.BY_HAND, row()!!.undoneHow)
+    }
+
+    @Test
+    fun batteryUseLiftedInAndroidEndsTheChangeWithoutShizuku() {
+        restrict()
+        for (answer in listOf(null, true)) {
+            restricted = answer
+            endLifted()
+            assertEquals(1, open().size)
+        }
+        restricted = false
+        phone.shizuku = false
+        endLifted(withShizuku = false)
+        assertEquals(ChangeDao.BY_HAND, row()!!.undoneHow)
+    }
+
+    @Test
+    fun backgroundDataLiftedInAndroidEndsTheChangeOnlyWhenRead() {
+        assertEquals(ChangeResult.Done(RESTRICTED), restrict(BACKGROUND_DATA))
+        endLifted()
+        assertEquals(1, open().size)
+        phone.blocked = false
+        endLifted(withShizuku = false)
+        assertEquals(1, open().size)
+        phone.shizuku = false
+        endLifted()
+        assertEquals(1, open().size)
+        phone.shizuku = true
+        endLifted()
+        assertEquals(ChangeDao.BY_HAND, row()!!.undoneHow)
+    }
+
+    @Test
+    fun aChangeNobodyReadAsMadeStaysListed() {
+        runBlocking {
+            repository.startChange(SettingChangeEntity(0, "BACKGROUND_USE", app, 1, "ALLOWED", "RESTRICTED"))
+            val data = repository.startChange(SettingChangeEntity(0, "BACKGROUND_DATA", app, 1, "ALLOWED", "RESTRICTED"))
+            repository.finishChange(data, "ALLOWED", null)
+        }
+        restricted = false
+        endLifted()
+        assertEquals(2, open().size)
+    }
+
+    /** The op Metron sets through Shizuku is the one the app reads itself. */
+    @Test
+    fun androidSaysWhetherTheRestrictionStillHolds() {
+        installApps(context, app)
+        val uid = context.packageManager.getApplicationInfo(app, PackageManager.ApplicationInfoFlags.of(0)).uid
+        val appOps = shadowOf(context.getSystemService(AppOpsManager::class.java))
+        fun op(mode: Int) = appOps.setMode("android:run_any_in_background", uid, app, mode)
+        val reader = AndroidLiveReader(context)
+        restrict()
+        op(AppOpsManager.MODE_IGNORED)
+        assertEquals(true, reader.backgroundRestricted(app))
+        runBlocking { changes.endLifted(reader, withShizuku = false) }
+        assertEquals(1, open().size)
+        op(AppOpsManager.MODE_ALLOWED)
+        runBlocking { changes.endLifted(reader, withShizuku = false) }
         assertEquals(ChangeDao.BY_HAND, row()!!.undoneHow)
     }
 }
