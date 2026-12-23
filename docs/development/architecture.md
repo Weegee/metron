@@ -21,10 +21,22 @@ Metron is useful without any grant; each level adds data.
    computer: `DUMP`, `BATTERY_STATS`, `PACKAGE_USAGE_STATS` and `INTERACT_ACROSS_USERS`. Metron then runs
    `/system/bin/dumpsys batterystats --checkin` and `--usage` in its own process with `ProcessBuilder`, no shell.
 2. **Shizuku**: Metron binds `ShellUserService` as a Shizuku user service with shell rights. The service runs only
-   commands from the fixed list `CommandId`; only the command number crosses the binder, never text.
+   commands from the fixed list `CommandId`; only the command number, a package name and a UID cross the binder,
+   never command text.
 
 Both ways end in `DefaultDumpsysRunner`, which caps the output at 32 MiB, stops after 20 s and rejects outputs with
 the error markers of `DumpOutput`.
+
+## Changing a setting
+
+`SettingControl` reads and sets two settings of one app through the fixed commands of `CommandId`; the helper checks
+the package name and UID (`ShellTarget`) again and passes each as one argument. Only apps of the first user.
+
+- Taking a restriction back sets appops to `allow`, never `default`: Android kept the app restricted for over an hour
+  after `default`, although appops showed it.
+- Battery use is appops and the list exempt from battery optimisation together, as in Android Settings: a listed app
+  stays free despite `ignore`.
+- After a change the level Android acts on (`am get-bg-restriction-level`) is read too, because it follows with a delay.
 
 ## Counters and charge
 
