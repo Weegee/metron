@@ -960,13 +960,13 @@
     <string name="tour_title">Einführung</string>
     <string name="tour_settings_text">Die wichtigsten Stellen noch einmal zeigen</string>
     <string name="tour_apps_title">Apps</string>
-    <string name="tour_apps_text">Hier stehen deine Apps. Tippe eine an: Du siehst, warum sie Strom braucht und was hilft.</string>
+    <string name="tour_apps_text">Tippe eine App an: Du siehst, warum sie Strom braucht und was hilft.</string>
     <string name="tour_apps_basic_text">Hier stehen deine Apps, sobald Metron sie sehen darf. Den Weg dahin zeigt ein späterer Schritt.</string>
     <string name="tour_history_text">Zeigt, was wann passiert ist: Akkustand, Bildschirm, Mobilfunk und mehr.</string>
     <string name="tour_findings_text">Sagt, was auffällt und was auf diesem Handy Akku sparen kann.</string>
     <string name="tour_access_title">Mehr Einblick</string>
-    <string name="tour_access_text">Hier beginnt eine Anleitung. Mit ihr zeigt Metron mehr über deine Apps.</string>
-    <string name="tour_settings_step_text">Diese Einführung findest du wieder unter Einstellungen &gt; Einführung.</string>
+    <string name="tour_access_text">Eine Anleitung führt dich durch die Freigabe. Danach zeigt Metron mehr über deine Apps.</string>
+    <string name="tour_settings_step_text">Diese Tour findest du wieder unter Einstellungen &gt; Einführung.</string>
     <string name="tour_position">%1$d von %2$d</string>
     <string name="tour_name">%1$d von %2$d: %3$s</string>
     <string name="tour_new">Neu: %1$s</string>
