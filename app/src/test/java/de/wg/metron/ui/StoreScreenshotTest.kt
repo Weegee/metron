@@ -42,7 +42,11 @@ class StoreScreenshotTest {
     /** 142 min of CPU in this period is a notice in the app, not a warning. */
     private fun List<FindingUi>.renamed() = map { it.copy(name = neutral[it.key] ?: it.name, strong = false) }
     private fun StartUiState.renamed() =
-        copy(apps = apps.neutral(), sectionApps = sectionApps?.neutral(), findings = findings.renamed())
+        copy(apps = apps.neutral(), sectionApps = sectionApps?.neutral(), findings = findings.renamed(),
+            advice = UiFixtures.advice.advice.map { a ->
+                a.copy(name = neutral[a.advice.subject] ?: a.name, strong = false, finding = a.finding?.let { listOf(it).renamed().single() })
+            },
+            followed = UiFixtures.advice.followed.map { it.copy(name = neutral[it.subject] ?: it.name) })
 
     private fun List<AppRow>.neutral() = map { it.copy(name = neutral[it.iconPackage] ?: it.name) }
 
@@ -50,6 +54,8 @@ class StoreScreenshotTest {
     fun everyListedAppHasANeutralName() {
         val shown = UiFixtures.deep.renamed().apps.filter { !it.androidService }.map { it.name }
         assertEquals(emptyList<String>(), shown - neutral.values.toSet())
+        val advised = UiFixtures.deep.renamed().let { s -> s.advice.map { it.advice.subject to it.name } + s.followed.map { it.subject to it.name } }
+        assertEquals(emptyList<String>(), advised.filter { it.first != "system" }.map { it.second } - neutral.values.toSet())
     }
 
     @Test fun overview() = shoot("1_overview") { Overview(UiFixtures.deep.renamed()) }

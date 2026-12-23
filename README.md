@@ -6,13 +6,14 @@ or newer and has no internet permission.
 <p>
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_overview.jpg" alt="Overview page: ring with the battery use of apps, screen, mobile network and Android, and the list of apps" width="19%">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_history.jpg" alt="History page: battery level with bars for screen, mobile, CPU and GPS, and a picked section" width="19%">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_findings.jpg" alt="Findings page: two findings with the buttons Hide and This is fine" width="19%">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_findings.jpg" alt="Findings page: what to do today, for the last 7 days and the last 4 weeks, each with the normal value, and whether earlier steps helped" width="19%">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4_battery.jpg" alt="Battery page: health 87 %, charge cycles, temperature and capacity" width="19%">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5_app.jpg" alt="App detail: share of the battery use over time and what used the power" width="19%">
 </p>
 
 The bar at the bottom has four pages: **Overview** (where the power went), **History** (the course over time),
-**Findings** (what stands out, to hide or call fine) and **Battery** (health and capacity). The gear opens the settings.
+**Findings** (what stands out, what to do about it and whether it helped) and **Battery** (health and capacity).
+The gear opens the settings.
 
 ## Install
 

@@ -8,7 +8,7 @@ apps.
 | --- | --- |
 | `1_overview.jpg` | Overview with deep values: ring and apps |
 | `2_history.jpg` | History with a picked section |
-| `3_findings.jpg` | Findings with Hide and This is fine |
+| `3_findings.jpg` | Findings with recommendations for today, 7 days and 4 weeks, and what was followed |
 | `4_battery.jpg` | Battery with health and capacity |
 | `5_app.jpg` | Detail of one app |
 
