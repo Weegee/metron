@@ -7,6 +7,13 @@ plugins {
 }
 
 val metronVersion = providers.gradleProperty("metron.versionName").get()
+val metronVersionCode = providers.gradleProperty("metron.versionCode").get().toInt()
+// Semantic Versioning: 0.1.0 -> 100, 1.2.3 -> 10203.
+metronVersion.split(".").map(String::toInt).let { (ma, mi, pa) -> ma * 10000 + mi * 100 + pa }.let { expected ->
+    require(metronVersionCode == expected) {
+        "metron.versionCode is $metronVersionCode, but metron.versionName $metronVersion needs $expected. Change it in gradle.properties."
+    }
+}
 
 android {
     namespace = "de.wg.metron"
@@ -18,12 +25,16 @@ android {
         minSdk = 34
         targetSdk = 37
         versionName = metronVersion
-        // Semantic Versioning: 0.1.0 -> 100, 1.2.3 -> 10203.
-        versionCode = metronVersion.split(".").map(String::toInt).let { (ma, mi, pa) -> ma * 10000 + mi * 100 + pa }
+        versionCode = metronVersionCode
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures {
         compose = true
+    }
+    // Google Play's encrypted list of libraries: only Google can read it, and F-Droid refuses an APK with it.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
     // The release key is never in the repository: CI passes it through the environment.
     // Without it the release APK stays unsigned; -Pmetron.debugSignRelease=true signs it with the debug key
@@ -41,6 +52,8 @@ android {
     }
     buildTypes {
         release {
+            // The commit would be in the APK; a build outside a normal clone has none and would differ.
+            vcsInfo.include = false
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

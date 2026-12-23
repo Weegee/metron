@@ -1,0 +1,6 @@
+• Vier Seiten mit Leiste unten: Überblick, Verlauf, Hinweise und Akku
+• Hinweise lassen sich ausblenden oder als in Ordnung markieren
+• Auf eine Zeile oder die Akkukurve tippen öffnet ein großes Diagramm
+• Akkuzustand kennt die Ausgangskapazität von rund 900 Handymodellen
+• Behoben: Anteile waren nach dem Laden zu hoch
+• Behoben: Zugriff über Shizuku

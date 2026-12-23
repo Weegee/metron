@@ -1,0 +1,33 @@
+# Privacy policy
+
+This is the privacy policy of the Android app Metron (`de.wg.metron`). Last changed: 2026-12-23.
+
+**Metron collects no data and sends none. Everything it reads stays on your phone.**
+
+Metron has no internet permission, so it cannot reach a server. It has no account, no ads, no analytics and no
+crash reports.
+
+## What Metron reads, and why
+
+| What | Why | When |
+| --- | --- | --- |
+| Battery level, temperature, charge cycles, capacity | battery curve and battery health | always |
+| Names and icons of installed apps | to name the apps that use the battery | always |
+| Time on screen, services and data per app | use per app | only after you allow usage access |
+| Android's battery statistics | share of the battery use per app | only after you unlock them with adb or Shizuku |
+
+## Where it is kept
+
+In Metron's own storage on the phone, which other apps cannot read. Metron takes no part in Android's backup. How long
+each value is kept: [Export, How long Metron keeps values](docs/export.md#how-long-metron-keeps-values).
+
+To delete everything, uninstall Metron or clear its storage in Android's settings.
+
+## When data leaves the phone
+
+Only when you export a report and share it yourself. A report contains the names of your apps. The app you share it with
+then handles it by its own rules.
+
+## Questions
+
+Open an [issue](https://github.com/Weegee/metron/issues) on GitHub. Issues are public, so leave out private details.

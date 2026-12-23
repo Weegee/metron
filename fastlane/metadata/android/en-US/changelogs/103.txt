@@ -1,0 +1,6 @@
+• Four pages with a bar at the bottom: Overview, History, Findings and Battery
+• Findings can be hidden or called fine
+• Tap a lane or the battery curve for a large chart
+• Battery health knows the capacity when new of about 900 phone models
+• Fixed: shares were too high after charging
+• Fixed: access through Shizuku
