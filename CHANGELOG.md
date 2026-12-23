@@ -19,6 +19,8 @@ All notable changes to Metron are listed here. The format follows
 - Alarm clock and calendar apps are never offered for restricting, and the question names alarms and health apps.
 - Recommendations without a measured saving are marked "saving not proven", and stopping an app names what stops with it.
 - Results under Followed are provisional with a day count until they rest on 28 days.
+- Metron itself does less in the background: no WorkManager, fewer usage events, and hardly any readings while the
+  battery rests on the charger.
 
 ## 0.2.0 - 2026-12-23
 

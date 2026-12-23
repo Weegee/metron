@@ -59,7 +59,7 @@ class SnapshotJob : JobService() {
          */
         suspend fun run(context: Context) {
             val repository = repositoryFor(context)
-            repository.takeSnapshot()
+            repository.takeSnapshot(restOnCharger = true)
             repository.keepDays(DayRetention(context).days.value)
             repository.deleteOlderThan(System.currentTimeMillis() - SnapshotRepository.RETENTION_MS)
         }

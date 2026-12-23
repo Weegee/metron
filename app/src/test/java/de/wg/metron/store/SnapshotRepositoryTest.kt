@@ -14,6 +14,8 @@ import de.wg.metron.data.DumpsysRunner
 import de.wg.metron.data.UidTraffic
 import java.io.File
 import kotlinx.coroutines.test.runTest
+import de.wg.metron.core.analysis.Capacity
+import de.wg.metron.core.analysis.ChargeReading
 import de.wg.metron.core.analysis.PowerSource
 import de.wg.metron.core.checkin.SignalTimes
 import de.wg.metron.ui.SnapshotMapping
@@ -505,5 +507,102 @@ class SnapshotRepositoryTest {
         assertEquals(15_000L, row.signalTotalMs)
         val data = SnapshotMapping.toData(row, emptyList(), emptyList(), emptyList())
         assertEquals(SignalTimes(1_000, 2_000, 15_000), data.device!!.signal)
+    }
+
+    private val halfAnHour = 30L * 60 * 1000
+
+    private suspend fun runs(r: SnapshotRepository, count: Int): Int {
+        val before = db.snapshots().count()
+        repeat(count) {
+            now += halfAnHour
+            elapsed += halfAnHour
+            r.takeSnapshot(restOnCharger = true)
+        }
+        return db.snapshots().count() - before
+    }
+
+    @Test
+    fun aBatteryRestingOnTheChargerIsReadEveryTwoHours() = runTest {
+        val r = repo(basic)
+        plugged = true
+        levelPercent = 100
+        r.takeSnapshot(restOnCharger = true)
+        assertEquals(0, runs(r, 3))
+        assertEquals(1, runs(r, 1))
+        // Opening the app and pulling to refresh read as before.
+        now += halfAnHour
+        assertTrue(r.takeSnapshot(SnapshotRepository.OPEN_GAP_MS) is SnapshotOutcome.Saved)
+    }
+
+    @Test
+    fun whateverChangesOnTheChargerIsReadAtOnce() = runTest {
+        val r = repo(basic)
+        boot = "one"
+        plugged = true
+        levelPercent = 80
+        r.takeSnapshot(restOnCharger = true)
+        levelPercent = 81
+        assertEquals("level", 1, runs(r, 1))
+        boot = "two"
+        assertEquals("restart", 1, runs(r, 1))
+        assertEquals("access", 1, runs(repo(usage), 1))
+        plugged = false
+        assertEquals("unplugged", 1, runs(repo(usage), 1))
+        plugged = true
+        assertEquals("plugged in", 1, runs(repo(usage), 1))
+    }
+
+    @Test
+    fun aFailedReadingOnTheChargerIsTriedAgain() = runTest {
+        plugged = true
+        val failing = repo(deep, DumpResult.Failure(DumpFailure.TIMEOUT, "test"))
+        failing.takeSnapshot(restOnCharger = true)
+        assertEquals(1, runs(failing, 1))
+    }
+
+    /** Longer steps would change what is told step by step, such as the drain with the screen off. */
+    @Test
+    fun offTheChargerEveryRunReadsAlsoWithoutAChange() = runTest {
+        val r = repo(basic)
+        r.takeSnapshot(restOnCharger = true)
+        assertEquals(6, runs(r, 6))
+    }
+
+    @Test
+    fun aClockSetBackDoesNotStopTheReadings() = runTest {
+        val r = repo(basic)
+        plugged = true
+        r.takeSnapshot(restOnCharger = true)
+        now -= 10 * halfAnHour
+        elapsed += halfAnHour
+        assertTrue(r.takeSnapshot(restOnCharger = true) is SnapshotOutcome.Saved)
+    }
+
+    private var counter = 3_000_000L
+
+    /** The capacity runs are worked out when the charger comes or goes; none is missed over some days. */
+    @Test
+    fun theCapacityRunsAreTheSameAsWithEveryReading() = runTest {
+        val r = SnapshotRepository(
+            db = db, readBattery = { battery().copy(chargeCounterUah = counter) }, readAccess = { basic },
+            readUsage = { _, _ -> null }, readTraffic = { _, _ -> null },
+            dumpsys = object : DumpsysRunner {
+                override suspend fun batterystatsCheckin() = DumpResult.Failure(DumpFailure.NO_ACCESS, "test")
+                override suspend fun batterystatsUsage() = batterystatsCheckin()
+            },
+            packagesForUid = { emptyList() }, lastCheckinFile = lastCheckin, clock = { now }, elapsedRealtime = { elapsed },
+        )
+        levelPercent = 90
+        repeat(3) {
+            plugged = false
+            repeat(20) { levelPercent -= 3; counter = levelPercent * 45_000L; now += halfAnHour; elapsed += halfAnHour; r.takeSnapshot() }
+            plugged = true
+            repeat(6) { levelPercent += 10; counter = levelPercent * 45_000L; now += halfAnHour; elapsed += halfAnHour; r.takeSnapshot() }
+        }
+        val rows = db.snapshots().between(0, Long.MAX_VALUE)
+        val all = Capacity.runs(rows.map { ChargeReading(it.timeMs, it.plugged, it.levelPercent, it.chargeCounterUah) })
+        assertEquals(5, all.size)
+        assertEquals(all.map { it.endMs to it.capacityMah }.toSet(),
+            db.snapshots().capacityRuns().map { it.endMs to it.capacityMah }.toSet())
     }
 }
