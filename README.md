@@ -16,8 +16,8 @@ The bar at the bottom has four pages: **Overview** (where the power went), **His
 
 ## Install
 
-On the phone, with [Obtainium](https://obtainium.imranr.dev/) installed, tap the badge. Obtainium adds Metron with
-the right settings; tap **Install** there, and it keeps Metron up to date.
+1. On the phone, with [Obtainium](https://obtainium.imranr.dev/) installed, tap the badge below.
+2. Tap **Install** in Obtainium. It adds Metron with the right settings and keeps it up to date.
 
 <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22de.wg.metron%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FWeegee%2Fmetron%22%2C%22author%22%3A%22Weegee%22%2C%22name%22%3A%22Metron%22%2C%22preferredApkIndex%22%3A0%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Afalse%2C%5C%22apkFilterRegEx%5C%22%3A%5C%22metron-.%2A%5C%5C%5C%5C.apk%24%5C%22%7D%22%7D"><img src="docs/images/badge-obtainium.png" alt="Get it on Obtainium" height="48"></a>
 
