@@ -746,7 +746,7 @@ class MainViewModelTest {
                 override fun services(fromMs: Long, toMs: Long) = emptyMap<String, ServiceState>()
                 override fun backgroundRestricted(packageName: String): Boolean? = null
                 override fun isAndroidService(packageName: String) = packageName == service
-                override fun isNeeded(packageName: String) = packageName == needed
+                override fun inUse() = setOfNotNull(needed)
             }
             val vm = MainViewModel(context as android.app.Application, SavedStateHandle(), repository, detector, reader) { now }
             var shown = StartUiState()
@@ -784,13 +784,48 @@ class MainViewModelTest {
             override fun services(fromMs: Long, toMs: Long) = emptyMap<String, ServiceState>()
             override fun backgroundRestricted(packageName: String): Boolean? = null
             override fun isAndroidService(packageName: String) = true
-            override fun isNeeded(packageName: String) = true
+            override fun setsAlarms(packageName: String) = true
         }
         val vm = MainViewModel(context as android.app.Application, SavedStateHandle(), repository, detector, reader) { now }
         var shown = StartUiState()
         kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) { vm.state.collect { shown = it } }
         settle { shown.advice.isNotEmpty() }
         assertEquals(listOf("system LONG"), shown.spans())
+    }
+
+    /** Restricted in Android's settings, with or without Metron: there is nothing left to restrict. */
+    @Test
+    fun anAppRestrictedAlreadyIsNotAdvisedToBeRestricted() {
+        access = UiFixtures.accessUsage
+        usage = emptyList()
+        runBlocking { repository.takeSnapshot() }
+        for (ago in 1..63) runBlocking {
+            val power = if (ago <= 7) 900.0 else 100.0
+            db.days().keep(
+                DayEntity(today - ago, "DEEP", "CHECKIN", 24 * 60 * 60_000L, 50, null, null, null, null, null, null, null, 2000.0, null, null, null),
+                listOf(AppDayEntity(today - ago, "org.example.sync", power, 0, 0, null, null, null, null, null, null, null, 0, 0, 0)),
+            )
+        }
+        val detector = object : AccessDetector(context) {
+            override fun current() = access
+        }
+        fun open(restricted: Boolean): () -> StartUiState {
+            val reader = object : LiveReader {
+                override fun services(fromMs: Long, toMs: Long) = emptyMap<String, ServiceState>()
+                override fun backgroundRestricted(packageName: String) = restricted
+            }
+            val vm = MainViewModel(context as android.app.Application, SavedStateHandle(), repository, detector, reader) { now }
+            var shown = StartUiState()
+            kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) { vm.state.collect { shown = it } }
+            return { shown }
+        }
+        val free = open(false)
+        settle { free().advice.isNotEmpty() }
+        assertEquals(Setting.BACKGROUND_USE, free().advice.first().advice.setting)
+        val restricted = open(true)
+        settle { restricted().adviceMissingDays != null }
+        assertEquals(false, restricted().loading)
+        assertEquals(emptyList<AdviceUi>(), restricted().advice.filter { it.advice.setting == Setting.BACKGROUND_USE })
     }
 
     private val phone = InventedPhone()

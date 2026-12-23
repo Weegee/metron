@@ -512,9 +512,8 @@ class MainViewModel(
         val followedFindings = measuring.filter { it.rule == Rule.FINDING.name }.mapTo(HashSet()) { it.finding to it.subject }
         val shownFindings = stillThere.filterNot { (it.kind.name to it.subject) in followedFindings }.map(::shown)
         val today = todayAdvice(stillThere, report, latest, daily)
+        val inUse = live.inUse()
         val wanted = (today + daily?.longer?.advice.orEmpty().filterNot { fine(current, it) })
-            // Apps that have to keep running get no recommendation.
-            .filterNot { isProtected(it.subject, packagesOf[it.subject]) }
             .filterNot { gone(it.subject) }
             .filterNot { a -> measuring.any { matches(it, a) } || hiddenByReaction(daily?.reactions.orEmpty(), a) }
             // What Metron has set already is not asked for again, also after the measuring.
@@ -523,6 +522,10 @@ class MainViewModel(
                     it.packageName == a.subject && it.setting == a.setting?.name && it.stateAfter == it.stateWanted
                 }
             }
+            // Nor what the person has set in Android's settings.
+            .filterNot { it.setting == Setting.BACKGROUND_USE && live.backgroundRestricted(it.subject) == true }
+            // Apps that have to keep running get no recommendation.
+            .filterNot { isProtected(it.subject, packagesOf[it.subject], inUse) }
         val advice = AdviceRules.top(AdviceRules.distinct(wanted)).map { a ->
             val finding = shownFindings.firstOrNull { it.kind == a.finding && it.key == a.subject }
             AdviceUi(a, names[a.subject] ?: a.subject, resolved[a.subject]?.packageName, finding?.strong == true, finding)
@@ -700,7 +703,7 @@ class MainViewModel(
             findings = s.findings.filter { it.key == key },
             service = s.services[key],
             restricted = live.backgroundRestricted(key) == true,
-            isProtected = isProtected(key, app?.packages),
+            isProtected = isProtected(key, app?.packages, live.inUse()),
             powerSource = s.report?.powerSource,
             timeline = s.sinceMs?.let { TimelineBuilder.forApp(data, it, key, s.health?.capacityMah) },
             wakelockCount = if (s.level == Level.DEEP && own.isNotEmpty()) own.sumOf { it.wakelockCount } else null,
@@ -731,7 +734,7 @@ class MainViewModel(
         packages.of("service:$packageName") { live.isAndroidService(packageName) }
 
     /** True for an app that gets no recommendation to restrict it. The entry for the whole phone never is one. */
-    private fun isProtected(subject: String, packages: List<String>?): Boolean {
+    private fun isProtected(subject: String, packages: List<String>?, inUse: Set<String>): Boolean {
         if (subject == SYSTEM_SUBJECT) return false
         if (subject.startsWith("uid:")) {
             val uid = subject.removePrefix("uid:").toIntOrNull()
@@ -739,7 +742,7 @@ class MainViewModel(
         }
         return (packages?.takeIf { it.isNotEmpty() } ?: listOf(subject)).any {
             it == app.packageName || it == AccessDetector.SHIZUKU_PACKAGE || it == SYSTEM_PACKAGE ||
-                isVpnApp(it) || isAndroidService(it) || live.isNeeded(it)
+                isVpnApp(it) || isAndroidService(it) || live.isNeeded(it, inUse)
         }
     }
 

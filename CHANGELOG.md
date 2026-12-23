@@ -24,6 +24,8 @@ All notable changes to Metron are listed here. The format follows
 - The wheel at the top turns only when you pull down, and recommendations no longer vanish for a moment on return.
 - Fixed: trying a change again after it broke off keeps the setting the app had at first.
 - Fixed: a change can be taken back even when Metron does not understand the current setting.
+- Your keyboard, home screen, accessibility services and apps that read notifications get no recommendation, and an
+  app you have already restricted is not advised to be restricted again.
 
 ## 0.2.0 - 2026-12-23
 

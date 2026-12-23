@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.data
 
+import org.robolectric.shadows.ShadowTelephony.ShadowSms
+import android.view.accessibility.AccessibilityManager
+import android.telecom.TelecomManager
+import android.provider.Settings
+import android.app.admin.DevicePolicyManager
+import android.accessibilityservice.AccessibilityServiceInfo
 import de.wg.metron.ui.installApps
 import android.provider.AlarmClock
 import android.content.IntentFilter
@@ -15,6 +21,7 @@ import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.pm.PackageInfo
 import android.content.pm.ServiceInfo
+import org.robolectric.util.ReflectionHelpers
 import android.os.Process
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
@@ -328,6 +335,39 @@ class UsageReaderTest {
         assertTrue(reader.isNeeded("org.example.sleep"))
         assertTrue(reader.isProtected("org.example.sleep", "de.wg.metron"))
         assertFalse(reader.isNeeded("org.example.music"))
+    }
+
+    /** Restricting one of these would cost more than battery. */
+    @Test
+    fun appsInUseAreNeeded() {
+        val reader = AndroidLiveReader(context)
+        fun check(name: String, start: () -> Unit) {
+            assertFalse(name, reader.isNeeded("org.example.$name"))
+            start()
+            assertTrue(name, reader.isNeeded("org.example.$name"))
+        }
+        val secure = context.contentResolver
+        check("keyboard") { Settings.Secure.putString(secure, Settings.Secure.DEFAULT_INPUT_METHOD, "org.example.keyboard/.Keys") }
+        check("watch") { Settings.Secure.putString(secure, "enabled_notification_listeners", "org.example.watch/.Listener") }
+        check("dialer") { shadowOf(context.getSystemService(TelecomManager::class.java)).setDefaultDialerPackage("org.example.dialer") }
+        check("sms") { ShadowSms.setDefaultSmsPackage("org.example.sms") }
+        check("admin") {
+            shadowOf(context.getSystemService(DevicePolicyManager::class.java))
+                .setActiveAdmin(ComponentName("org.example.admin", "org.example.admin.Receiver"))
+        }
+        check("reader") {
+            val service = AccessibilityServiceInfo()
+            ReflectionHelpers.setField(service, "mComponentName", ComponentName("org.example.reader", "org.example.reader.Service"))
+            shadowOf(context.getSystemService(AccessibilityManager::class.java)).setEnabledAccessibilityServiceList(listOf(service))
+        }
+        check("home") {
+            val home = ComponentName("org.example.home", "org.example.home.Start")
+            shadowOf(context.packageManager).addActivityIfNotPresent(home)
+            shadowOf(context.packageManager).addIntentFilterForActivity(home, IntentFilter(Intent.ACTION_MAIN).apply {
+                addCategory(Intent.CATEGORY_HOME)
+                addCategory(Intent.CATEGORY_DEFAULT)
+            })
+        }
     }
 
     @Test
