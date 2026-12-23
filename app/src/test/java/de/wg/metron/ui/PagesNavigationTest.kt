@@ -126,29 +126,61 @@ class PagesNavigationTest {
         val one = context.resources.getQuantityString(R.plurals.findings_open, 1, 1)
         compose.onNodeWithContentDescription(one).assertExists()
         page(R.string.page_findings).performClick()
+        open()
         compose.onNodeWithText(text(R.string.findings_hide)).performClick()
         waitFor(context.resources.getQuantityString(R.plurals.findings_hidden_count, 1, 1))
         compose.onNodeWithContentDescription(one).assertDoesNotExist()
         compose.onNodeWithText(text(R.string.action_undo)).performClick()
-        waitFor(text(R.string.findings_hide))
+        waitFor(row())
         compose.onNodeWithContentDescription(one).assertExists()
+    }
+
+    @Test
+    fun whatWasDoneIsMeasuredAndUndoBringsItBack() {
+        page(R.string.page_findings).performClick()
+        open()
+        compose.onNodeWithText(text(R.string.advice_done)).performClick()
+        waitFor(text(R.string.advice_followed))
+        compose.onNodeWithText(text(R.string.advice_done_note)).assertExists()
+        compose.onNodeWithText(text(R.string.action_undo)).performClick()
+        waitFor(row())
+    }
+
+    @Test
+    fun backClosesTheSheet() {
+        page(R.string.page_findings).performClick()
+        open()
+        Espresso.pressBack()
+        compose.waitForIdle()
+        compose.onNodeWithText(text(R.string.findings_hide)).assertDoesNotExist()
+        compose.onNodeWithText(row()).assertIsDisplayed()
+    }
+
+    /** The row of the one finding of this phone, a service that runs for hours. */
+    private fun row() = context.getString(R.string.advice_action_service, "org.example.music (removed)")
+
+    private fun open() {
+        compose.onNodeWithText(row()).performClick()
+        compose.waitForIdle()
     }
 
     @Test
     fun showBringsAHiddenFindingBack() {
         page(R.string.page_findings).performClick()
+        open()
         compose.onNodeWithText(text(R.string.findings_hide)).performClick()
         waitFor(context.resources.getQuantityString(R.plurals.findings_hidden_count, 1, 1))
         compose.onNodeWithText(text(R.string.findings_show)).performClick()
-        waitFor(text(R.string.findings_hide))
+        waitFor(row())
     }
 
     @Test
     fun fineCanBeTakenBackOnItsPage() {
         page(R.string.page_findings).performClick()
+        open()
         compose.onNodeWithText(text(R.string.findings_fine)).performClick()
         waitFor(text(R.string.findings_report_again))
         compose.onNodeWithText(text(R.string.findings_report_again)).performClick()
-        waitFor(text(R.string.findings_hide))
+        waitFor(row())
     }
 }

@@ -97,7 +97,7 @@ fun TabPage(
                 },
             )
         },
-        bottomBar = { PageBar(page, state.findings.size, actions.onPage) },
+        bottomBar = { PageBar(page, openCount(state), actions.onPage) },
         snackbarHost = { actions.snackbar?.let { SnackbarHost(it) } },
     ) { inner ->
         PullToRefreshBox(

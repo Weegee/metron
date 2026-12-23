@@ -16,15 +16,39 @@ limits are in `core/src/main/kotlin/de/wg/metron/core/analysis/Thresholds.kt`, e
 
 ## Put a finding away
 
-The **Findings** page lists the open findings, and the number at its icon counts them. On each card:
+The **Findings** page lists one line per recommendation or finding, and the number at its icon counts them. A tap
+opens a sheet with these answers:
 
-- **Hide until next charge** takes away this finding (this kind for this app) until the phone comes off the charger the next time.
-  **Undo** brings it back. It returns earlier when it gets twice as bad; the mobile radio finding hardly can. Below the
-  cards the page says how many are hidden, and **Show** brings them back.
-- **This is fine** takes away every finding about this app for good. For the mobile radio finding, which names no app,
-  it takes away that kind. **Report again** below the cards takes it back.
+- **Done, measure again**: you did what it says. Metron measures again, see below.
+- **This is fine** takes away everything about this app for good. For the mobile radio and reception, which name no
+  app, it takes away that kind. **Report again** below the list takes it back.
+- **Hide**: today's until the phone comes off the charger the next time, a week's for 7 days, a longer one for 4
+  weeks. Today's returns earlier when it gets twice as bad; below the list the page says how many are hidden.
 
-Both only change what the app shows: the [export](export.md) still names every finding.
+**Undo** takes an answer back. The answers only change what the app shows: the [export](export.md) still names every
+finding.
+
+## Recommendations
+
+A recommendation names what to do, the measured value, your normal value and the reason. The normal value is the
+middle value (median), so that one unusual day does not move it. Days under 4 hours do not count.
+
+| Rule | When it appears | Normal value |
+| --- | --- | --- |
+| Today's finding | a finding below is open | your daily values of the last 28 days, at least 7 |
+| More battery use | an app needed twice its usual and more than in any week before, at least 5 % of the week's use more, not explained by longer screen time | 3 to 8 earlier weeks of at least 5 days and 48 hours |
+| More background data | the same for mobile data, at least 350 MB a week more | the same |
+| Always in the background | 5 % of the use over 4 weeks, at least 3 % in each, screen time at most 10 minutes a day | the other apps |
+| Weak reception | weak or no signal for a quarter of the time on at least 20 days of 4 weeks, on workdays or weekends twice as much as on the others, or on all days | the other days, or the better days |
+
+The limits are in `core/src/main/kotlin/de/wg/metron/core/advice/AdviceLimits.kt`. Sources: at least 7 days as in
+[Apple Vitals](https://support.apple.com/en-us/120142), three weeks for a weekly comparison as in Garmin's HRV status,
+the median as the
+[NIST handbook](https://www.itl.nist.gov/div898/handbook/eda/section3/eda35h.htm) advises; the rest is derived by
+Metron.
+
+After **Done, measure again** the line moves to **Followed**. After 7 days it says whether it helped, which means at
+least 30 % less. Other reasons for the change are possible.
 
 ## Daily values
 

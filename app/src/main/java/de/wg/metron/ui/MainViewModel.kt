@@ -200,6 +200,9 @@ class MainViewModel(
 
     fun fineAdvice(a: AdviceUi) = marks.markFine(fineKind(a.advice), a.advice.subject)
 
+    /** The id under which [fineAdvice] keeps it, to take it back. */
+    fun fineIdOf(a: AdviceUi): String = FindingMarks.fineId(fineKind(a.advice), a.advice.subject)
+
     fun endReaction(id: Long) = write { repository.endReaction(id) }
 
     private fun react(kind: String, a: AdviceUi, onKept: (Long) -> Unit) {

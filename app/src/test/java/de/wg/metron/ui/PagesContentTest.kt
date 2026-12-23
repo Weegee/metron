@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import de.wg.metron.R
 import de.wg.metron.core.analysis.FindingKind
+import de.wg.metron.core.advice.Metric
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -58,6 +59,38 @@ class PagesContentTest {
         compose.onNodeWithContentDescription(context.getString(R.string.action_explain, context.getString(R.string.info_health_title)))
             .performClick()
         compose.onNodeWithText(context.getString(R.string.info_health_half_counted), substring = true).assertExists()
+    }
+
+    @Test
+    fun everyRecommendationNamesTheMeasuredAndTheNormalValue() {
+        show { Findings(UiFixtures.advice) }
+        for (a in UiFixtures.advice.advice) exists(measuredAndNormal(a), 1)
+    }
+
+    private fun measuredAndNormal(a: AdviceUi): String {
+        fun value(v: Double) = when (a.advice.metric) {
+            Metric.POWER -> context.getString(R.string.format_mah, format.milliampHours(v))
+            Metric.CPU -> format.duration(v.toLong())
+            else -> format.percent(v * 100)
+        }
+        if (a.advice.rule == de.wg.metron.core.advice.Rule.FINDING) {
+            return context.getString(R.string.advice_normally, value(a.advice.normal!!))
+        }
+        val text = if (a.advice.workdays == null) R.string.advice_values else R.string.advice_values_weekend
+        return context.getString(text, value(a.advice.value), value(a.advice.normal!!))
+    }
+
+    @Test
+    fun tooLittleDataNamesTheDaysStillMissing() {
+        show { Findings(UiFixtures.adviceMissing) }
+        exists(context.resources.getQuantityString(R.plurals.advice_missing, 9, 9), 2)
+    }
+
+    @Test
+    fun whatWasFollowedShowsItsResult() {
+        show { Findings(UiFixtures.advice) }
+        exists("It helped", 1)
+        exists(context.resources.getQuantityString(R.plurals.advice_measuring, 4, 4), 1)
     }
 
     @Test
@@ -137,7 +170,9 @@ class PagesContentTest {
         }
         var state by mutableStateOf(UiFixtures.deep.copy(findings = all))
         show { FindingsPage(state, PageActions(), {}, {}, { state = state.copy(findings = all.drop(1)) }, {}, {}, {}) }
-        compose.onAllNodesWithText(context.getString(R.string.findings_hide)).onFirst().performClick()
+        compose.onAllNodesWithText("App no. 1", substring = true).onFirst().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(context.getString(R.string.findings_hide)).performClick()
         compose.waitForIdle()
         state = state.copy(findings = all)
         compose.waitForIdle()

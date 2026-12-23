@@ -496,4 +496,82 @@
         <item quantity="one">%1$d year</item>
         <item quantity="other">%1$d years</item>
     </plurals>
+
+    <!-- Recommendations on the Findings page -->
+    <string name="format_mah">%1$s\u00A0mAh</string>
+    <string name="advice_today">Today</string>
+    <string name="advice_week">7 days</string>
+    <string name="advice_long">Last 4 weeks</string>
+    <string name="advice_followed">Followed</string>
+    <string name="advice_measured">Measured</string>
+    <string name="advice_normal">Normal</string>
+    <string name="advice_weekend">Weekend</string>
+    <string name="advice_workdays">Workdays</string>
+    <string name="advice_better_days">Better days</string>
+    <string name="advice_other_apps">Other apps</string>
+    <string name="advice_values">%1$s, normally %2$s</string>
+    <string name="advice_values_weekend">%1$s, at the weekend %2$s</string>
+    <string name="advice_values_workdays">%1$s, on workdays %2$s</string>
+    <string name="advice_normal_unknown">Normal value known after 7 days</string>
+    <plurals name="advice_basis_weeks">
+        <item quantity="one">Normal is your middle week of the last %1$d.</item>
+        <item quantity="other">Normal is your middle week of the last %1$d.</item>
+    </plurals>
+    <plurals name="advice_basis_days">
+        <item quantity="one">Normal is the middle value of your last %1$d day, for the same length of time.</item>
+        <item quantity="other">Normal is the middle value of your last %1$d days, for the same length of time.</item>
+    </plurals>
+    <plurals name="advice_missing">
+        <item quantity="one">Comparisons with your normal value start in %1$d day.</item>
+        <item quantity="other">Comparisons with your normal value start in %1$d days.</item>
+    </plurals>
+    <string name="advice_more_power">%1$s uses %2$s times as much as usual</string>
+    <string name="advice_more_data">%1$s sends %2$s times as much mobile data in the background</string>
+    <string name="advice_always_background">%1$s uses the battery all the time without being open</string>
+    <string name="advice_weak_workdays">Often weak reception on workdays</string>
+    <string name="advice_weak_weekend">Often weak reception at the weekend</string>
+    <string name="advice_weak_all">Often weak reception</string>
+    <string name="advice_action_stop">Stop %1$s</string>
+    <string name="advice_action_service">End the service in %1$s</string>
+    <string name="advice_action_location">Allow %1$s the location only while in use</string>
+    <string name="advice_action_data">Turn off background data for %1$s</string>
+    <string name="advice_action_restrict">Restrict battery use of %1$s</string>
+    <string name="advice_action_wifi_calling">Turn on Wi-Fi calling</string>
+    <string name="advice_action_radio">Use Wi-Fi at home, else airplane mode at night</string>
+    <string name="advice_then_restrict">If it happens again: set battery use to \"Restricted\" in the app info.</string>
+    <string name="advice_cause">%1$s: %2$s, normally %3$s.</string>
+    <string name="advice_cause_cpu">Processor time</string>
+    <string name="advice_cause_wakelock">Awake</string>
+    <string name="advice_cause_gps">Location</string>
+    <string name="advice_cause_service">Service</string>
+    <string name="advice_cause_data">Mobile data in the background</string>
+    <string name="advice_cause_wakeups">Wake-ups</string>
+    <string name="advice_cause_jobs">Background jobs</string>
+    <string name="advice_cause_scans">Wi-Fi scans</string>
+    <string name="advice_not_screen">You did not use the app longer than usual.</string>
+    <string name="advice_weak_cost">On those days the mobile network took %1$s of the battery, on the others %2$s.</string>
+    <string name="advice_done">Done, measure again</string>
+    <string name="advice_done_note">After 7 days, \"Followed\" says whether it helped.</string>
+    <string name="advice_hide_week">Hide for 7 days</string>
+    <string name="advice_hide_long">Hide for 4 weeks</string>
+    <string name="advice_hidden">Hidden</string>
+    <string name="advice_more">App details and settings</string>
+    <string name="advice_more_radio">More about the mobile network</string>
+    <plurals name="advice_measuring">
+        <item quantity="one">Measuring, %1$d more day</item>
+        <item quantity="other">Measuring, %1$d more days</item>
+    </plurals>
+    <string name="advice_less">It helped: %1$s per day before, %2$s since %3$s</string>
+    <string name="advice_same">No clear difference: %1$s per day before, %2$s since %3$s</string>
+    <string name="advice_less_share">It helped: %1$s before, %2$s since %3$s</string>
+    <string name="advice_same_share">No clear difference: %1$s before, %2$s since %3$s</string>
+    <string name="advice_less_note">There may be other reasons for it.</string>
+    <string name="action_close">Close</string>
+    <string name="advice_normally">Normally %1$s</string>
+    <string name="advice_weak_share">The percentages are the time with weak or no reception.</string>
+    <string name="advice_followed_title">%1$s: %2$s</string>
+    <string name="advice_cause_power">Battery use</string>
+    <string name="advice_cause_share">Share of battery use</string>
+    <string name="advice_cause_radio">Mobile radio active</string>
+    <string name="advice_cause_weak">Weak reception</string>
 </resources>

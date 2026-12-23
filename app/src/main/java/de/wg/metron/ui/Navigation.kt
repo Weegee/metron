@@ -146,6 +146,8 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
     val hidden = stringResource(R.string.findings_hidden)
     val fineApp = stringResource(R.string.findings_fine_app_done)
     val fineRule = stringResource(R.string.findings_fine_rule_done)
+    val doneNote = stringResource(R.string.advice_done_note)
+    val adviceHidden = stringResource(R.string.advice_hidden)
     fun offerUndo(message: String, takeBack: () -> Unit) {
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
@@ -188,6 +190,18 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
                 },
                 onShowHidden = { state.hiddenFindings.forEach(viewModel::unhide) },
                 onReportAgain = { viewModel.unmarkFine(it.id) },
+                advice = AdviceActions(
+                    follow = { a -> viewModel.follow(a) { id -> offerUndo(doneNote) { viewModel.endReaction(id) } } },
+                    hide = { a -> viewModel.hideAdvice(a) { id -> offerUndo(adviceHidden) { viewModel.endReaction(id) } } },
+                    fine = { a ->
+                        viewModel.fineAdvice(a)
+                        val id = viewModel.fineIdOf(a)
+                        val message = if (FindingMarks.appOf(id) != null) String.format(fineApp, a.name) else fineRule
+                        offerUndo(message) { viewModel.unmarkFine(id) }
+                    },
+                    end = { viewModel.endReaction(it.id) },
+                    more = { if (it != SYSTEM_SUBJECT) openApp(it) else openSystem(SystemPart.CELL) },
+                ),
             )
         }
         composable(Page.BATTERY.route) {

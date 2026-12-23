@@ -496,4 +496,82 @@
         <item quantity="one">%1$d Jahr</item>
         <item quantity="other">%1$d Jahre</item>
     </plurals>
+
+    <!-- Recommendations on the Findings page -->
+    <string name="format_mah">%1$s\u00A0mAh</string>
+    <string name="advice_today">Heute</string>
+    <string name="advice_week">7 Tage</string>
+    <string name="advice_long">Letzte 4 Wochen</string>
+    <string name="advice_followed">Befolgt</string>
+    <string name="advice_measured">Gemessen</string>
+    <string name="advice_normal">Normal</string>
+    <string name="advice_weekend">Wochenende</string>
+    <string name="advice_workdays">Werktage</string>
+    <string name="advice_better_days">Bessere Tage</string>
+    <string name="advice_other_apps">Andere Apps</string>
+    <string name="advice_values">%1$s, sonst %2$s</string>
+    <string name="advice_values_weekend">%1$s, am Wochenende %2$s</string>
+    <string name="advice_values_workdays">%1$s, an Werktagen %2$s</string>
+    <string name="advice_normal_unknown">Normalwert nach 7 Tagen bekannt</string>
+    <plurals name="advice_basis_weeks">
+        <item quantity="one">Normal ist deine mittlere Woche aus der letzten %1$d.</item>
+        <item quantity="other">Normal ist deine mittlere Woche aus den letzten %1$d.</item>
+    </plurals>
+    <plurals name="advice_basis_days">
+        <item quantity="one">Normal ist der mittlere Wert deines letzten %1$d Tags, für die gleiche Zeitspanne.</item>
+        <item quantity="other">Normal ist der mittlere Wert deiner letzten %1$d Tage, für die gleiche Zeitspanne.</item>
+    </plurals>
+    <plurals name="advice_missing">
+        <item quantity="one">Vergleiche mit deinem Normalwert gibt es in %1$d Tag.</item>
+        <item quantity="other">Vergleiche mit deinem Normalwert gibt es in %1$d Tagen.</item>
+    </plurals>
+    <string name="advice_more_power">%1$s braucht %2$s-mal so viel wie sonst</string>
+    <string name="advice_more_data">%1$s nutzt im Hintergrund %2$s-mal so viel mobile Daten</string>
+    <string name="advice_always_background">%1$s braucht dauernd Akku, ohne offen zu sein</string>
+    <string name="advice_weak_workdays">An Werktagen oft schwacher Empfang</string>
+    <string name="advice_weak_weekend">Am Wochenende oft schwacher Empfang</string>
+    <string name="advice_weak_all">Oft schwacher Empfang</string>
+    <string name="advice_action_stop">%1$s beenden</string>
+    <string name="advice_action_service">Dienst in %1$s beenden</string>
+    <string name="advice_action_location">%1$s Standort nur bei Nutzung erlauben</string>
+    <string name="advice_action_data">Hintergrunddaten für %1$s ausschalten</string>
+    <string name="advice_action_restrict">Akkunutzung von %1$s einschränken</string>
+    <string name="advice_action_wifi_calling">WLAN-Telefonie einschalten</string>
+    <string name="advice_action_radio">Zu Hause WLAN nutzen, nachts Flugmodus</string>
+    <string name="advice_then_restrict">Passiert es wieder: Akkunutzung in der App-Info auf „Eingeschränkt“ stellen.</string>
+    <string name="advice_cause">%1$s: %2$s, sonst %3$s.</string>
+    <string name="advice_cause_cpu">Rechenzeit</string>
+    <string name="advice_cause_wakelock">Wach gehalten</string>
+    <string name="advice_cause_gps">Standort</string>
+    <string name="advice_cause_service">Dienst</string>
+    <string name="advice_cause_data">Mobile Daten im Hintergrund</string>
+    <string name="advice_cause_wakeups">Wecken</string>
+    <string name="advice_cause_jobs">Hintergrundaufgaben</string>
+    <string name="advice_cause_scans">WLAN-Suchen</string>
+    <string name="advice_not_screen">Du hast die App nicht länger benutzt als sonst.</string>
+    <string name="advice_weak_cost">An diesen Tagen brauchte Mobilfunk %1$s des Akkus, an den anderen %2$s.</string>
+    <string name="advice_done">Erledigt, nachmessen</string>
+    <string name="advice_done_note">Nach 7 Tagen steht unter „Befolgt“, ob es geholfen hat.</string>
+    <string name="advice_hide_week">7 Tage ausblenden</string>
+    <string name="advice_hide_long">4 Wochen ausblenden</string>
+    <string name="advice_hidden">Ausgeblendet</string>
+    <string name="advice_more">App-Details und Einstellungen</string>
+    <string name="advice_more_radio">Mehr zum Mobilfunk</string>
+    <plurals name="advice_measuring">
+        <item quantity="one">Wird gemessen, noch %1$d Tag</item>
+        <item quantity="other">Wird gemessen, noch %1$d Tage</item>
+    </plurals>
+    <string name="advice_less">Hat geholfen: vorher %1$s am Tag, seit dem %3$s %2$s</string>
+    <string name="advice_same">Kein deutlicher Unterschied: vorher %1$s am Tag, seit dem %3$s %2$s</string>
+    <string name="advice_less_share">Hat geholfen: vorher %1$s, seit dem %3$s %2$s</string>
+    <string name="advice_same_share">Kein deutlicher Unterschied: vorher %1$s, seit dem %3$s %2$s</string>
+    <string name="advice_less_note">Es kann auch andere Gründe haben.</string>
+    <string name="action_close">Schließen</string>
+    <string name="advice_normally">Sonst %1$s</string>
+    <string name="advice_weak_share">Die Prozentwerte sind die Zeit mit schwachem oder keinem Empfang.</string>
+    <string name="advice_followed_title">%1$s: %2$s</string>
+    <string name="advice_cause_power">Akkuverbrauch</string>
+    <string name="advice_cause_share">Anteil am Akkuverbrauch</string>
+    <string name="advice_cause_radio">Mobilfunk aktiv</string>
+    <string name="advice_cause_weak">Schwacher Empfang</string>
 </resources>

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.ui
 
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.junit4.createComposeRule
 import java.util.TimeZone
 import org.junit.Before
@@ -44,6 +45,17 @@ class PagesRenderTest(private val look: Look) {
     }
     @Test fun batteryUnclear() = compose.render("battery-unclear", look) { Battery(UiFixtures.halfCounted) }
     @Test fun findingsOpen() = compose.render("findings-open", look) { Findings(UiFixtures.deep) }
+    @Test fun findingsAdvice() = compose.render("findings-advice", look) { Findings(UiFixtures.advice) }
+    @Test fun findingsAdviceMissing() = compose.render("findings-advice-missing", look) { Findings(UiFixtures.adviceMissing) }
+    @Test fun findingsFollowed() = compose.render("findings-followed", look) {
+        Findings(UiFixtures.advice.copy(findings = emptyList(), advice = emptyList()))
+    }
+    @Test fun adviceSheet() = compose.render("advice-sheet", look) { AdviceSheetOf(0) }
+    @Test fun adviceSheetWeek() = compose.render("advice-sheet-week", look) { AdviceSheetOf(2) }
+    @Test fun adviceSheetLong() = compose.render("advice-sheet-long", look) { AdviceSheetOf(3) }
+    @Test fun findingsFollowedSheet() = compose.render("findings-followed-sheet", look) {
+        Sheet { FollowedSheet(UiFixtures.advice.followed[0], Format(LocalContext.current), {}, {}) }
+    }
     @Test fun findingsNone() = compose.render("findings-none", look) { Findings(UiFixtures.noFindings) }
     @Test fun findingsFine() = compose.render("findings-fine", look) { Findings(UiFixtures.fineFindings) }
     @Test fun batteryDeep() = compose.render("battery-deep", look) { Battery(UiFixtures.deep) }

@@ -216,10 +216,12 @@ object UiFixtures {
 
     private fun advice(
         span: Span, rule: Rule, subject: String, metric: Metric, value: Double, normal: Double?, name: String,
-        finding: FindingUi? = null, cause: Metric = metric,
+        finding: FindingUi? = null, cause: Metric = metric, causeValue: Double? = null, causeNormal: Double? = null,
+        cellShare: Double? = null, cellShareOther: Double? = null, workdays: Boolean? = null,
     ) = AdviceUi(
         Advice(
-            span, rule, subject, metric, value, normal, value, normal, cause,
+            span, rule, subject, metric, value, normal, value, normal, cause, causeValue, causeNormal,
+            cellShare = cellShare, cellShareOther = cellShareOther, workdays = workdays,
             finding = finding?.kind, basis = if (normal == null) 0 else 8,
         ),
         name, subject.takeIf { it != "system" }, finding?.strong == true, finding,
@@ -233,8 +235,11 @@ object UiFixtures {
     val advice = deep.copy(
         advice = listOf(
             advice(Span.TODAY, Rule.FINDING, "org.example.pods", Metric.CPU, 142.0 * MIN, 21.0 * MIN, "LibrePods", deep.findings[0]),
-            advice(Span.WEEK, Rule.MORE_POWER, "org.example.browser", Metric.POWER, 820.0, 310.0, "Browser", cause = Metric.GPS),
-            advice(Span.LONG, Rule.WEAK_SIGNAL, "system", Metric.WEAK_SIGNAL, 0.41, 0.12, "Mobile network"),
+            advice(Span.TODAY, Rule.FINDING, "system", Metric.RADIO, 0.74, 0.31, "Mobile network", deep.findings[1]),
+            advice(Span.WEEK, Rule.MORE_POWER, "org.example.browser", Metric.POWER, 820.0, 310.0, "Browser", cause = Metric.GPS,
+                causeValue = 540.0 * MIN, causeNormal = 62.0 * MIN),
+            advice(Span.LONG, Rule.WEAK_SIGNAL, "system", Metric.WEAK_SIGNAL, 0.41, 0.12, "Mobile network",
+                cellShare = 0.22, cellShareOther = 0.09, workdays = true),
         ),
         followed = listOf(
             followed(1, "org.example.chat", "Chat", Metric.BACKGROUND_DATA, FollowResult.Less(9_000_000.0, 3_000_000.0)),

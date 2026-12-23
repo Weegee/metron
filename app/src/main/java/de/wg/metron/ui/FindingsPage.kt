@@ -3,7 +3,6 @@ package de.wg.metron.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,9 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,13 +29,43 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import de.wg.metron.core.advice.FollowResult
+import de.wg.metron.core.advice.Metric
+import de.wg.metron.core.advice.Rule
+import de.wg.metron.core.advice.Span
 import de.wg.metron.R
 import de.wg.metron.core.analysis.Level
 
+/** What the person can do with a recommendation besides what they can do with a finding. */
+class AdviceActions(
+    val follow: (AdviceUi) -> Unit = {},
+    val hide: (AdviceUi) -> Unit = {},
+    val fine: (AdviceUi) -> Unit = {},
+    val end: (FollowedUi) -> Unit = {},
+    /** Opens the app behind a subject, or the mobile network. */
+    val more: (String) -> Unit = {},
+)
+
 /**
- * The open findings, each with the two ways to put it away, then how many are hidden, and below them what was called
- * fine. The locked row is no finding and is not counted.
+ * What helps, by how far back it looks, then what was followed, one line each; a tap opens a sheet with the
+ * comparison, the reason and what can be done. Below: how many are hidden and what was called fine. The locked row is
+ * no finding and is not counted.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FindingsPage(
     state: StartUiState,
@@ -50,14 +76,17 @@ fun FindingsPage(
     onFine: (FindingUi) -> Unit,
     onShowHidden: () -> Unit,
     onReportAgain: (FineUi) -> Unit,
+    advice: AdviceActions = AdviceActions(),
 ) {
     val context = LocalContext.current
     val format = remember(context) { Format(context) }
     val list = rememberLazyListState()
-    // The card last put away: when "Undo" brings it back, it may be above the screen, so it is scrolled to.
+    val entries = entries(state)
+    var opened by rememberSaveable { mutableStateOf<String?>(null) }
+    // The row last put away: when "Undo" brings it back, it may be above the screen, so it is scrolled to.
     var putAway by rememberSaveable { mutableStateOf<String?>(null) }
     var gone by rememberSaveable { mutableStateOf(false) }
-    val at = state.findings.indexOfFirst { itemKey(it) == putAway }
+    val at = entries.indexOfFirst { it.key == putAway }
     LaunchedEffect(putAway, at) {
         if (putAway == null) return@LaunchedEffect
         if (at < 0) {
@@ -68,31 +97,37 @@ fun FindingsPage(
             gone = false
         }
     }
-    fun away(finding: FindingUi, how: (FindingUi) -> Unit) {
-        putAway = itemKey(finding)
-        gone = false
-        how(finding)
-    }
     TabPage(Page.FINDINGS, state, actions) {
         LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             if (hasAccessNotice(state)) item(key = "locked") { AccessNotice(state, onOpenAccess, PageWidth) }
-            items(state.findings, key = ::itemKey) { finding ->
-                FindingBox(finding, format, state.nowMs, PageWidth, onClick = { onOpen(finding) }) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilledTonalButton(onClick = { away(finding, onHide) }) { Text(stringResource(R.string.findings_hide)) }
-                        // In the colour of the card's text, which stands out on both kinds of card.
-                        TextButton(onClick = { away(finding, onFine) },
-                            colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current)) {
-                            Text(stringResource(R.string.findings_fine))
+            // Without any access no rule is looked at, so nothing is not the same as nothing to report.
+            if (entries.none { it is Entry.Advised || it is Entry.Bare } && state.hiddenFindings.isEmpty() &&
+                state.level != Level.BASIC
+            ) item(key = "none") {
+                Text(stringResource(R.string.findings_none), style = MaterialTheme.typography.bodyLarge,
+                    modifier = PageWidth.padding(vertical = 12.dp))
+            }
+            items(entries, key = { it.key }) { entry ->
+                val open = { opened = entry.key }
+                when (entry) {
+                    is Entry.Section -> SectionTitle(stringResource(entry.title), PageWidth)
+                    is Entry.Missing -> Text(pluralStringResource(R.plurals.advice_missing, entry.days, entry.days),
+                        style = MaterialTheme.typography.bodyMedium, modifier = PageWidth)
+                    is Entry.Advised -> entry.a.let { a ->
+                        AdviceRow(adviceAction(a.advice, a.name), adviceFinding(a, format, state.nowMs), adviceValues(a.advice, format),
+                            a.strong, PageWidth, open) {
+                            if (a.finding != null) FindingLead(a.finding) else SubjectIcon(a.advice.subject, a.packageName, a.name)
+                        }
+                    }
+                    is Entry.Bare -> AdviceRow(subjectName(entry.f.key, entry.f.name), findingText(entry.f, format, state.nowMs), null, entry.f.strong,
+                        PageWidth, open) { FindingLead(entry.f) }
+                    is Entry.Followed -> entry.f.let { f ->
+                        AdviceRow(followedTitle(f), followedText(f, format), null, false, PageWidth, open) {
+                            SubjectIcon(f.subject, f.packageName, f.name)
                         }
                     }
                 }
-            }
-            // Without any access no rule is looked at, so nothing is not the same as nothing to report.
-            if (state.findings.isEmpty() && state.hiddenFindings.isEmpty() && state.level != Level.BASIC) item(key = "none") {
-                Text(stringResource(R.string.findings_none), style = MaterialTheme.typography.bodyLarge,
-                    modifier = PageWidth.padding(vertical = 12.dp))
             }
             if (state.hiddenFindings.isNotEmpty()) item(key = "hidden") {
                 HiddenLine(state.hiddenFindings.size, onShowHidden, PageWidth)
@@ -100,9 +135,214 @@ fun FindingsPage(
             if (state.fine.isNotEmpty()) item(key = "fine") { FineCard(state.fine, onReportAgain, PageWidth) }
         }
     }
+    val shown = entries.firstOrNull { it.key == opened } ?: return
+    fun close(then: () -> Unit) {
+        opened = null
+        then()
+    }
+    // A row that goes is remembered, so that "Undo" scrolls back to it.
+    fun away(then: () -> Unit) = close {
+        putAway = shown.key
+        gone = false
+        then()
+    }
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(onDismissRequest = { opened = null }, sheetState = sheet) {
+        when (shown) {
+            is Entry.Advised -> shown.a.let { a ->
+                val finding = a.finding
+                AdviceSheet(
+                    a, format, state.nowMs,
+                    onDone = { away { advice.follow(a) } },
+                    onFine = { away { if (finding != null) onFine(finding) else advice.fine(a) } },
+                    onHide = { away { if (finding != null) onHide(finding) else advice.hide(a) } },
+                    onMore = { close { advice.more(a.advice.subject) } },
+                )
+            }
+            is Entry.Bare -> FindingSheet(
+                shown.f, format, state.nowMs,
+                onFine = { away { onFine(shown.f) } },
+                onHide = { away { onHide(shown.f) } },
+                onMore = { close { onOpen(shown.f) } },
+            )
+            is Entry.Followed -> FollowedSheet(
+                shown.f, format,
+                onClose = { close { advice.end(shown.f) } },
+                onMore = { close { advice.more(shown.f.subject) } },
+            )
+            is Entry.Section, is Entry.Missing -> {}
+        }
+    }
+}
+
+/** A line of the page. */
+private sealed class Entry(val key: String) {
+    class Section(val title: Int) : Entry("s:$title")
+    class Missing(val span: Span, val days: Int) : Entry("m:$span")
+    class Advised(val a: AdviceUi) : Entry(
+        a.finding?.let { itemKey(it) } ?: "a:${a.advice.span}:${a.advice.rule}:${a.advice.subject}",
+    )
+    class Bare(val f: FindingUi) : Entry(itemKey(f))
+    class Followed(val f: FollowedUi) : Entry("d:${f.id}")
 }
 
 private fun itemKey(finding: FindingUi) = "f:${finding.kind}:${finding.key}"
+
+/** The findings nothing is recommended for stand with those of today. */
+private fun bare(state: StartUiState): List<FindingUi> {
+    val advised = state.advice.mapNotNullTo(HashSet()) { a -> a.finding?.let(::itemKey) }
+    return state.findings.filterNot { itemKey(it) in advised }
+}
+
+/** What the number at the page counts. */
+internal fun openCount(state: StartUiState): Int = state.advice.size + bare(state).size
+
+private fun entries(state: StartUiState): List<Entry> = buildList {
+    fun section(title: Int, rows: List<Entry>) {
+        if (rows.isEmpty()) return
+        add(Entry.Section(title))
+        addAll(rows)
+    }
+    fun of(span: Span): List<Entry> = state.advice.filter { it.advice.span == span }.map { Entry.Advised(it) }
+    // Without any access nothing is compared.
+    val missing = state.adviceMissingDays?.takeIf { it > 0 && state.level != Level.BASIC }
+    fun longer(span: Span) = of(span) + listOfNotNull(missing?.let { Entry.Missing(span, it) })
+    section(R.string.advice_today, of(Span.TODAY) + bare(state).map { Entry.Bare(it) })
+    section(R.string.advice_week, longer(Span.WEEK))
+    section(R.string.advice_long, longer(Span.LONG))
+    section(R.string.advice_followed, state.followed.map { Entry.Followed(it) })
+}
+
+@Composable
+private fun subjectName(subject: String, name: String) =
+    if (subject == SYSTEM_SUBJECT) stringResource(R.string.component_mobile_radio) else name
+
+/** Who it is about and what is measured again. */
+@Composable
+private fun followedTitle(f: FollowedUi) =
+    stringResource(R.string.advice_followed_title, subjectName(f.subject, f.name), stringResource(metricName(f.metric)))
+
+/** The body of a sheet: it scrolls when a large font or a small screen needs more. */
+@Composable
+private fun SheetBody(content: @Composable ColumnScope.() -> Unit) = Column(
+    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+    verticalArrangement = Arrangement.spacedBy(12.dp), content = content,
+)
+
+@Composable
+private fun SheetHead(above: String?, title: String, lead: @Composable () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        lead()
+        Column(Modifier.weight(1f)) {
+            if (above != null) Text(above, style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+        }
+    }
+}
+
+/** One bar of the comparison: name and value in words, the bar only shows their proportion. */
+@Composable
+private fun Bar(name: String, value: String, part: Float, color: Color) {
+    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+            Text(name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Text(value, style = MaterialTheme.typography.titleSmall)
+        }
+        Box(Modifier.fillMaxWidth(part.coerceIn(0.02f, 1f)).height(10.dp).background(color, CircleShape))
+    }
+}
+
+@Composable
+internal fun AdviceSheet(
+    a: AdviceUi, format: Format, nowMs: Long, onDone: () -> Unit, onFine: () -> Unit, onHide: () -> Unit, onMore: () -> Unit,
+) {
+    val advice = a.advice
+    SheetBody {
+        SheetHead(adviceFinding(a, format, nowMs), adviceAction(advice, a.name)) {
+            if (a.finding != null) FindingLead(a.finding) else SubjectIcon(advice.subject, a.packageName, a.name)
+        }
+        val normal = advice.normal
+        if (normal == null) {
+            Text(stringResource(R.string.advice_normal_unknown), style = MaterialTheme.typography.bodyMedium)
+        } else {
+            val most = maxOf(advice.value, normal).takeIf { it > 0 } ?: 1.0
+            val other = when {
+                advice.rule == Rule.ALWAYS_BACKGROUND -> R.string.advice_other_apps
+                advice.workdays == true -> R.string.advice_weekend
+                advice.workdays == false -> R.string.advice_workdays
+                advice.rule == Rule.WEAK_SIGNAL -> R.string.advice_better_days
+                else -> R.string.advice_normal
+            }
+            val measured = when (advice.workdays) {
+                true -> R.string.advice_workdays
+                false -> R.string.advice_weekend
+                null -> R.string.advice_measured
+            }
+            Bar(stringResource(measured), metricValue(advice.metric, advice.value, format),
+                (advice.value / most).toFloat(), MaterialTheme.colorScheme.onSurface)
+            Bar(stringResource(other), metricValue(advice.metric, normal, format),
+                (normal / most).toFloat(), MaterialTheme.colorScheme.outline)
+        }
+        val reasons = adviceReasons(advice, format)
+        if (reasons.isNotEmpty()) Text(reasons.joinToString(" "), style = MaterialTheme.typography.bodyMedium)
+        if (advice.cause == Metric.CPU || advice.cause == Metric.WAKELOCK) {
+            Text(stringResource(R.string.advice_then_restrict), style = MaterialTheme.typography.bodyMedium)
+        }
+        adviceBasis(advice)?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Column {
+            Button(onClick = onDone, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.advice_done)) }
+            Text(stringResource(R.string.advice_done_note), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            SheetButton(R.string.findings_fine, onFine)
+            SheetButton(
+                when (advice.span) {
+                    Span.TODAY -> R.string.findings_hide
+                    Span.WEEK -> R.string.advice_hide_week
+                    Span.LONG -> R.string.advice_hide_long
+                },
+                onHide,
+            )
+            SheetButton(if (advice.subject == SYSTEM_SUBJECT) R.string.advice_more_radio else R.string.advice_more, onMore)
+        }
+    }
+}
+
+/** A finding nothing can be compared for. */
+@Composable
+private fun FindingSheet(f: FindingUi, format: Format, nowMs: Long, onFine: () -> Unit, onHide: () -> Unit, onMore: () -> Unit) {
+    SheetBody {
+        SheetHead(null, subjectName(f.key, f.name)) { FindingLead(f) }
+        Text(findingText(f, format, nowMs), style = MaterialTheme.typography.bodyLarge)
+        Column {
+            SheetButton(R.string.findings_fine, onFine)
+            SheetButton(R.string.findings_hide, onHide)
+            SheetButton(if (f.key == SYSTEM_SUBJECT) R.string.advice_more_radio else R.string.advice_more, onMore)
+        }
+    }
+}
+
+@Composable
+internal fun FollowedSheet(f: FollowedUi, format: Format, onClose: () -> Unit, onMore: () -> Unit) {
+    SheetBody {
+        SheetHead(null, followedTitle(f)) { SubjectIcon(f.subject, f.packageName, f.name) }
+        Text(followedText(f, format), style = MaterialTheme.typography.bodyLarge)
+        if (f.result is FollowResult.Less) {
+            Text(stringResource(R.string.advice_less_note), style = MaterialTheme.typography.bodyMedium)
+        }
+        Column {
+            SheetButton(R.string.action_close, onClose)
+            SheetButton(if (f.subject == SYSTEM_SUBJECT) R.string.advice_more_radio else R.string.advice_more, onMore)
+        }
+    }
+}
+
+@Composable
+private fun SheetButton(text: Int, onClick: () -> Unit) {
+    TextButton(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(text)) }
+}
 
 /** One group for a screen reader, so that the button has a subject; the button as in [FineCard]. */
 @Composable

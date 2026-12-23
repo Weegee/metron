@@ -6,7 +6,11 @@ All notable changes to Metron are listed here. The format follows
 
 ## Unreleased
 
-- Metron keeps daily values for two years; the settings change that and show the storage it takes.
+- The Findings page says what helps: recommendations for today, 7 days and from 4 weeks on, each with the measured and
+  your normal value.
+- What you did is measured again after 7 days.
+- Metron keeps daily values for two years, including the time with weak reception; the settings change that and show
+  the storage it takes.
 - When the newest deep values cannot be read, the last good ones stay with their time. The period no longer jumps.
 
 ## 0.1.3 - 2026-12-22

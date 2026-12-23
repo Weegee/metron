@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.ui
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +21,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.pluralStringResource
+import de.wg.metron.core.advice.Advice
+import de.wg.metron.core.advice.FollowResult
+import de.wg.metron.core.advice.Metric
+import de.wg.metron.core.advice.Rule
+import de.wg.metron.core.advice.Span
+import java.time.format.DateTimeFormatter
 import de.wg.metron.R
 import de.wg.metron.core.analysis.FindingKind
 import de.wg.metron.core.analysis.SystemPart
@@ -54,7 +62,7 @@ fun FindingBox(
 
 /** The icon of the app the finding is about, with the warning symbol at its corner. */
 @Composable
-private fun FindingLead(finding: FindingUi) {
+internal fun FindingLead(finding: FindingUi) {
     Box(contentAlignment = Alignment.BottomEnd) {
         Box(Modifier.padding(end = 6.dp, bottom = 6.dp)) {
             if (finding.kind == FindingKind.MODEM_ACTIVE) PartSymbol(SystemPart.CELL, 32.dp) else AppIcon(finding.packageName, finding.name, 32.dp)
@@ -81,5 +89,170 @@ fun findingText(f: FindingUi, format: Format, nowMs: Long): String {
         FindingKind.MODEM_ACTIVE -> stringResource(R.string.finding_modem_active, f.name, format.percent(f.value * 100))
         FindingKind.LONG_FOREGROUND_SERVICE -> stringResource(R.string.finding_long_foreground_service, f.name, format.duration(ms), since)
         FindingKind.BACKGROUND_DATA -> stringResource(R.string.finding_background_data, f.name, format.megabytes(f.value.toLong()), since)
+    }
+}
+
+/** A row of the Findings page: what to do or what it is about, one tap away from the rest. */
+@Composable
+internal fun AdviceRow(
+    title: String, text: String, values: String?, strong: Boolean, modifier: Modifier, onClick: () -> Unit,
+    lead: @Composable () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = if (strong) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+        contentColor = if (strong) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface,
+    ) {
+        Row(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            lead()
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(text, style = MaterialTheme.typography.bodyMedium)
+                if (values != null) Text(values, style = MaterialTheme.typography.bodyMedium)
+            }
+            Icon(painterResource(R.drawable.ic_chevron), contentDescription = null)
+        }
+    }
+}
+
+/** The app behind [subject], or the mobile network where there is none. */
+@Composable
+internal fun SubjectIcon(subject: String, packageName: String?, name: String) {
+    if (subject == SYSTEM_SUBJECT) PartSymbol(SystemPart.CELL, 32.dp) else AppIcon(packageName, name, 32.dp)
+}
+
+internal const val SYSTEM_SUBJECT = "system"
+
+/** A value or normal value of [metric] as people read it. */
+@Composable
+internal fun metricValue(metric: Metric, value: Double, format: Format): String = when (metric) {
+    Metric.POWER -> stringResource(R.string.format_mah, format.milliampHours(value))
+    Metric.CPU, Metric.WAKELOCK, Metric.GPS, Metric.SERVICE -> format.duration(value.toLong())
+    Metric.BACKGROUND_DATA -> format.megabytes(value.toLong())
+    Metric.WAKEUPS, Metric.WIFI_SCANS, Metric.JOBS -> format.number(value, 0)
+    Metric.POWER_SHARE, Metric.RADIO, Metric.WEAK_SIGNAL -> format.percent(value * 100)
+}
+
+/** What to do about it, naming the app. */
+@Composable
+internal fun adviceAction(advice: Advice, name: String): String {
+    val id = when (advice.cause) {
+        Metric.CPU, Metric.WAKELOCK -> R.string.advice_action_stop
+        Metric.SERVICE -> R.string.advice_action_service
+        Metric.GPS -> R.string.advice_action_location
+        Metric.BACKGROUND_DATA -> R.string.advice_action_data
+        Metric.WAKEUPS, Metric.JOBS, Metric.WIFI_SCANS, Metric.POWER, Metric.POWER_SHARE -> R.string.advice_action_restrict
+        Metric.WEAK_SIGNAL -> R.string.advice_action_wifi_calling
+        Metric.RADIO -> R.string.advice_action_radio
+    }
+    return stringResource(id, name)
+}
+
+/** What a value of [metric] measures. */
+internal fun metricName(metric: Metric): Int = when (metric) {
+    Metric.POWER -> R.string.advice_cause_power
+    Metric.CPU -> R.string.advice_cause_cpu
+    Metric.WAKELOCK -> R.string.advice_cause_wakelock
+    Metric.GPS -> R.string.advice_cause_gps
+    Metric.SERVICE -> R.string.advice_cause_service
+    Metric.BACKGROUND_DATA -> R.string.advice_cause_data
+    Metric.WAKEUPS -> R.string.advice_cause_wakeups
+    Metric.JOBS -> R.string.advice_cause_jobs
+    Metric.WIFI_SCANS -> R.string.advice_cause_scans
+    Metric.POWER_SHARE -> R.string.advice_cause_share
+    Metric.RADIO -> R.string.advice_cause_radio
+    Metric.WEAK_SIGNAL -> R.string.advice_cause_weak
+}
+
+/** What was found, in one sentence. */
+@Composable
+internal fun adviceFinding(a: AdviceUi, format: Format, nowMs: Long): String {
+    val advice = a.advice
+    val finding = a.finding
+    if (finding != null) return findingText(finding, format, nowMs)
+    fun times(): String {
+        val ratio = advice.normal?.takeIf { it > 0 }?.let { advice.value / it } ?: 0.0
+        val tenths = kotlin.math.round(ratio * 10) / 10
+        return format.number(tenths, if (tenths % 1.0 == 0.0) 0 else 1)
+    }
+    return when (advice.rule) {
+        Rule.MORE_DATA -> stringResource(R.string.advice_more_data, a.name, times())
+        Rule.ALWAYS_BACKGROUND -> stringResource(R.string.advice_always_background, a.name)
+        Rule.WEAK_SIGNAL -> stringResource(
+            when (advice.workdays) {
+                true -> R.string.advice_weak_workdays
+                false -> R.string.advice_weak_weekend
+                null -> R.string.advice_weak_all
+            },
+        )
+        Rule.MORE_POWER, Rule.FINDING -> stringResource(R.string.advice_more_power, a.name, times())
+    }
+}
+
+/** Measured and normal value in one line; only the normal one where the finding's sentence names the other. */
+@Composable
+internal fun adviceValues(advice: Advice, format: Format): String {
+    val normal = advice.normal ?: return stringResource(R.string.advice_normal_unknown)
+    if (advice.rule == Rule.FINDING) {
+        return stringResource(R.string.advice_normally, metricValue(advice.metric, normal, format))
+    }
+    val text = when (advice.workdays) {
+        true -> R.string.advice_values_weekend
+        false -> R.string.advice_values_workdays
+        null -> R.string.advice_values
+    }
+    return stringResource(text, metricValue(advice.metric, advice.value, format), metricValue(advice.metric, normal, format))
+}
+
+/** Why the action is this one, one sentence per reason; empty when the finding says it all. */
+@Composable
+internal fun adviceReasons(advice: Advice, format: Format): List<String> {
+    val reasons = mutableListOf<String>()
+    val causeValue = advice.causeValue
+    val causeNormal = advice.causeNormal
+    if (causeValue != null && causeNormal != null) {
+        reasons += stringResource(R.string.advice_cause, stringResource(metricName(advice.cause)),
+            metricValue(advice.cause, causeValue, format), metricValue(advice.cause, causeNormal, format))
+    }
+    if (advice.rule == Rule.MORE_POWER) reasons += stringResource(R.string.advice_not_screen)
+    if (advice.rule == Rule.WEAK_SIGNAL) reasons += stringResource(R.string.advice_weak_share)
+    val cell = advice.cellShare
+    val other = advice.cellShareOther
+    if (cell != null && other != null) {
+        reasons += stringResource(R.string.advice_weak_cost, format.percent(cell * 100), format.percent(other * 100))
+    }
+    return reasons
+}
+
+/** What the normal value is, where it is one of the person's own earlier values. */
+@Composable
+internal fun adviceBasis(advice: Advice): String? {
+    if (advice.normal == null || advice.basis <= 0) return null
+    val plural = when (advice.span) {
+        Span.WEEK -> R.plurals.advice_basis_weeks
+        Span.TODAY -> R.plurals.advice_basis_days
+        Span.LONG -> return null
+    }
+    return pluralStringResource(plural, advice.basis, advice.basis)
+}
+
+/** What the days since the action show. */
+@Composable
+internal fun followedText(f: FollowedUi, format: Format): String {
+    val since = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(format.locale, "dMMM"), format.locale).format(f.since)
+    // Rates are per hour; a day of them is easier to picture. A share stays a share.
+    val perDay = if (f.metric.isShare) 1.0 else 24.0
+
+    @Composable
+    fun judged(before: Double, after: Double, rate: Int, share: Int) = stringResource(
+        if (f.metric.isShare) share else rate,
+        metricValue(f.metric, before * perDay, format), metricValue(f.metric, after * perDay, format), since,
+    )
+    return when (val result = f.result) {
+        is FollowResult.Measuring -> (result.needed - result.days).let { pluralStringResource(R.plurals.advice_measuring, it, it) }
+        is FollowResult.Less -> judged(result.before, result.after, R.string.advice_less, R.string.advice_less_share)
+        is FollowResult.Same -> judged(result.before, result.after, R.string.advice_same, R.string.advice_same_share)
     }
 }
