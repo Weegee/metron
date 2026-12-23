@@ -13,8 +13,9 @@ limits are in `core/src/main/kotlin/de/wg/metron/core/analysis/Thresholds.kt`, e
   service that keeps running never does. An app that offers a VPN gets no card for its long service and no
   recommendation of any kind: a VPN has to keep running.
   Metron itself, Shizuku, parts of Android, your phone and SMS app, home screen and keyboard, device admins,
-  accessibility services, apps that may read your notifications (such as the one of a watch) and alarm clock and
-  calendar apps get no recommendation either, but their findings stay visible. A restricted app's alarms do not fire.
+  accessibility services, apps that may read your notifications (such as the one of a watch), alarm clock and
+  calendar apps, and apps that bring other apps their messages (Google Play services, microG, UnifiedPush) get no
+  recommendation either, but their findings stay visible. A restricted app's alarms do not fire.
   Metron knows these apps by what they offer or ask of Android, and by who set the next alarm.
 - An app you have already restricted is not advised to be restricted again.
 - An app that was removed gets neither a card nor a recommendation. What you followed stays under **Followed**.
