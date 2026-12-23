@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.lifecycle.SavedStateHandle
 import androidx.room.Room
@@ -80,13 +81,17 @@ class DetailNavigationTest {
         }
         val vm = MainViewModel(context as android.app.Application, SavedStateHandle(), repository, detector) { now }
         compose.setContent { MetronTheme { MetronNavHost(vm, exporter) } }
+        // The values are read beside the main thread, which the rule does not wait for.
+        compose.waitUntil(5_000) { compose.onAllNodes(hasScrollAction()).fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test
     fun appOpensDetailAndBackKeepsThePlace() {
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("org.example.app20 (removed)"))
         compose.onNodeWithText("org.example.app20 (removed)").performClick()
-        compose.onNodeWithContentDescription(context.getString(R.string.action_back)).assertIsDisplayed()
+        val back = hasContentDescription(context.getString(R.string.action_back))
+        compose.waitUntil(5_000) { compose.onAllNodes(back).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(back).assertIsDisplayed()
         Espresso.pressBack()
         compose.waitForIdle()
         compose.onNodeWithText("org.example.app20 (removed)").assertIsDisplayed()

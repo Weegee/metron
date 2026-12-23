@@ -4,6 +4,8 @@ package de.wg.metron.ui
 import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performScrollToNode
@@ -71,10 +73,13 @@ class BackGestureTest {
         }
         val vm = MainViewModel(context, SavedStateHandle(), repository, detector) { now }
         compose.setContent { MetronTheme { MetronNavHost(vm) } }
+        // The values are read beside the main thread, which the rule does not wait for.
+        waitFor(hasScrollAction())
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("org.example.reader (removed)"))
         compose.onNodeWithText("org.example.reader (removed)").performClick()
-        compose.waitForIdle()
         val back = context.getString(R.string.action_back)
+        waitFor(hasContentDescription(back))
+        compose.waitForIdle()
         val before = compose.onNodeWithContentDescription(back).getUnclippedBoundsInRoot()
 
         val dispatcher = compose.activity.onBackPressedDispatcher
@@ -87,4 +92,7 @@ class BackGestureTest {
         assertTrue("the screen did not move towards the end: $before $during", during.left > before.left)
         assertEquals("the screen moved up or down", before.top.value, during.top.value, 0.5f)
     }
+
+    private fun waitFor(what: SemanticsMatcher) =
+        compose.waitUntil(5_000) { compose.onAllNodes(what).fetchSemanticsNodes().isNotEmpty() }
 }
