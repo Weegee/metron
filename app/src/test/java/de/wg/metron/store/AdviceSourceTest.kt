@@ -4,6 +4,8 @@ package de.wg.metron.store
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import de.wg.metron.core.advice.FollowResult
+import de.wg.metron.core.advice.FollowUp
 import de.wg.metron.core.advice.Rule
 import de.wg.metron.core.advice.Span
 import de.wg.metron.store.DayRows.HOUR
@@ -12,9 +14,11 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.time.DayOfWeek
 
 /** Invented daily values: what the rules read from them. */
 @RunWith(RobolectricTestRunner::class)
@@ -68,5 +72,35 @@ class AdviceSourceTest {
         )
         assertEquals(listOf(3.0, 2.0, 1.0), runBlocking { source.after(reaction, TODAY) })
         assertEquals(10, runBlocking { source.own("org.example.app", TODAY) }.size)
+    }
+
+    @Test
+    fun aDayWithoutSignalDoesNotTurnAWeekendIntoImprovement() = runBlocking {
+        val acted = TODAY.minusDays(14)
+        var day = acted.minusDays(63)
+        var n = 0
+        // Reception is weak on weekends before and after the action; one day shortly before it has too little signal.
+        while (day.isBefore(TODAY)) {
+            val weekend = day.dayOfWeek == DayOfWeek.SATURDAY || day.dayOfWeek == DayOfWeek.SUNDAY
+            val share = if (weekend) 0.50 + 0.003 * (n % 37) else 0.04 + 0.0005 * (n % 41)
+            val total = if (day == acted.minusDays(3)) HOUR else 10 * HOUR
+            db.days().keep(
+                DayEntity(
+                    day.toEpochDay(), "DEEP", "CHECKIN", 20 * HOUR, 60, null, null, null, null,
+                    0L, (share * total).toLong(), total, 2000.0, null, 200.0, null,
+                ),
+                emptyList(),
+            )
+            day = day.plusDays(1)
+            n++
+        }
+        val advice = source.longer(acted)!!.advice.single { it.rule == Rule.WEAK_SIGNAL }
+        val reaction = ReactionEntity(
+            kind = "FOLLOWED", span = "LONG", rule = "WEAK_SIGNAL", finding = null, metric = "WEAK_SIGNAL",
+            subject = "system", atMs = 0, epochDay = acted.toEpochDay(), measured = advice.rate,
+            normal = advice.normalRate,
+        )
+        val result = FollowUp.judge(advice.rate, source.after(reaction, TODAY))
+        assertTrue(result.toString(), result is FollowResult.Measuring)
     }
 }

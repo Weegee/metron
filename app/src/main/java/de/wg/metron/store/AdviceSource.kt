@@ -8,11 +8,11 @@ import de.wg.metron.core.advice.AppDay
 import de.wg.metron.core.advice.AppWeek
 import de.wg.metron.core.advice.DayFacts
 import de.wg.metron.core.advice.Metric
+import de.wg.metron.core.advice.Rule
 import de.wg.metron.core.advice.Week
 import de.wg.metron.core.analysis.Level
 import java.time.DayOfWeek
 import java.time.LocalDate
-import kotlin.math.abs
 
 /** What the rules read from the daily values. */
 class AdviceSource(private val dao: DayDao) {
@@ -84,19 +84,10 @@ class AdviceSource(private val dao: DayDao) {
         }
     }
 
-    /**
-     * True when the reception advice was about weekends, false about workdays, null about all days: its value is the
-     * median of its group over the four weeks before.
-     */
+    /** True when the reception advice was about weekends, false about workdays, null about all days: as the rule says. */
     private suspend fun weekendOf(reaction: ReactionEntity): Boolean? {
-        val before = dao.days(reaction.epochDay - WEEKS * 7, reaction.epochDay - 1)
-            .filter { (it.signalTotalMs ?: 0) >= AdviceLimits.MIN_SIGNAL_MS }
-            .takeLast(AdviceLimits.LONG_DAYS)
-        val matching = listOf(true, false).filter { weekend ->
-            val shares = before.filter { isWeekend(it.epochDay) == weekend }.mapNotNull { it.weakShare() }
-            shares.isNotEmpty() && abs(AdviceRules.median(shares) - reaction.measured) < SAME
-        }
-        return matching.singleOrNull()
+        val then = longer(LocalDate.ofEpochDay(reaction.epochDay))?.advice?.firstOrNull { it.rule == Rule.WEAK_SIGNAL }
+        return then?.workdays?.let { !it }
     }
 
     private fun isWeekend(epochDay: Long) =
@@ -133,6 +124,5 @@ class AdviceSource(private val dao: DayDao) {
         const val WEEKS = AdviceLimits.MAX_WEEKS + 1
         const val AFTER_DAYS = 28L
         const val HOUR_MS = 60.0 * 60 * 1000
-        const val SAME = 1e-9
     }
 }
