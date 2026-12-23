@@ -179,6 +179,18 @@ class AppAdviceContentTest(private val lang: String) {
         compose.onNodeWithText(text(R.string.advice_hide_long)).assertExists()
     }
 
+    @Test
+    fun aSheetWhoseRowWentDoesNotOpenAgain() {
+        var detail by mutableStateOf(UiFixtures.appAdvised)
+        show { AppDetailScreen(detail, {}, {}, {}) }
+        compose.onNodeWithText(action(R.string.advice_action_restrict)).performClick()
+        exists(text(R.string.advice_hide_long), 1)
+        detail = UiFixtures.appNothing
+        exists(text(R.string.advice_hide_long), 0)
+        detail = UiFixtures.appAdvised
+        exists(text(R.string.advice_hide_long), 0)
+    }
+
     companion object {
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")

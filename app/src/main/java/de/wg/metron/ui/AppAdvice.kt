@@ -11,6 +11,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -142,6 +143,10 @@ private fun LineWithButton(text: Int, button: Int, onClick: () -> Unit) {
 internal fun AppSheet(detail: AppDetailUi, format: Format, actions: AppPageActions, sheetState: OpenSheet) {
     val row = detail.advice.rows.firstOrNull { adviceKey(it) == sheetState.opened }
     val followed = detail.advice.followed.firstOrNull { followedKey(it) == sheetState.opened }
+    // A sheet whose row went is forgotten, so that it does not open by itself when the row returns.
+    val lost = sheetState.opened != null && row == null && followed == null
+    val read = detail.advice.missingDays != null
+    LaunchedEffect(lost, read) { if (lost && read) sheetState.opened = null }
     if (row == null && followed == null) return
     fun close(then: () -> Unit) {
         sheetState.opened = null

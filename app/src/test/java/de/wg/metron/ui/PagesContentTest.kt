@@ -123,6 +123,19 @@ class PagesContentTest {
     }
 
     @Test
+    fun aSheetOfTheFindingsPageDoesNotOpenAgain() {
+        val full = UiFixtures.advice.copy(perApp = PerAppUi(missingDays = 0))
+        var state by mutableStateOf(full)
+        show { Findings(state) }
+        compose.onAllNodesWithText("Browser", substring = true).onFirst().performClick()
+        exists(context.getString(R.string.advice_done), 1)
+        state = full.copy(advice = emptyList())
+        exists(context.getString(R.string.advice_done), 0)
+        state = full
+        exists(context.getString(R.string.advice_done), 0)
+    }
+
+    @Test
     fun whatWasFollowedShowsItsResult() {
         show { Findings(UiFixtures.advice) }
         exists("Provisional, 9 of 28 days: Less than before", 1)

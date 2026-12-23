@@ -81,6 +81,11 @@ fun FindingsPage(
         if (opened?.startsWith(TIP_KEY) == true && opened !in keys) opened = null
     }
     val entries = entries(state, allOf)
+    // A sheet whose row went is forgotten, so that it does not open by itself when the row returns. The tips have
+    // their own rule above, since they are read later than the rest.
+    val lost = opened?.startsWith(TIP_KEY) == false && entries.none { it.key == opened }
+    val read = !state.loading && state.perApp.missingDays != null
+    LaunchedEffect(lost, read) { if (lost && read) opened = null }
     // Without any access no rule is looked at, so nothing is not the same as nothing to report.
     val nothing = entries.none { it is Entry.Advised || it is Entry.Bare } && state.hiddenFindings.isEmpty() &&
         state.level != Level.BASIC

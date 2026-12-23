@@ -875,6 +875,20 @@ class MainViewModelTest {
     }
 
     @Test
+    fun theAppPageWaitsForTheValues() {
+        // The reading of the week is taken at the level the page is to show.
+        access = shizuku()
+        busyWeek()
+        val (vm, _) = open()
+        val pages = mutableListOf<AppDetailUi>()
+        kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) {
+            vm.appDetail("org.example.sync").collect { pages += it }
+        }
+        settle { pages.isNotEmpty() }
+        assertEquals(Level.USAGE, pages.first().level)
+    }
+
+    @Test
     fun theAppPageHasTheRecommendationAndWhatWasHiddenComesBack() {
         busyWeek()
         val (vm, state) = open()
