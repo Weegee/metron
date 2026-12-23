@@ -29,6 +29,7 @@ All notable changes to Metron are listed here. The format follows
 - Results say "Less than before" instead of "It helped". Wi-Fi calling is no longer measured again, because the
   reception it is about does not change.
 - When you change a setting in Android yourself, the recommendation names what stops working.
+- Fixed: after a list was sorted anew, an app could show the icon of another.
 
 ## 0.2.0 - 2026-12-23
 
