@@ -91,7 +91,11 @@ fun TabPage(
                 title = { Text(stringResource(page.label)) },
                 actions = {
                     barActions()
-                    IconButton(onClick = actions.onSettings) {
+                    val settings = stringResource(R.string.settings_title)
+                    IconButton(
+                        onClick = actions.onSettings,
+                        modifier = Modifier.tourTarget(TourSteps.SETTINGS, settings, actions.onSettings),
+                    ) {
                         Icon(painterResource(R.drawable.ic_gear), contentDescription = stringResource(R.string.settings_title))
                     }
                 },
@@ -129,7 +133,14 @@ private fun PageBar(current: Page, open: Int, onPage: (Page) -> Unit) {
         NavigationBar {
             Page.entries.forEach { page ->
                 val marked = page == Page.FINDINGS && open > 0
+                val step = when (page) {
+                    Page.HISTORY -> TourSteps.HISTORY
+                    Page.FINDINGS -> TourSteps.FINDINGS
+                    else -> null
+                }
+                val label = stringResource(page.label)
                 NavigationBarItem(
+                    modifier = if (step == null) Modifier else Modifier.tourTarget(step, label) { onPage(page) },
                     selected = page == current,
                     onClick = { onPage(page) },
                     icon = {
@@ -141,7 +152,7 @@ private fun PageBar(current: Page, open: Int, onPage: (Page) -> Unit) {
                     },
                     label = {
                         Text(
-                            stringResource(page.label),
+                            label,
                             maxLines = 1,
                             textAlign = TextAlign.Center,
                             modifier = if (marked) Modifier.semantics { contentDescription = spoken } else Modifier,
@@ -178,10 +189,11 @@ fun PageCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() 
 fun AccessNotice(state: StartUiState, onOpenAccess: () -> Unit, modifier: Modifier = Modifier) {
     if (state.checkinFailure != null && state.access?.level == AccessLevel.DEEP) {
         LockedRow(stringResource(R.string.start_dump_failed, failureText(state.checkinFailure)), onOpenAccess, modifier)
-    } else if (state.level == Level.BASIC) {
-        LockedRow(stringResource(R.string.locked_usage_text), onOpenAccess, modifier, title = stringResource(R.string.locked_usage_title))
-    } else if (state.level == Level.USAGE) {
-        LockedRow(stringResource(R.string.locked_deep_text), onOpenAccess, modifier, title = stringResource(R.string.locked_deep_title))
+    } else if (state.level != Level.DEEP) {
+        val basic = state.level == Level.BASIC
+        val title = stringResource(if (basic) R.string.locked_usage_title else R.string.locked_deep_title)
+        val text = stringResource(if (basic) R.string.locked_usage_text else R.string.locked_deep_text)
+        LockedRow(text, onOpenAccess, modifier.tourTarget(TourSteps.ACCESS, title, onOpenAccess), title = title)
     }
 }
 

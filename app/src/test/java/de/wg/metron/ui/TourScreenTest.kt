@@ -1,0 +1,110 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package de.wg.metron.ui
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import de.wg.metron.R
+import java.util.TimeZone
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.ParameterizedRobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * Every step finds its element with every level of access, and the card covers no part of it, at the standard font
+ * and at twice its size.
+ */
+@RunWith(ParameterizedRobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class TourScreenTest(private val look: Look) {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val context: Context get() = ApplicationProvider.getApplicationContext()
+
+    @Before
+    fun prepare() {
+        TimeZone.setDefault(TimeZone.getTimeZone(UiFixtures.zone))
+        RuntimeEnvironment.setQualifiers("${look.lang}-w${look.widthDp}dp-h${look.heightDp}dp")
+        RuntimeEnvironment.setFontScale(look.fontScale)
+    }
+
+    @Test fun basicAccess() = walk(UiFixtures.basic, 5)
+    @Test fun usageAccess() = walk(UiFixtures.usage, 5)
+    @Test fun fullAccess() = walk(UiFixtures.deep, 4)
+    @Test fun noAppYet() = walk(UiFixtures.deep.copy(apps = emptyList()), 4)
+    @Test fun chargingAndNotSaved() = walk(UiFixtures.usage.copy(plugged = true, saveFailed = true), 5)
+
+    private fun walk(state: StartUiState, count: Int) {
+        val tour = Tour(null)
+        val shown = TourSteps.shown(state.level)
+        tour.again(shown)
+        compose.setContent { MetronTheme { Toured(tour, state) } }
+        assertEquals(count, shown.size)
+        shown.forEachIndexed { index, step ->
+            compose.waitForIdle()
+            // The bar and the gear are outside the lists; their steps are walked through here like the others.
+            val title = context.getString(step.title)
+            compose.onNodeWithContentDescription(context.getString(R.string.tour_name, index + 1, count, title))
+                .assertIsDisplayed()
+            val target = compose.onNodeWithTag(TOUR_TARGET)
+            target.assertIsDisplayed()
+            val name = target.fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
+            assertTrue("$step has no name", name.isNotBlank())
+            val place = tour.placeOf(step)!!
+            assertEquals("$step is cut off", place.whole.height, place.seen.height, 1f)
+            val element = target.fetchSemanticsNode().boundsInRoot
+            val card = compose.onNodeWithTag(TOUR_CARD).fetchSemanticsNode().boundsInRoot
+            assertTrue("$step: the card $card covers $element", card.bottom <= element.top || card.top >= element.bottom)
+            val next = if (index + 1 == count) R.string.tour_done else R.string.tour_next
+            compose.onNode(hasText(context.getString(next)) and hasClickAction()).assertIsDisplayed()
+            compose.onNodeWithText(context.getString(R.string.tour_end)).assertIsDisplayed()
+            assertTrue("$step: the opening is too small", element.height >= 48 * context.resources.displayMetrics.density - 1)
+            compose.onNodeWithText(context.getString(next)).performClick()
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag(TOUR_CARD).assertDoesNotExist()
+    }
+
+    @Test
+    fun aNewStepSaysSoAndEndsWithGotIt() {
+        val preferences = context.getSharedPreferences("tour", Context.MODE_PRIVATE)
+        preferences.edit().putStringSet("seen", setOf("apps", "history", "findings", "access")).commit()
+        val tour = Tour(de.wg.metron.store.TourMemory(context))
+        tour.offer(TourSteps.shown(UiFixtures.usage.level))
+        var state by mutableStateOf(UiFixtures.usage)
+        compose.setContent { MetronTheme { Toured(tour, state) } }
+        val title = context.getString(R.string.tour_new, context.getString(R.string.settings_title))
+        compose.onNodeWithContentDescription(context.getString(R.string.tour_name, 1, 1, title)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.action_back)).assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.tour_got_it)).performClick()
+        compose.onNodeWithTag(TOUR_CARD).assertDoesNotExist()
+    }
+
+    companion object {
+        @JvmStatic
+        @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
+        fun looks() = listOf(
+            Look("en", 360),
+            Look("de", 360, fontScale = 2f),
+            Look("de", 360, fontScale = 2f, heightDp = 640),
+        )
+    }
+}

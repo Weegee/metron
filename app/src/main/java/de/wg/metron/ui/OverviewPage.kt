@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,8 +44,13 @@ fun OverviewPage(
     // One scale for both cards, so that any bar compares with any other.
     val largest = maxOf(state.apps.maxOfOrNull { it.report.sharePercent ?: 0.0 } ?: 0.0,
         state.system.maxOfOrNull { it.sharePercent ?: 0.0 } ?: 0.0)
+    // Where the items stand that hold an element of the tour.
+    val locked = 1 + (if (state.saveFailed) 1 else 0)
+    val appsCard = locked + (if (hasAccessNotice(state)) 1 else 0) + 1
+    val list = rememberLazyListState()
     TabPage(Page.OVERVIEW, state, actions) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp),
+        val tourItems = mapOf(TourSteps.ACCESS to locked, TourSteps.APPS to appsCard)
+        LazyColumn(Modifier.fillMaxSize().tourScroll(list, tourItems), list, contentPadding = PaddingValues(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             item(key = "updated") { UpdatedLine(state, format, actions.onRefresh, PageWidth) }
             if (state.saveFailed) item(key = "unsaved") { NoticeRow(stringResource(R.string.start_save_failed), PageWidth) }
@@ -116,7 +122,11 @@ private fun AppsCard(
     state: StartUiState, ring: List<RingSegment>?, largest: Double, format: Format, onOpenAccess: () -> Unit,
     onOpenApp: (String) -> Unit, modifier: Modifier,
 ) {
-    PageCard(modifier) {
+    val apps = state.apps.filterNot { it.androidService }
+    // The tour shows the first app; without one, the card that will list them.
+    val withRow = state.level != Level.BASIC && listedApps(apps).rows.isNotEmpty()
+    val name = stringResource(R.string.tab_apps)
+    PageCard(if (withRow) modifier else modifier.tourTarget(TourSteps.APPS, name)) {
         CardTitle(groupTitle(RingKind.APPS, ring, format), listShares(state.report))
         if (state.level == Level.BASIC) {
             LockedRow(stringResource(R.string.locked_apps), onOpenAccess)
@@ -124,12 +134,13 @@ private fun AppsCard(
         }
         Note(stringResource(listCaption(state.report)))
         if (state.report?.noCpu == true) Note(Explanations.noCpuText(state.report.cpuUnattributed, ring = ring != null))
-        val apps = state.apps.filterNot { it.androidService }
         if (apps.isEmpty()) {
             Text(stringResource(R.string.list_empty), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Rows(apps, largest, LocalChartColors.current.of(RingKind.APPS), state, format, onOpenApp)
+        Rows(apps, largest, LocalChartColors.current.of(RingKind.APPS), state, format, onOpenApp) { row ->
+            Modifier.tourTarget(TourSteps.APPS, row.name) { onOpenApp(row.report.key) }
+        }
     }
 }
 
@@ -182,11 +193,12 @@ private fun groupTitle(kind: RingKind, ring: List<RingSegment>?, format: Format)
 @Composable
 private fun Rows(
     rows: List<AppRow>, largest: Double, color: Color?, state: StartUiState, format: Format, onOpenApp: (String) -> Unit,
+    first: @Composable (AppRow) -> Modifier = { Modifier },
 ) {
     val listed = listedApps(rows)
-    listed.rows.forEach { row ->
-        AppListRow(row, state.services[row.report.key], state.nowMs, format, Modifier, shareBar(row.report.sharePercent, largest),
-            color) { onOpenApp(row.report.key) }
+    listed.rows.forEachIndexed { index, row ->
+        AppListRow(row, state.services[row.report.key], state.nowMs, format, if (index == 0) first(row) else Modifier,
+            shareBar(row.report.sharePercent, largest), color) { onOpenApp(row.report.key) }
     }
     RestLine(listed, format)
 }

@@ -38,6 +38,7 @@ to send it. The file goes through the Android share sheet; Metron has no network
 | What you did with recommendations | until you delete Metron's storage |
 | Tips: since when a setting is as a tip suggests, the final result, how each was last seen, and the tips you called fine | until you delete Metron's storage |
 | Last starts and ends of foreground services, so that Android is not asked for them again | a week before the current period; gone when usage access is taken back |
+| Which steps of the tour you have seen | until you delete Metron's storage |
 | Capacity measurements from charging | the newest 20 |
 | Names and icons of apps, also removed ones | 60 days after Metron last saw them |
 | Raw text | until the access to deep values is lost, or 10 days pass without a new one |

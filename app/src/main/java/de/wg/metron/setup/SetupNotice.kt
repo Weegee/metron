@@ -18,6 +18,9 @@ interface SetupNotice {
     fun cancel()
 }
 
+/** Marks the start of the app from the notification of the setup. */
+const val FROM_SETUP_NOTICE = "de.wg.metron.FROM_SETUP_NOTICE"
+
 class AndroidSetupNotice(private val context: Context) : SetupNotice {
     private val manager = context.getSystemService(NotificationManager::class.java)
 
@@ -30,6 +33,7 @@ class AndroidSetupNotice(private val context: Context) : SetupNotice {
             NotificationChannel(CHANNEL, context.getString(R.string.setup_notice_channel), NotificationManager.IMPORTANCE_LOW),
         )
         val open = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            ?.putExtra(FROM_SETUP_NOTICE, true)
             ?.let { PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE) }
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)

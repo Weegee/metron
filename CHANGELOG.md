@@ -4,6 +4,11 @@ All notable changes to Metron are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- A short tour shows the main places on first start, in at most five steps; after an update only what is new.
+  **Tour** in the settings shows it again.
+
 ## 0.4.0 - 2026-12-23
 
 - The Findings page has **For your phone**: settings that could save battery on this phone, with an estimate where a

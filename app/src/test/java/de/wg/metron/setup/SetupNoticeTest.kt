@@ -8,6 +8,7 @@ import android.app.NotificationManager
 import androidx.test.core.app.ApplicationProvider
 import de.wg.metron.R
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -29,6 +30,8 @@ class SetupNoticeTest {
         assertEquals(15 * 60_000L, shown.timeoutAfter)
         assertEquals(app.getString(R.string.setup_notice_steps), shown.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString())
         assertEquals(NotificationManager.IMPORTANCE_LOW, manager.getNotificationChannel(shown.channelId).importance)
+        // The app opened from here does not start its introduction.
+        assertTrue(shadowOf(shown.contentIntent).savedIntent.getBooleanExtra(FROM_SETUP_NOTICE, false))
         notice.cancel()
         assertEquals(0, shadowOf(manager).allNotifications.size)
     }

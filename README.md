@@ -13,7 +13,7 @@ or newer and has no internet permission.
 
 The bar at the bottom has four pages: **Overview** (where the power went), **History** (the course over time),
 **Findings** (what stands out, what to do about it, which settings of your phone could save and whether it is less since then) and **Battery** (health and capacity).
-The gear opens the settings.
+The gear opens the settings; **Tour** there shows the main places again, as on the first start.
 
 ## Install
 

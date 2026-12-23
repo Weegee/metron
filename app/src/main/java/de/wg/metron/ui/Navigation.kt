@@ -20,6 +20,8 @@ import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarDuration
@@ -29,20 +31,28 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.repeatOnLifecycle
@@ -69,6 +79,7 @@ import de.wg.metron.setup.SetupStep
 import de.wg.metron.setup.SetupUi
 import de.wg.metron.setup.SetupViewModel
 import de.wg.metron.setup.reached
+import de.wg.metron.store.TourMemory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
@@ -110,13 +121,18 @@ class AppExporter(private val context: Context, private val viewModel: MainViewM
  * Navigation of the app: the four pages of the bar at the bottom, and a level below them the settings, the app detail,
  * the system detail and the setup with its screens. Changing pages keeps what each had; Back leads to the overview
  * first and then out. Export and the capacity when new open over the current view; Back closes these first.
+ *
+ * The introduction lies over all of it. It starts by itself only with a [tourMemory], and not when [tourByItself] is
+ * false; the settings start it either way.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
 @Composable
 fun MetronNavHost(
     viewModel: MainViewModel,
     exporter: Exporter? = null,
     setupFactory: ViewModelProvider.Factory = SetupViewModel.Factory,
+    tourMemory: TourMemory? = null,
+    tourByItself: Boolean = true,
 ) {
     val nav = rememberNavController()
     val context = LocalContext.current
@@ -244,7 +260,51 @@ fun MetronNavHost(
         change = { a, setting -> viewModel.askChange(a, setting, ::changed) },
         takeBack = { viewModel.askTakeBack(it, ::changed) },
     )
-    CompositionLocalProvider(LocalAppIcons provides icons) { NavHost(
+    val tour = rememberSaveable(saver = Tour.saver(tourMemory)) { Tour(tourMemory) }
+    val entry by nav.currentBackStackEntryAsState()
+    val route = entry?.destination?.route
+    val shown = TourSteps.shown(state.level)
+    LaunchedEffect(route) { route?.let { tour.arrived(it, shown) } }
+    LaunchedEffect(shown) { tour.keepTo(shown) }
+    val ready = !state.loading && state.hasData
+    // Never over a dialog or a sheet; the setup and the pages of one app are other routes.
+    val calm = !exportOpen && !capacityOpen && !daysOpen && change == null
+    LaunchedEffect(ready, route, calm) {
+        if (ready && calm && tourByItself && route == Page.OVERVIEW.route) tour.offer(shown)
+    }
+    val step = tour.run?.current
+    // Only once the element stands: before that nothing may be blocked. Derived, as places change while scrolling.
+    val placed by remember(tour, step) { derivedStateOf { step != null && tour.placeOf(step)?.seen?.isEmpty == false } }
+    // A page that still slides in is waited for, so that the frame does not slide with it.
+    val settled = entry?.lifecycle?.currentStateAsState()?.value == Lifecycle.State.RESUMED
+    val touring = placed && settled && ready && step != null && step in tour.steps(shown) &&
+        step.pages.any { it.route == route }
+    // A button of the card leads to the overview when the element of its step is not on this page.
+    fun walk(move: () -> Unit) {
+        move()
+        val next = tour.run?.current ?: return
+        if (next.pages.none { it.route == route }) actions.onPage(Page.OVERVIEW)
+    }
+    // The focus goes into the card and, when the tour is over, back to where it was.
+    val behind = remember { FocusRequester() }
+    var focusKept by remember { mutableStateOf(false) }
+    LaunchedEffect(touring) {
+        if (touring) {
+            focusKept = behind.saveFocusedChild()
+        } else if (focusKept) {
+            focusKept = false
+            behind.restoreFocusedChild()
+        }
+    }
+    CompositionLocalProvider(LocalAppIcons provides icons, LocalTour provides tour) { Box(propagateMinConstraints = true) {
+    // Blocked for the keyboard and for a screen reader while the tour shows; touches are blocked by the tour itself.
+    Box(
+        Modifier.focusRequester(behind)
+            .focusProperties { if (touring) onEnter = { cancelFocusChange() } }
+            .focusGroup()
+            .then(if (touring) Modifier.clearAndSetSemantics {} else Modifier),
+        propagateMinConstraints = true,
+    ) { NavHost(
         nav,
         startDestination = Page.OVERVIEW.route,
         enterTransition = { forwardIn() },
@@ -293,7 +353,10 @@ fun MetronNavHost(
         }
         composable(Routes.SETTINGS) {
             SettingsPage(state, { nav.navigateUp() }, openAccess, { capacityOpen = true }, { daysOpen = true },
-                { exportOpen = true }, snackbar)
+                { exportOpen = true }, snackbar) {
+                tour.again(shown)
+                nav.popBackStack(Page.OVERVIEW.route, inclusive = false)
+            }
         }
         composable(Routes.APP) { entry ->
             val key = Uri.decode(entry.arguments?.getString("key").orEmpty())
@@ -320,8 +383,16 @@ fun MetronNavHost(
             detail?.let { SystemDetailScreen(it, { nav.navigateUp() }, openAccess) }
         }
         setupScreens(nav, setupModel, viewModel, actions, snackbar)
+    } }
+    if (touring) {
+        TourOverlay(
+            tour, shown,
+            onBack = { walk { tour.move(-1, shown) } },
+            onNext = { walk { tour.move(1, shown) } },
+            onEnd = tour::end,
+        )
     }
-    }
+    } }
     change?.let {
         ChangeDialog(
             it,

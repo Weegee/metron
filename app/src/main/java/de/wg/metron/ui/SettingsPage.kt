@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import de.wg.metron.R
 import de.wg.metron.data.DeepSource
 
-/** What can be set or taken along: the access, the capacity when new, the daily values and the export. */
+/** What can be set or taken along: the access, the capacity when new, the daily values, the export and the tour. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsPage(
@@ -44,6 +44,7 @@ fun SettingsPage(
     onKeepDays: () -> Unit,
     onExport: () -> Unit,
     snackbar: SnackbarHostState? = null,
+    onTour: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val format = remember(context) { Format(context) }
@@ -88,6 +89,7 @@ fun SettingsPage(
                 if (state.report != null) {
                     SettingRow(stringResource(R.string.export_sheet_title), stringResource(R.string.settings_export_text), onExport)
                 }
+                SettingRow(stringResource(R.string.tour_title), stringResource(R.string.tour_settings_text), onTour)
             }
         }
     }

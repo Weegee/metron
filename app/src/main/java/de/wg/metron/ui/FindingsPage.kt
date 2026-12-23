@@ -102,7 +102,7 @@ fun FindingsPage(
         }
     }
     TabPage(Page.FINDINGS, state, actions) {
-        LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 16.dp),
+        LazyColumn(Modifier.fillMaxSize().tourScroll(list, mapOf(TourSteps.ACCESS to 0)), list, contentPadding = PaddingValues(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             if (hasAccessNotice(state)) item(key = "locked") { AccessNotice(state, onOpenAccess, PageWidth) }
             if (nothing) item(key = "none") {
