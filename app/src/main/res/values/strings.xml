@@ -908,8 +908,8 @@
     <string name="tip_done_bluetooth_scan">Bluetooth scanning turned off</string>
     <string name="tip_result_measuring">Measuring: %1$d of %2$d days</string>
     <string name="tip_result_provisional">Provisional, day %1$d of %2$d: %3$s</string>
-    <string name="tip_result_less">Less than before: %1$s per day</string>
-    <string name="tip_result_more">More than before: %1$s per day</string>
+    <string name="tip_result_less">Uses less than before: %1$s per day</string>
+    <string name="tip_result_more">Uses more than before: %1$s per day</string>
     <string name="tip_result_same">No measurable difference</string>
     <string name="tip_result_undecided">Not clear</string>
     <string name="tip_result_undecided_most">Not clear. If it saves, then at most %1$s per day</string>

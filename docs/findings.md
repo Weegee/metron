@@ -123,7 +123,7 @@ and must not be added up.
 
 | Source | Measured | Phone | Year |
 | --- | --- | --- | --- |
-| [DXOMARK](https://www.dxomark.com/always-on-display-how-does-it-affect-battery-life/) | Always-on display about 36 mA, idle about 10 mA | iPhone 14 Pro Max, Pixel 7 Pro, Galaxy S22 Ultra, Xiaomi 12S Ultra | 2022/23 |
+| [DXOMARK](https://www.dxomark.com/always-on-display-how-does-it-affect-battery-life/) | Always-on display about 36 mA (Xiaomi 47.3 mA), idle about 10 mA | iPhone 14 Pro Max, Pixel 7 Pro, Galaxy S22 Ultra, Xiaomi 12S Ultra | 2022/23 |
 | [Preprint arXiv 2604.25587v1](https://arxiv.org/html/2604.25587v1), not reviewed | 30 to 60 Hz +3.7 %, 30 to 120 Hz +10.8 %; brightness +46 % at 50 % and +86.5 % at 100 %; dark theme 1.4 % | Galaxy S23 Ultra | 2026 |
 | [Tom's Guide, read at Android Central](https://www.androidcentral.com/samsung-galaxy-s20-ultras-120hz-display-big-drain-battery) | 9 h 13 min at 120 Hz, 11 h 58 min at 60 Hz | Galaxy S20 Ultra | 2020 |
 | [Purdue University](https://www.purdue.edu/newsroom/releases/2021/Q3/dark-mode-may-not-save-your-phones-battery-life-as-much-as-you-think,-but-there-are-a-few-silver-linings.html) | dark theme up to 9 % at 30 to 50 % brightness | Pixel 2, Moto Z3, Pixel 4, Pixel 5 | 2021 |

@@ -77,9 +77,9 @@ class TipsContentTest {
         show { Findings(UiFixtures.tipResults) }
         shows("Befolgt")
         shows("Wird gemessen: 3 von 7 Tagen")
-        shows("Mehr als vorher: 1 bis 3 % am Tag")
+        shows("Verbraucht mehr als vorher: 1 bis 3 % am Tag")
         shows("Automatische Helligkeit eingeschaltet")
-        shows("Weniger als vorher: bis zu 3 % am Tag")
+        shows("Verbraucht weniger als vorher: bis zu 3 % am Tag")
         shows("Nicht eindeutig. Wenn es spart, dann höchstens 3 % am Tag")
         shows("Nicht messbar")
         shows("Zur selben Zeit geändert: Always-on-Display, Bluetooth-Suche")
@@ -92,7 +92,7 @@ class TipsContentTest {
     @Test
     fun aResultBeforeFourWeeksIsProvisional() {
         show { Findings(UiFixtures.tips) }
-        shows("Vorläufig, Tag 9 von 28: Weniger als vorher: 2 bis 4 % am Tag")
+        shows("Vorläufig, Tag 9 von 28: Verbraucht weniger als vorher: 2 bis 4 % am Tag")
         shows("Kein Unterschied messbar")
         shows("Auf deinem Handy gemessen", 2)
     }

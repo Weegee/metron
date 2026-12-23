@@ -32,6 +32,6 @@ Nichts blockiert, alle drei Aufgaben beantwortet. Geändert: „Auf der Einstell
 
 Offen, weil Zeichnung oder Auftrag den Wortlaut vorgeben:
 
-- „Weniger/Mehr als vorher“ sagt nicht ausdrücklich, dass der Verbrauch gemeint ist.
+- „Weniger/Mehr als vorher“ heißt jetzt „Verbraucht weniger/mehr als vorher“.
 - Nach „Mehr als vorher“ gibt es keinen nächsten Schritt; die Zeilen unter „Befolgt“ öffnen nichts.
 - „Belegt“, „Passt so für mich“ und „jede Schätzung für sich“ sind knapp.

@@ -908,8 +908,8 @@
     <string name="tip_done_bluetooth_scan">Bluetooth-Suche ausgeschaltet</string>
     <string name="tip_result_measuring">Wird gemessen: %1$d von %2$d Tagen</string>
     <string name="tip_result_provisional">Vorläufig, Tag %1$d von %2$d: %3$s</string>
-    <string name="tip_result_less">Weniger als vorher: %1$s am Tag</string>
-    <string name="tip_result_more">Mehr als vorher: %1$s am Tag</string>
+    <string name="tip_result_less">Verbraucht weniger als vorher: %1$s am Tag</string>
+    <string name="tip_result_more">Verbraucht mehr als vorher: %1$s am Tag</string>
     <string name="tip_result_same">Kein Unterschied messbar</string>
     <string name="tip_result_undecided">Nicht eindeutig</string>
     <string name="tip_result_undecided_most">Nicht eindeutig. Wenn es spart, dann höchstens %1$s am Tag</string>
