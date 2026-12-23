@@ -1,0 +1,6 @@
+• A setup guide leads you to every level of detail, one step per screen, without a computer
+• With Shizuku, Metron restricts an app after you confirm, and takes it back
+• Metron can keep its reading rights: the use per app stays after a restart
+• Apps that must keep running, such as VPN, phone, alarm clock and keyboard, are left alone
+• Advice says when its saving is not proven, and results stay provisional for 28 days
+• Metron itself does less in the background

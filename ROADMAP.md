@@ -34,10 +34,13 @@ For that, Metron keeps daily values: two years unless you choose otherwise, with
 
 ## 0.3: fix it from Metron
 
-Change settings for one app or the whole system from inside Metron.
+Released as 0.3.0. A recommendation opens the fitting settings page. With Shizuku, Metron restricts an app's battery use
+or data in the background after you confirm, and takes each change back. A setup guide leads to every level of access.
 
-A recommendation opens the fitting settings page. With Shizuku, Metron restricts an app's battery use or data in the
-background after you confirm, and takes each change back.
+## 0.4: general advice that fits your phone
+
+Advice for the whole phone, such as screen brightness or refresh rate, only where your own use shows that it helps, with
+an estimate of the saving. What is not proven says so, and Metron measures on your phone whether it helped.
 
 ## What stays
 

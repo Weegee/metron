@@ -4,32 +4,22 @@ All notable changes to Metron are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.3.0 - 2026-12-23
 
-- Recommendations open the fitting settings page. With Shizuku, Metron restricts an app or its background data after
-  you confirm, and takes it back.
-- Apps that must keep running, such as your VPN or phone app, get no recommendation.
-- When a change fails, Metron says what applies, names the switch and lets you try again.
-- A restriction you lift in Android's settings yourself no longer stays under Followed.
-- Fixed: wake-ups, Wi-Fi scans and jobs in a recommendation now say "per hour".
 - A setup guide shows what each level brings and leads you there on the phone, one step per screen, without a
-  computer.
-- Once Shizuku is connected, Metron can keep the reading rights after you confirm: use per app then stays after a
-  restart.
-- Alarm clock and calendar apps are never offered for restricting, and the question names alarms and health apps.
-- Recommendations without a measured saving are marked "saving not proven", and stopping an app names what stops with it.
-- Results under Followed are provisional with a day count until they rest on 28 days.
-- Metron itself does less in the background: no WorkManager, fewer usage events, and hardly any readings while the
-  battery rests on the charger.
+  computer. Once Shizuku is connected, Metron can keep the reading rights: use per app then stays after a restart.
+- Recommendations open the fitting settings page. With Shizuku, Metron restricts an app or its background data after
+  you confirm, and takes it back. When a change fails, it says what applies and lets you try again.
+- Apps that must keep running get no recommendation: VPN, phone, alarm clock, calendar, keyboard, home screen,
+  accessibility services and apps that read notifications. Neither do apps you have already restricted.
+- Recommendations without a measured saving are marked "saving not proven" and name what stops working.
+- Results under Followed say "Less than before" instead of "It helped" and stay provisional until they rest on 28 days.
+- Metron itself does less in the background: no WorkManager, fewer usage events and, with full access, hardly any
+  readings while the battery rests on the charger.
 - The wheel at the top turns only when you pull down, and recommendations no longer vanish for a moment on return.
-- Fixed: trying a change again after it broke off keeps the setting the app had at first.
-- Fixed: a change can be taken back even when Metron does not understand the current setting.
-- Your keyboard, home screen, accessibility services and apps that read notifications get no recommendation, and an
-  app you have already restricted is not advised to be restricted again.
-- Results say "Less than before" instead of "It helped". Wi-Fi calling is no longer measured again, because the
-  reception it is about does not change.
-- When you change a setting in Android yourself, the recommendation names what stops working.
-- Fixed: after a list was sorted anew, an app could show the icon of another.
+- Fixed: a restriction you lift in Android's settings yourself no longer stays under Followed.
+- Fixed: a change can be tried again or taken back when it broke off or Metron does not understand the current setting.
+- Fixed: wake-ups, Wi-Fi scans and jobs say "per hour", and a newly sorted list no longer mixes up icons.
 
 ## 0.2.0 - 2026-12-23
 

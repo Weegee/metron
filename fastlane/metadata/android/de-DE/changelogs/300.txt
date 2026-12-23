@@ -1,0 +1,6 @@
+• Eine Anleitung führt dich zu jeder Stufe, ein Schritt je Bildschirm, ohne Computer
+• Mit Shizuku schränkt Metron eine App nach deinem Ja ein und nimmt es zurück
+• Metron kann seine Leserechte behalten: Der Verbrauch je App bleibt nach einem Neustart
+• Apps, die laufen müssen (VPN, Telefon, Wecker, Tastatur), bleiben unberührt
+• Ratschläge sagen, wenn die Ersparnis nicht belegt ist; Ergebnisse sind bis 28 Tage vorläufig
+• Metron selbst arbeitet im Hintergrund weniger
