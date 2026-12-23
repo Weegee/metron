@@ -258,6 +258,15 @@ class SnapshotRepository(
 
     suspend fun resumeReaction(id: Long) = mutex.withLock { db.days().resumeReaction(id) }
 
+    val changes: ChangeDao get() = db.changes()
+
+    suspend fun startChange(change: SettingChangeEntity): Long = mutex.withLock { db.changes().start(change) }
+
+    suspend fun finishChange(id: Long, stateAfter: String?, reaction: ReactionEntity?) =
+        mutex.withLock { db.changes().finish(id, stateAfter, reaction) }
+
+    suspend fun closeChange(id: Long, how: String) = mutex.withLock { db.changes().close(id, clock(), how) }
+
     /** Drops the daily values before [epochDay]. */
     suspend fun dropDaysBefore(epochDay: Long): Int = mutex.withLock { db.days().deleteBefore(epochDay) }
 
