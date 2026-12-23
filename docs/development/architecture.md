@@ -124,7 +124,8 @@ All other files are GPL-3.0-or-later; the app as a whole is distributed under GP
 
 ## When a snapshot is taken
 
-- `work/SnapshotWorker` every 30 minutes, with a gap of at least 5 minutes to the newest one.
+- `work/SnapshotJob` every 30 minutes through `JobScheduler`, with a gap of at least 5 minutes to the newest one.
+  Not WorkManager: its own database and self-checks in every new process cost about as much as the reading.
 - While the app is in front (`ui/Navigation.kt`): on every return when the newest snapshot is older than 60 s, then
   every 5 minutes; no alarm and no service. Pull to refresh always takes one.
 - A change of the access level takes one at once.

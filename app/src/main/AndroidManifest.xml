@@ -23,6 +23,8 @@
         tools:ignore="QueryAllPackagesPermission" />
     <!-- Only for the pairing steps of the setup guide; asked for in step 4, and the step works without it. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- The background run stays scheduled after a restart of the phone. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <application
         android:name=".MetronApp"
         android:allowBackup="false"
@@ -39,6 +41,17 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Only Android can start it: the permission belongs to the system. -->
+        <service
+            android:name=".work.SnapshotJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- Once after an update of Metron, so that the background run goes on without opening the app. -->
+        <receiver android:name=".work.AfterUpdate" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
         <!-- Shizuku hands its binder to Metron through this provider (Shizuku-API README, BatStats AndroidManifest.xml). -->
         <provider
             android:name="rikka.shizuku.ShizukuProvider"

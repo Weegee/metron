@@ -1,44 +1,75 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.work
 
+import android.app.job.JobInfo
+import android.app.job.JobScheduler
+import android.content.ComponentName
 import android.content.Context
-import android.os.Looper
-import android.util.Log
+import android.content.pm.PackageManager
+import android.content.Intent
+import android.database.sqlite.SQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
-import androidx.work.Configuration
-import androidx.work.WorkInfo
-import androidx.work.WorkManager
-import androidx.work.testing.SynchronousExecutor
-import androidx.work.testing.WorkManagerTestInitHelper
+import java.io.File
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 class SchedulingTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
+    private val scheduler = context.getSystemService(JobScheduler::class.java)
+
+    /** The app itself has scheduled the job when the test begins. */
+    @Before
+    fun nothingScheduled() = scheduler.cancelAll()
+
+    private fun other(id: Int) = JobInfo.Builder(id, ComponentName(context, "androidx.work.impl.background.systemjob.SystemJobService"))
+        .setOverrideDeadline(1_000).build()
 
     @Test
-    fun oneSnapshotWorkEveryThirtyMinutes() {
-        WorkManagerTestInitHelper.initializeTestWorkManager(
-            context,
-            Configuration.Builder().setMinimumLoggingLevel(Log.DEBUG).setExecutor(SynchronousExecutor()).build(),
-        )
+    fun oneRunEveryThirtyMinutesThatSurvivesARestart() {
         Scheduling.ensureScheduled(context)
         Scheduling.ensureScheduled(context)
-        fun read() = WorkManager.getInstance(context).getWorkInfosForUniqueWork(Scheduling.WORK_NAME).get()
-        // The test driver starts the first run at once, on another thread: wait until it is back in the queue.
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20)
-        while (read().any { it.state == WorkInfo.State.RUNNING } && System.nanoTime() < deadline) {
-            shadowOf(Looper.getMainLooper()).idle()
-            Thread.sleep(10)
-        }
-        val infos = read()
-        assertEquals(1, infos.size)
-        assertEquals(WorkInfo.State.ENQUEUED, infos.single().state)
-        assertEquals(TimeUnit.MINUTES.toMillis(30), infos.single().periodicityInfo!!.repeatIntervalMillis)
+        val job = scheduler.allPendingJobs.single()
+        assertEquals(SnapshotJob::class.java.name, job.service.className)
+        assertEquals(TimeUnit.MINUTES.toMillis(30), job.intervalMillis)
+        assertTrue(job.isPersisted)
+    }
+
+    @Test
+    fun aJobThatIsThereIsLeftAlone() {
+        Scheduling.ensureScheduled(context)
+        val first = scheduler.getPendingJob(Scheduling.JOB_ID)
+        Scheduling.ensureScheduled(context)
+        assertTrue(first === scheduler.getPendingJob(Scheduling.JOB_ID))
+    }
+
+    /** The job of 0.2 ends with the update, and nobody may open the app for weeks. */
+    @Test
+    fun anUpdateSchedulesTheRunWithoutOpeningTheApp() {
+        val replaced = Intent(Intent.ACTION_MY_PACKAGE_REPLACED).setPackage(context.packageName)
+        val receivers = context.packageManager.queryBroadcastReceivers(replaced, PackageManager.ResolveInfoFlags.of(0))
+        assertTrue(receivers.any { it.activityInfo.name == AfterUpdate::class.java.name })
+        AfterUpdate().onReceive(context, replaced)
+        assertEquals(Scheduling.JOB_ID, scheduler.allPendingJobs.single().id)
+    }
+
+    @Test
+    fun theJobAndTheDatabaseOfWorkManagerGoOnce() {
+        val old = File(context.noBackupFilesDir, "androidx.work.workdb").also { it.parentFile!!.mkdirs() }
+        SQLiteDatabase.openOrCreateDatabase(old, null).close()
+        scheduler.schedule(other(7))
+        Scheduling.ensureScheduled(context)
+        assertFalse(old.exists())
+        assertEquals(listOf(Scheduling.JOB_ID), scheduler.allPendingJobs.map { it.id })
+        // Without the old database nothing else is touched.
+        scheduler.schedule(other(8))
+        Scheduling.ensureScheduled(context)
+        assertEquals(setOf(Scheduling.JOB_ID, 8), scheduler.allPendingJobs.map { it.id }.toSet())
     }
 }
