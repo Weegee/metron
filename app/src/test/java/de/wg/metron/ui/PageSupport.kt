@@ -19,4 +19,4 @@ fun Findings(state: StartUiState, onShowHidden: () -> Unit = {}) =
 fun Battery(state: StartUiState) = BatteryPage(state, PageActions()) {}
 
 @Composable
-fun Settings(state: StartUiState) = SettingsPage(state, {}, {}, {}, {})
+fun Settings(state: StartUiState) = SettingsPage(state, {}, {}, {}, {}, {})

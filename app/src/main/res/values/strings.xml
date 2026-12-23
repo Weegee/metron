@@ -481,4 +481,19 @@
         <item quantity="other">Findings, %d open</item>
     </plurals>
     <string name="ring_locked">The split needs deep values.</string>
+    <string name="settings_days_title">Keep daily values</string>
+    <string name="settings_days_value">%1$s, about %2$s</string>
+    <string name="settings_days_value_unknown">%1$s, storage known after the first day</string>
+    <string name="days_dialog_text">Metron compares with these to say what is normal on your phone.</string>
+    <string name="days_dialog_about">about %1$s</string>
+    <string name="days_dialog_shorter">Values before %1$s will be deleted.</string>
+    <string name="days_dialog_delete">Save and delete</string>
+    <plurals name="days_months">
+        <item quantity="one">%1$d month</item>
+        <item quantity="other">%1$d months</item>
+    </plurals>
+    <plurals name="days_years">
+        <item quantity="one">%1$d year</item>
+        <item quantity="other">%1$d years</item>
+    </plurals>
 </resources>

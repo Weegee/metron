@@ -172,6 +172,7 @@ object UiFixtures {
     )
 
     val deep = basic.copy(
+        days = DaysUi(730, 37_000, java.time.LocalDate.of(2026, 9, 1)),
         access = accessDeep, level = Level.DEEP, drainScreenOffPerHour = 2.9, timeline = timeline(true),
         findings = listOf(
             FindingUi(FindingKind.BACKGROUND_CPU, "org.example.pods", "LibrePods", 142.0 * MIN, since + 477 * MIN, strong = true),

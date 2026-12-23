@@ -95,6 +95,7 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
     var exportOpen by rememberSaveable { mutableStateOf(false) }
     // Here and not on a page, so that the dialog is still open after a trip to the browser.
     var capacityOpen by rememberSaveable { mutableStateOf(false) }
+    var daysOpen by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val shizuku = remember { ShizukuBridge(context.applicationContext) }
@@ -193,7 +194,8 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
             BatteryPage(state, actions) { capacityOpen = true }
         }
         composable(Routes.SETTINGS) {
-            SettingsPage(state, { nav.popBackStack() }, openAccess, { capacityOpen = true }, { exportOpen = true }, snackbar)
+            SettingsPage(state, { nav.popBackStack() }, openAccess, { capacityOpen = true }, { daysOpen = true },
+                { exportOpen = true }, snackbar)
         }
         composable(Routes.APP) { entry ->
             val key = Uri.decode(entry.arguments?.getString("key").orEmpty())
@@ -216,6 +218,15 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
             state.health ?: HealthUi(cycleCount = null, temperatureDeciC = null, capacityMah = null),
             onSave = { capacityOpen = false; viewModel.enterCapacityWhenNew(it) },
             onDismiss = { capacityOpen = false },
+        )
+    }
+    val kept = state.days
+    if (daysOpen && kept != null) {
+        val format = remember(context) { Format(context) }
+        DaysDialog(
+            kept, format.day(state.nowMs), format,
+            onSave = { daysOpen = false; viewModel.keepDaysFor(it) },
+            onDismiss = { daysOpen = false },
         )
     }
     if (accessOpen) {

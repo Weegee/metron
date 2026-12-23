@@ -40,6 +40,12 @@ import de.wg.metron.store.SnapshotRepository
 import de.wg.metron.store.upToLastDeep
 import de.wg.metron.store.withoutWrongTimes
 import java.io.IOException
+import kotlinx.coroutines.flow.onStart
+import java.time.ZoneId
+import java.time.LocalDate
+import java.time.Instant
+import de.wg.metron.store.bytesPerDay
+import de.wg.metron.store.DayRetention
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -73,6 +79,7 @@ class MainViewModel(
     private val whenNew: CapacityWhenNew = CapacityWhenNew(app),
     private val packages: PackageMemory = PackageMemory(app),
     private val marks: FindingMarks = FindingMarks(app),
+    private val retention: DayRetention = DayRetention(app),
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
     private val access = MutableStateFlow<AccessState?>(null)
@@ -101,13 +108,20 @@ class MainViewModel(
     }.conflate() // What was picked meanwhile is skipped, only the newest is worked out.
         .map { it() }.flowOn(Dispatchers.Default)
 
+    private val days: Flow<DaysUi?> =
+        combine(repository.days.observeLastDay(), retention.days) { _, keep ->
+            val size = repository.days.size()
+            DaysUi(keep, bytesPerDay(size), size.firstDay?.let(LocalDate::ofEpochDay))
+        }.flowOn(Dispatchers.IO)
+
     val state: StateFlow<StartUiState> = combine(built, reading, services, saveFailed) { s, running, now, unsaved ->
         // A service that has ended is a fact in the detail, not something to act on at the top.
         fun List<FindingUi>.toActOn() =
             filterNot { it.kind == FindingKind.LONG_FOREGROUND_SERVICE && now[it.key] is ServiceState.Ended }
         s.copy(updating = running > 0, saveFailed = unsaved, services = now, findings = s.findings.toActOn(),
             hiddenFindings = s.hiddenFindings.toActOn())
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StartUiState())
+    }.combine(days.onStart { emit(null) }) { s, kept -> s.copy(days = kept) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StartUiState())
 
     fun select(range: Pair<Long, Long>?) {
         saved[KEY_SELECTION] = range?.let { longArrayOf(it.first, it.second) }
@@ -115,6 +129,19 @@ class MainViewModel(
 
     /** Keeps the capacity when new the person entered; null goes back to the value the phone names. */
     fun enterCapacityWhenNew(mah: Int?) = whenNew.set(mah)
+
+    /** Keeps daily values for [days] from now on; older ones go at once. */
+    fun keepDaysFor(days: Int) {
+        retention.set(days)
+        val oldest = Instant.ofEpochMilli(clock()).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay() - days
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                repository.dropDaysBefore(oldest)
+            } catch (_: SQLiteException) {
+                // The background run drops them on its next day.
+            }
+        }
+    }
 
     /** Hides this finding until the next charge. */
     fun hide(finding: FindingUi) {

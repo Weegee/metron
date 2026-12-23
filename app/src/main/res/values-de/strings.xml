@@ -481,4 +481,19 @@
         <item quantity="other">Hinweise, %d offen</item>
     </plurals>
     <string name="ring_locked">Die Aufteilung braucht tiefe Werte.</string>
+    <string name="settings_days_title">Tageswerte behalten</string>
+    <string name="settings_days_value">%1$s, etwa %2$s</string>
+    <string name="settings_days_value_unknown">%1$s, Speicherbedarf nach dem ersten Tag</string>
+    <string name="days_dialog_text">Daran misst Metron, was auf deinem Handy normal ist.</string>
+    <string name="days_dialog_about">etwa %1$s</string>
+    <string name="days_dialog_shorter">Werte vor dem %1$s werden gelöscht.</string>
+    <string name="days_dialog_delete">Speichern und löschen</string>
+    <plurals name="days_months">
+        <item quantity="one">%1$d Monat</item>
+        <item quantity="other">%1$d Monate</item>
+    </plurals>
+    <plurals name="days_years">
+        <item quantity="one">%1$d Jahr</item>
+        <item quantity="other">%1$d Jahre</item>
+    </plurals>
 </resources>

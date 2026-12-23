@@ -18,10 +18,13 @@ import de.wg.metron.data.BatteryReading
 import de.wg.metron.data.DumpFailure
 import de.wg.metron.data.DumpResult
 import de.wg.metron.data.DumpsysRunner
+import de.wg.metron.store.DayEntity
 import de.wg.metron.store.MetronDatabase
 import de.wg.metron.store.SnapshotRepository
 import de.wg.metron.store.upToLastDeep
 import java.io.File
+import java.time.Instant
+import java.time.ZoneId
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -578,5 +581,24 @@ class MainViewModelTest {
         assertEquals(listOf("org.example.music"), shown.findings.map { it.key })
         assertEquals(listOf("org.example.music"), shown.report!!.findings.map { it.subject })
         job.cancel()
+    }
+
+    private fun day(epochDay: Long) = DayEntity(
+        epochDay, "BASIC", null, 0, 0, null, null, null, null, null, null, null, null, null, null, null,
+    )
+
+    private fun keptDays() = runBlocking { db.days().days(0, Long.MAX_VALUE).map { it.epochDay } }
+
+    @Test
+    fun shorteningDropsOldDaysAndLengtheningDropsNone() {
+        val today = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()
+        runBlocking { listOf(today - 200, today - 1).forEach { db.days().keep(day(it), emptyList()) } }
+        val viewModel = restartWith(UiFixtures.accessBasic, UiFixtures.accessBasic)
+        viewModel.keepDaysFor(1825)
+        settle { false }
+        assertEquals(listOf(today - 200, today - 1), keptDays())
+        viewModel.keepDaysFor(90)
+        settle { keptDays().size == 1 }
+        assertEquals(listOf(today - 1), keptDays())
     }
 }

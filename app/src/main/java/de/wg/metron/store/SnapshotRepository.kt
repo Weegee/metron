@@ -64,6 +64,7 @@ class SnapshotRepository(
 ) {
     private val mutex = Mutex()
     val dao: SnapshotDao get() = db.snapshots()
+    val days: DayDao get() = db.days()
 
     /** Nothing is written when the newest snapshot is younger than [minGapMs]; 0 always takes one. */
     suspend fun takeSnapshot(minGapMs: Long = MIN_GAP_MS): SnapshotOutcome = mutex.withLock {
@@ -243,6 +244,9 @@ class SnapshotRepository(
     suspend fun keepDays(days: Int): Int = mutex.withLock {
         runCatching { DayKeeper(db).keep(clock(), days) }.getOrElse { if (it is CancellationException) throw it else 0 }
     }
+
+    /** Drops the daily values before [epochDay]. */
+    suspend fun dropDaysBefore(epochDay: Long): Int = mutex.withLock { db.days().deleteBefore(epochDay) }
 
     suspend fun deleteOlderThan(ms: Long): Int {
         dropCheckinOlderThan(ms)

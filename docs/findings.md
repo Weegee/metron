@@ -26,6 +26,11 @@ The **Findings** page lists the open findings, and the number at its icon counts
 
 Both only change what the app shows: the [export](export.md) still names every finding.
 
+## Daily values
+
+Metron keeps one value per day for the phone and for each app, for two years. "Keep daily values" in the settings
+changes that and shows the storage it takes. The values stay on the phone.
+
 ## Finding kinds
 
 | Finding | Level | Shown when | Source of the limit |

@@ -11,6 +11,7 @@ import de.wg.metron.core.analysis.Report
 import de.wg.metron.core.analysis.SystemReport
 import de.wg.metron.data.AccessState
 import de.wg.metron.data.ServiceState
+import java.time.LocalDate
 
 enum class ListTab { APPS, SYSTEM }
 
@@ -65,6 +66,9 @@ data class AppRow(
 )
 
 /** Everything the four pages show; built by [MainViewModel]. */
+/** The daily values: how long they are kept, and what they take. */
+data class DaysUi(val keepDays: Int, val bytesPerDay: Long?, val firstDay: LocalDate?)
+
 data class StartUiState(
     val loading: Boolean = true,
     val nowMs: Long = 0,
@@ -96,6 +100,7 @@ data class StartUiState(
     val sectionApps: List<AppRow>? = null,
     /** The report of the whole period since the charge, for the detail views and the export. */
     val report: Report? = null,
+    val days: DaysUi? = null,
     /** The report of the picked section, null without one. */
     val sectionReport: Report? = null,
     val names: Map<String, String> = emptyMap(),

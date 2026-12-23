@@ -6,6 +6,7 @@ All notable changes to Metron are listed here. The format follows
 
 ## Unreleased
 
+- Metron keeps daily values for two years; the settings change that and show the storage it takes.
 - When the newest deep values cannot be read, the last good ones stay with their time. The period no longer jumps.
 
 ## 0.1.3 - 2026-12-22
