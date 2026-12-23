@@ -12,7 +12,8 @@ enum class CommandId(val argv: List<String>) {
     BACKGROUND_OP_IGNORE(listOf("/system/bin/cmd", "appops", "set", "{package}", "RUN_ANY_IN_BACKGROUND", "ignore")),
     // Never "default": Android keeps the app restricted for over an hour then, although appops shows "default".
     BACKGROUND_OP_ALLOW(listOf("/system/bin/cmd", "appops", "set", "{package}", "RUN_ANY_IN_BACKGROUND", "allow")),
-    RESTRICTION_LEVEL(listOf("/system/bin/am", "get-bg-restriction-level", "{package}")),
+    // Without a user Android 17 answers "unknown" for every app. ShellTarget only lets apps of the first user through.
+    RESTRICTION_LEVEL(listOf("/system/bin/am", "get-bg-restriction-level", "--user", "0", "{package}")),
     EXEMPT_LIST(listOf("/system/bin/cmd", "deviceidle", "whitelist")),
     EXEMPT_ADD(listOf("/system/bin/cmd", "deviceidle", "whitelist", "+{package}")),
     EXEMPT_REMOVE(listOf("/system/bin/cmd", "deviceidle", "whitelist", "-{package}")),

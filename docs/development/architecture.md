@@ -37,7 +37,7 @@ the package name and UID (`ShellTarget`) again and passes each as one argument. 
   after `default`, although appops showed it.
 - Battery use is appops and the list exempt from battery optimisation together, as in Android Settings: a listed app
   stays free despite `ignore`.
-- After a change the level Android acts on (`am get-bg-restriction-level`) is read too, because it follows with a delay.
+- After a change the level Android acts on (`am get-bg-restriction-level --user 0`) is read too, because it follows with a delay.
 
 ## Counters and charge
 

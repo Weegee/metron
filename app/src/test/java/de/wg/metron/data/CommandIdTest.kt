@@ -21,7 +21,7 @@ class CommandIdTest {
                 listOf(cmd, "appops", "get", "{package}", "RUN_ANY_IN_BACKGROUND"),
                 listOf(cmd, "appops", "set", "{package}", "RUN_ANY_IN_BACKGROUND", "ignore"),
                 listOf(cmd, "appops", "set", "{package}", "RUN_ANY_IN_BACKGROUND", "allow"),
-                listOf("/system/bin/am", "get-bg-restriction-level", "{package}"),
+                listOf("/system/bin/am", "get-bg-restriction-level", "--user", "0", "{package}"),
                 listOf(cmd, "deviceidle", "whitelist"),
                 listOf(cmd, "deviceidle", "whitelist", "+{package}"),
                 listOf(cmd, "deviceidle", "whitelist", "-{package}"),
