@@ -98,3 +98,51 @@ class UsageWalk private constructor(val onScreen: Map<String, Spans>, val servic
         }
     }
 }
+
+/**
+ * Foreground service events cut down to what later ones still need: per app the services that run at the end, or the
+ * last time one ran. Walking these and then what follows gives the same as walking all of them, for every range that
+ * begins after them.
+ */
+internal fun lastServices(events: List<UseEvent>): List<UseEvent> {
+    class State {
+        val open = HashSet<String?>()
+        /** The events since the first of the open services started. */
+        val running = ArrayList<UseEvent>()
+        var last: List<UseEvent> = emptyList()
+
+        fun close(at: Long) {
+            val first = running.first()
+            last = listOf(first, UseEvent(Event.FOREGROUND_SERVICE_STOP, first.packageName, first.className, at))
+            running.clear()
+            open.clear()
+        }
+    }
+    val states = LinkedHashMap<String, State>()
+    fun closeAll(at: Long) = states.values.forEach { if (it.open.isNotEmpty()) it.close(at) }
+    var previous = 0L
+    for (e in events) {
+        when (e.type) {
+            Event.FOREGROUND_SERVICE_START -> {
+                val s = states.getOrPut(e.packageName) { State() }
+                if (s.open.add(e.className)) s.running += e
+            }
+            Event.FOREGROUND_SERVICE_STOP -> {
+                val s = states[e.packageName]
+                if (s == null) {
+                    // It ran since before these events.
+                    states[e.packageName] = State().also { it.last = listOf(e) }
+                } else if (s.open.remove(e.className)) {
+                    if (s.open.isEmpty()) s.close(e.timeMs) else s.running += e
+                }
+            }
+            Event.DEVICE_SHUTDOWN -> closeAll(e.timeMs)
+            Event.DEVICE_STARTUP -> closeAll(previous)
+        }
+        previous = e.timeMs
+    }
+    val needed = states.values.flatMap { it.last + it.running }.sortedBy { it.timeMs }
+    // A start of the phone without a shutdown ends what ran at the last event before it, whatever that was.
+    val end = events.lastOrNull() ?: return needed
+    return if (needed.lastOrNull()?.timeMs == end.timeMs) needed else needed + end
+}

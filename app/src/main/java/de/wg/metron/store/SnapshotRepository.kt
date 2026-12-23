@@ -368,7 +368,7 @@ class SnapshotRepository(
             val shizuku = ShizukuBridge(app)
             val access = AccessDetector(app, shizuku)
             val battery = BatteryReader(app)
-            val usage = UsageReader(app)
+            val usage = UsageReader(app, File(app.noBackupFilesDir, UsageReader.MEMORY_FILE))
             val network = NetworkReader(app)
             val installed = InstalledApps(app)
             val boot = { runCatching { File(BOOT_ID).readText().trim() }.getOrNull()?.ifEmpty { null } }

@@ -17,6 +17,7 @@ import android.content.pm.PackageInfo
 import android.content.pm.ServiceInfo
 import android.os.Process
 import androidx.test.core.app.ApplicationProvider
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -210,7 +211,7 @@ class UsageReaderTest {
         allowUsageAccess()
         val manager = shadowOf(context.getSystemService(UsageStatsManager::class.java))
         var boot = 1_000_000L
-        val reader = UsageReader(context) { boot }
+        val reader = UsageReader(context, bootClockMs = { boot })
         val from = 13 * day
         assertNull(reader.walk(from, from + 60_000)!!.services["org.example.vpn"])
         // As if Android had moved its history: an event now lies where nothing was before.
@@ -218,6 +219,66 @@ class UsageReaderTest {
         assertNull(reader.walk(from, from + 60_000)!!.services["org.example.vpn"])
         boot += 3_600_000
         assertEquals(10 * day, reader.walk(from, from + 60_000)!!.services.getValue("org.example.vpn").openSinceMs)
+    }
+
+    private val file = File(context.cacheDir, "services-before-test.txt").also { it.delete() }
+
+    /** Each background run may be a new process: what is kept on disk gives the same as reading all again. */
+    @Test
+    fun aNewProcessKnowsTheServicesFromTheFile() {
+        allowUsageAccess()
+        val manager = shadowOf(context.getSystemService(UsageStatsManager::class.java))
+        manager.addEvent(service(UsageEvents.Event.FOREGROUND_SERVICE_START, "org.example.vpn", 10 * day))
+        manager.addEvent(service(UsageEvents.Event.FOREGROUND_SERVICE_START, "org.example.music", 11 * day))
+        manager.addEvent(service(UsageEvents.Event.FOREGROUND_SERVICE_STOP, "org.example.music", 11 * day + 1_000))
+        fun reader() = UsageReader(context, file) { 0 }
+        // Runs of half an hour over three days, each in a new process.
+        for (i in 0 until 3 * 48) {
+            val from = 13 * day + i * day / 48
+            val to = from + day / 48
+            manager.addEvent(service(UsageEvents.Event.FOREGROUND_SERVICE_START, "org.example.sync", from + 1_000))
+            manager.addEvent(service(UsageEvents.Event.FOREGROUND_SERVICE_STOP, "org.example.sync", from + 61_000))
+            val all = UsageReader(context, null) { 0 }.walk(from, to)!!
+            val kept = reader().walk(from, to)!!
+            assertEquals("run $i", all.services, kept.services)
+            assertEquals("run $i", all.onScreen, kept.onScreen)
+            assertEquals(Spans(day / 48, 10 * day, null), kept.services["org.example.vpn"])
+        }
+        assertTrue(file.readText().endsWith("end"))
+        // Few lines, however many events there were.
+        assertTrue(file.readLines().size < 12)
+    }
+
+    @Test
+    fun aHalfWrittenOrForeignFileIsReadAgain() {
+        allowUsageAccess()
+        val manager = shadowOf(context.getSystemService(UsageStatsManager::class.java))
+        manager.addEvent(service(UsageEvents.Event.FOREGROUND_SERVICE_START, "org.example.vpn", 10 * day))
+        for (text in listOf("", "1\t0\t${12 * day}\t0\n19\t5", "9\t0\t${12 * day}\t0\nend", "nonsense")) {
+            file.writeText(text)
+            assertEquals(text, Spans(60_000, 10 * day, null),
+                UsageReader(context, file) { 0 }.walk(13 * day, 13 * day + 60_000)!!.services["org.example.vpn"])
+        }
+    }
+
+    @Test
+    fun theFileGoesWithTheAccess() {
+        allowUsageAccess()
+        UsageReader(context, file) { 0 }.walk(13 * day, 13 * day + 60_000)
+        assertTrue(file.exists())
+        usageAccessMode(AppOpsManager.MODE_IGNORED)
+        assertNull(UsageReader(context, file) { 0 }.walk(13 * day, 13 * day + 60_000))
+        assertFalse(file.exists())
+    }
+
+    @Test
+    fun servicesAloneAreTheSameAsInTheWholeWalk() {
+        allowUsageAccess()
+        val manager = shadowOf(context.getSystemService(UsageStatsManager::class.java))
+        manager.addEvent(service(UsageEvents.Event.FOREGROUND_SERVICE_START, "org.example.vpn", 10 * day))
+        manager.addEvent(resumed("org.example.video", 13 * day + 1_000))
+        val from = 13 * day
+        assertEquals(UsageReader(context).walk(from, from + 60_000)!!.services, UsageReader(context).services(from, from + 60_000))
     }
 
     @Test

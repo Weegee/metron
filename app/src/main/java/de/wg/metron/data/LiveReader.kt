@@ -76,7 +76,7 @@ class AndroidLiveReader(context: Context) : LiveReader {
     private val usage = UsageReader(app)
 
     override fun services(fromMs: Long, toMs: Long): Map<String, ServiceState>? =
-        usage.walk(fromMs, toMs)?.services?.mapNotNull { (pkg, spans) ->
+        usage.services(fromMs, toMs)?.mapNotNull { (pkg, spans) ->
             val state = spans.openSinceMs?.let { ServiceState.Running(it, spans.totalMs) }
                 ?: spans.lastEndMs?.let { ServiceState.Ended(it, spans.totalMs) }
             state?.let { pkg to it }
