@@ -543,7 +543,7 @@
     <string name="advice_unproven_unchecked">Not proven: we found no measurement of how much this saves.</string>
     <string name="advice_unproven_short">not proven</string>
     <string name="advice_done">Done, measure again</string>
-    <string name="advice_done_note">After 7 days, \"Followed\" says whether it helped.</string>
+    <string name="advice_done_note">From 7 days with values, \"Followed\" shows a provisional result, from 28 days the full one.</string>
     <string name="fix_open_battery">Open battery page of %1$s</string>
     <string name="fix_open_data">Open data usage of %1$s</string>
     <string name="fix_open_info">Open app info of %1$s</string>
@@ -584,7 +584,7 @@
     <string name="change_state_off">off</string>
     <string name="change_lost_use">Messages, alarms and reminders of the app come late or not at all while it is closed. Do not restrict an app that warns you about health or safety, for example blood sugar.\n\nWidgets and sync stand still.</string>
     <string name="change_lost_data">Without Wi-Fi the app loads nothing while it is closed.</string>
-    <string name="change_back_how">Any time under Findings › Followed. After 7 days it also says there whether it helped.</string>
+    <string name="change_back_how">Any time under Findings › Followed. After 7 days a provisional result is there too, after 28 days the full one.</string>
     <string name="change_back_note">Metron then stops measuring this change.</string>
     <string name="change_do_restrict">Restrict</string>
     <string name="change_do_data">Turn off</string>
@@ -594,7 +594,7 @@
     <string name="change_row_data">%1$s: background data off</string>
     <string name="change_row_today">Today %1$s</string>
     <string name="change_row_when">%1$s · before: %2$s</string>
-    <string name="change_row_measuring">Measuring again, result from %1$s</string>
+    <string name="change_row_measuring">Measuring again, first result from %1$s</string>
     <string name="change_row_unclear">Not certain that Android took it over. Take it back to have it as before.</string>
     <string name="change_done_use">%1$s is restricted.</string>
     <string name="change_done_data">Background data of %1$s is off.</string>
@@ -619,6 +619,7 @@
         <item quantity="one">Measuring, %1$d more day</item>
         <item quantity="other">Measuring, %1$d more days</item>
     </plurals>
+    <string name="advice_provisional">Provisional, %1$d of %2$d days: %3$s</string>
     <string name="advice_less">It helped, per day: %1$s before, %2$s since %3$s</string>
     <string name="advice_same">No clear difference, per day: %1$s before, %2$s since %3$s</string>
     <string name="advice_less_share">It helped: %1$s before, %2$s since %3$s</string>

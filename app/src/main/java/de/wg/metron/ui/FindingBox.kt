@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.pluralStringResource
 import de.wg.metron.core.advice.Advice
 import de.wg.metron.core.advice.AdviceKind
+import de.wg.metron.core.advice.AdviceLimits
 import de.wg.metron.core.advice.Proof
 import de.wg.metron.core.advice.kind
 import de.wg.metron.core.advice.FollowResult
@@ -274,6 +275,12 @@ internal fun adviceBasis(advice: Advice): String? {
     return pluralStringResource(plural, advice.basis, advice.basis)
 }
 
+/** [result] on [days] valid days: provisional, with the count, until four weeks of them are there. */
+@Composable
+private fun counted(result: String, days: Int): String =
+    if (days >= AdviceLimits.FOLLOW_FULL_DAYS) result
+    else stringResource(R.string.advice_provisional, days, AdviceLimits.FOLLOW_FULL_DAYS, result)
+
 /** What the days since the action show. */
 @Composable
 internal fun followedText(f: FollowedUi, format: Format): String {
@@ -288,7 +295,11 @@ internal fun followedText(f: FollowedUi, format: Format): String {
     )
     return when (val result = f.result) {
         is FollowResult.Measuring -> (result.needed - result.days).let { pluralStringResource(R.plurals.advice_measuring, it, it) }
-        is FollowResult.Less -> judged(result.before, result.after, R.string.advice_less, R.string.advice_less_share)
-        is FollowResult.Same -> judged(result.before, result.after, R.string.advice_same, R.string.advice_same_share)
+        is FollowResult.Less -> counted(
+            judged(result.before, result.after, R.string.advice_less, R.string.advice_less_share), result.days,
+        )
+        is FollowResult.Same -> counted(
+            judged(result.before, result.after, R.string.advice_same, R.string.advice_same_share), result.days,
+        )
     }
 }

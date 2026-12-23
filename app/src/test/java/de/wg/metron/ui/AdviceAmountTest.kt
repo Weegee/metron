@@ -66,9 +66,10 @@ class AdviceAmountTest {
     fun whatWasFollowedCountsTimesPerDay() {
         val followed = FollowedUi(
             1, Metric.WAKEUPS, AdviceRule.FINDING, null, "org.example.pods", "LibrePods", "org.example.pods",
-            LocalDate.of(2026, 12, 12), FollowResult.Less(17.5, 1.5),
+            LocalDate.of(2026, 12, 12), FollowResult.Less(17.5, 1.5, 28),
         )
         compose.setContent { Text(followedText(followed, Format(LocalContext.current))) }
         count("420× before, 36× since", 1)
+        count("Provisional", 0)
     }
 }

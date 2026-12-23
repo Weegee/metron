@@ -247,7 +247,7 @@ object UiFixtures {
                 cellShare = 0.22, cellShareOther = 0.09, workdays = true),
         ),
         followed = listOf(
-            followed(1, "org.example.chat", "Chat", Metric.BACKGROUND_DATA, FollowResult.Less(9_000_000.0, 3_000_000.0)),
+            followed(1, "org.example.chat", "Chat", Metric.BACKGROUND_DATA, FollowResult.Less(9_000_000.0, 3_000_000.0, 9)),
             followed(2, "org.example.maps", "Maps", Metric.BACKGROUND_DATA, FollowResult.Measuring(5_000_000.0, 3, 7)),
         ),
         adviceMissingDays = 0,
@@ -268,7 +268,7 @@ object UiFixtures {
             changed(11, Setting.BACKGROUND_USE, "music", "Music", now - 60 * MIN, true, Metric.POWER,
                 FollowResult.Measuring(5.0, 0, 7)),
             changed(12, Setting.BACKGROUND_DATA, "store", "Store", now - 11 * 24 * 60 * MIN, true, Metric.BACKGROUND_DATA,
-                FollowResult.Less(4_000_000.0, 170_000.0)),
+                FollowResult.Less(4_000_000.0, 170_000.0, 28)),
         ),
     )
 

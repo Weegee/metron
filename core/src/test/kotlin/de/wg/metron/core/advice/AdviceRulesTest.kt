@@ -220,7 +220,8 @@ class AdviceRulesTest {
     @Test
     fun aFollowUpJudgesAfterSevenDays() {
         assertEquals(FollowResult.Measuring(10.0, 6, 7), FollowUp.judge(10.0, List(6) { 1.0 }))
-        assertEquals(FollowResult.Less(10.0, 7.0), FollowUp.judge(10.0, List(6) { 7.0 } + 100.0))
-        assertEquals(FollowResult.Same(10.0, 7.1), FollowUp.judge(10.0, List(7) { 7.1 }))
+        assertEquals(FollowResult.Less(10.0, 7.0, 7), FollowUp.judge(10.0, List(6) { 7.0 } + 100.0))
+        assertEquals(FollowResult.Same(10.0, 7.1, 7), FollowUp.judge(10.0, List(7) { 7.1 }))
+        assertEquals(FollowResult.Less(10.0, 1.0, 28), FollowUp.judge(10.0, List(28) { 1.0 }))
     }
 }

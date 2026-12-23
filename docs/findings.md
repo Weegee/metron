@@ -76,7 +76,8 @@ the median as the
 Metron.
 
 After **Done, measure again** the line moves to **Followed**. After 7 days with values it says whether it helped,
-which means at least 30 % less. That first result can still change: Metron goes on until it has 28 days. Reception
+which means at least 30 % less. Until it has 28 such days the result is marked **Provisional** with the count, for
+example "Provisional, 9 of 28 days", and can still change; from 28 days on it stays. Reception
 that was weak only on workdays or only at the weekend is measured on those days alone, so a weekend takes about four
 weeks. Battery use is only compared between days whose values come from the same source of Android. Other reasons for
 the change are possible. **Stop following** in that line's sheet ends the measurement; **Undo** brings it back.
@@ -111,7 +112,7 @@ changes that and shows the storage it takes. The values stay on the phone.
 | Normal value for today's finding | the last 28 days, at least 7 | below 7 days one unusual day weighs too much |
 | Recommendation for the last 7 days | that week against the 8 weeks before, at least 3 | weekdays and weekends are in every week, so they compare fairly |
 | Recommendation for the last 4 weeks | 28 days: at least 20 for reception, at least 5 in each week for apps | shows what is always so, not what happened once |
-| Did a step help? | from 7 days after it, then up to 28 | an early answer that gets firmer; only days with values count |
+| Did a step help? | the first 28 days with values after it; a provisional result from 7 | an early answer that gets firmer |
 
 Recommendations look back nine weeks at most, so three months of daily values are enough for them. Older values are
 kept for longer comparisons, which Metron does not show yet.

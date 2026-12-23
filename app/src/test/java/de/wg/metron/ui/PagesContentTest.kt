@@ -100,7 +100,7 @@ class PagesContentTest {
     @Test
     fun whatWasFollowedShowsItsResult() {
         show { Findings(UiFixtures.advice) }
-        exists("It helped", 1)
+        exists("Provisional, 9 of 28 days: It helped", 1)
         exists(context.resources.getQuantityString(R.plurals.advice_measuring, 4, 4), 1)
     }
 

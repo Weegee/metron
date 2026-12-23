@@ -7,8 +7,9 @@ sealed interface FollowResult {
     val before: Double
 
     data class Measuring(override val before: Double, val days: Int, val needed: Int) : FollowResult
-    data class Less(override val before: Double, val after: Double) : FollowResult
-    data class Same(override val before: Double, val after: Double) : FollowResult
+    /** [days]: the valid days behind [after]; below [AdviceLimits.FOLLOW_FULL_DAYS] the result can still change. */
+    data class Less(override val before: Double, val after: Double, val days: Int) : FollowResult
+    data class Same(override val before: Double, val after: Double, val days: Int) : FollowResult
 }
 
 object FollowUp {
@@ -18,6 +19,8 @@ object FollowUp {
             return FollowResult.Measuring(before, ratesAfter.size, AdviceLimits.FOLLOW_DAYS)
         }
         val after = AdviceRules.median(ratesAfter)
-        return if (after <= AdviceLimits.HELPED * before) FollowResult.Less(before, after) else FollowResult.Same(before, after)
+        val days = ratesAfter.size
+        return if (after <= AdviceLimits.HELPED * before) FollowResult.Less(before, after, days)
+        else FollowResult.Same(before, after, days)
     }
 }
