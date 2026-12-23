@@ -40,6 +40,11 @@ class PagesRenderTest(private val look: Look) {
     @Test fun findingsOneHidden() = compose.render("findings-hidden", look) {
         Findings(UiFixtures.deep.copy(findings = UiFixtures.deep.findings.take(1), hiddenFindings = UiFixtures.deep.findings.drop(1)))
     }
+    @Test fun findingsMore() = compose.render("findings-more", look) {
+        val one = UiFixtures.advice.advice[2]
+        val week = (1..7).map { one.copy(advice = one.advice.copy(subject = "org.example.app$it"), name = "App $it") }
+        Findings(UiFixtures.noFindings.copy(advice = week))
+    }
     @Test fun findingsAllHidden() = compose.render("findings-all-hidden", look) {
         Findings(UiFixtures.noFindings.copy(hiddenFindings = UiFixtures.deep.findings))
     }

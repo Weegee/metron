@@ -54,6 +54,9 @@ interface LiveReader {
     /** True for an app with an icon to open it. */
     fun hasLauncherIcon(packageName: String): Boolean = false
 
+    /** When the app was first installed on this phone; 0 when that cannot be told. */
+    fun installedMs(packageName: String): Long = 0
+
     /** True when the app is exempt from battery optimisation, null when that cannot be told. */
     fun batteryExempt(packageName: String): Boolean? = null
 
@@ -138,6 +141,12 @@ class AndroidLiveReader(context: Context) : LiveReader {
     }
 
     override fun hasLauncherIcon(packageName: String): Boolean = app.packageManager.getLaunchIntentForPackage(packageName) != null
+
+    override fun installedMs(packageName: String): Long = try {
+        app.packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0)).firstInstallTime
+    } catch (_: PackageManager.NameNotFoundException) {
+        0
+    }
 
     override fun batteryExempt(packageName: String): Boolean? =
         app.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(packageName)

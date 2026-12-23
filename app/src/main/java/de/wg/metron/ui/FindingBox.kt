@@ -100,7 +100,7 @@ fun findingText(f: FindingUi, format: Format, nowMs: Long): String {
     }
 }
 
-/** A row of the Findings page: what to do or what it is about, one tap away from the rest. */
+/** A row of the Findings page and of an app's page: what to do or what it is about, one tap away from the rest. */
 @Composable
 internal fun AdviceRow(
     title: String, text: String, values: String?, strong: Boolean, modifier: Modifier,
@@ -108,6 +108,8 @@ internal fun AdviceRow(
     onClick: (() -> Unit)?,
     /** A dimmed last line, such as that the saving is not proven. */
     note: String? = null,
+    /** A small first line, such as how far back the row looks. */
+    above: String? = null,
     lead: @Composable () -> Unit,
 ) {
     val color = if (strong) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerLow
@@ -117,6 +119,8 @@ internal fun AdviceRow(
         Row(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             lead()
             Column(Modifier.weight(1f)) {
+                if (above != null) Text(above, style = MaterialTheme.typography.labelMedium,
+                    color = LocalContentColor.current.copy(alpha = 0.75f))
                 Text(title, style = MaterialTheme.typography.titleMedium.splitByRule())
                 Text(text, style = MaterialTheme.typography.bodyMedium)
                 if (values != null) Text(values, style = MaterialTheme.typography.bodyMedium)

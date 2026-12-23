@@ -174,6 +174,23 @@ class PagesNavigationTest {
         compose.onNodeWithText(row()).assertIsDisplayed()
     }
 
+    @Test
+    fun theAppPageAnswersAndUndoesLikeTheFindings() {
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("org.example.music"))
+        compose.onNodeWithText("org.example.music").performClick()
+        waitFor(text(R.string.app_advice_title))
+        open()
+        compose.onNodeWithText(text(R.string.findings_fine)).performScrollTo().performClick()
+        waitFor(text(R.string.app_advice_fine))
+        compose.onNodeWithText(text(R.string.action_undo)).performClick()
+        waitFor(row())
+        open()
+        compose.onNodeWithText(text(R.string.advice_done)).performScrollTo().performClick()
+        waitFor(text(R.string.advice_done_note))
+        compose.onNodeWithText(text(R.string.action_undo)).performClick()
+        waitFor(row())
+    }
+
     /** The row of the one finding of this phone, a service that runs for hours. */
     private fun row() = context.getString(R.string.advice_action_service, "org.example.music")
 

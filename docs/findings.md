@@ -61,9 +61,21 @@ Background data applies to all apps that share an app ID; the question names the
 
 ## Recommendations
 
-A recommendation names what to do, the measured value, your normal value or the limit, and the reason. The normal value is the
-middle value (median), so that one unusual day does not move it. Days under 4 hours do not count. An app gets each
-action once, from the shortest period that asks for it. Of a week and of four weeks, at most three are shown each.
+A recommendation names what to do, the measured value, your normal value or the limit, and the reason. The normal value
+is the middle value (median), so that one unusual day does not move it. Days under 4 hours do not count. An app gets
+each action once, from the shortest period that asks for it; while you follow or hide it, no other rule asks for the
+same. Of a week and of four weeks, the **Findings** page shows three each; **Show all** opens the rest.
+
+## Recommendations on an app's page
+
+The page of an app, opened from the overview, lists under **Recommendations** everything that applies to it: since the
+charge, over 7 days and over 4 weeks. An action stands there once, from the shortest of these. A tap opens the same
+sheet as on **Findings**, and what you followed for this app stands below. Opening a page with values older than 5
+minutes reads them again.
+
+Where nothing is recommended, one line says why: the app needs to keep running or was removed, it is restricted or
+being measured, you called it fine or hid it (with a button to bring it back), days are still missing for the
+comparison, the access level does not allow it, or nothing stands out.
 
 | Rule | When it appears | Normal value |
 | --- | --- | --- |
@@ -73,7 +85,7 @@ action once, from the shortest period that asks for it. Of a week and of four we
 | More in the background | an app without either of the two needed twice its usual and more than in any week before of processor time, awake time, location, wake-ups, Wi-Fi scans or jobs, at least the amount below more; processor time and location not explained by longer screen time. Named is the one with the largest ratio | the same |
 | Always in the background | 5 % of the use over 4 weeks, at least 3 % in each, screen time at most 10 minutes a day, processor or service time more than twice the screen time | the other apps |
 | Often above a limit | a [finding's limit](#finding-kinds) crossed on at least half of the days of 4 weeks and on at least 5, with at least 7 days; per app and action the limit with the most days. Today's finding starts over at every charge | the limit |
-| Not used | never on screen on the days of 4 weeks (at least 20), yet 1 % of their battery use, or in a week on average 100 MB of mobile data in the background, over 1 h of processor time or over 2 h awake. Only your own apps with an icon. It replaces "Always in the background" | none |
+| Not used | never on screen on the days of 4 weeks (at least 20), yet 1 % of their battery use, or in a week on average 100 MB of mobile data in the background, over 1 h of processor time or over 2 h awake. Only your own apps with an icon, installed for at least 4 weeks. It replaces "Always in the background" | none |
 | Exempt from battery optimisation | an exempt app with 1 % of the battery use of 4 weeks (at least 7 days) and processor or service time above twice its screen time. Only your own apps | none |
 | Weak reception | weak or no signal for a quarter of the time on at least 20 days of 4 weeks, on workdays or weekends twice as much as on the others, or on all days | the other days; for all days the value that a quarter of the days stay below |
 

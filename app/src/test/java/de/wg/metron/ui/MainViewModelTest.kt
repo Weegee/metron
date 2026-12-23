@@ -874,6 +874,38 @@ class MainViewModelTest {
         }
     }
 
+    @Test
+    fun theAppPageHasTheRecommendationAndWhatWasHiddenComesBack() {
+        busyWeek()
+        val (vm, state) = open()
+        var page: AppDetailUi? = null
+        kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) {
+            vm.appDetail("org.example.sync").collect { page = it }
+        }
+        settle { page?.advice?.rows?.isNotEmpty() == true }
+        val row = page!!.advice.rows.single()
+        assertEquals(state().advice.single(), row)
+        assertTrue(page!!.advice.canChange)
+
+        vm.hideAdvice(row)
+        settle { page!!.advice.hiddenIds.isNotEmpty() }
+        assertEquals(emptyList<AdviceUi>(), page!!.advice.rows)
+        assertEquals(NoAdvice.HIDDEN, noAdvice(page!!))
+
+        vm.showHidden(page!!.advice.hiddenFindings, page!!.advice.hiddenIds)
+        settle { page!!.advice.rows.isNotEmpty() }
+        assertEquals(listOf(row), page!!.advice.rows)
+        assertEquals(emptyList<Long>(), page!!.advice.hiddenIds)
+    }
+
+    @Test
+    fun theAppPageTakesWhatIsAboutItsAppTheShortestSpanFirst() {
+        val (today, week, long) = UiFixtures.appAdvised.advice.rows
+        val other = week.copy(advice = week.advice.copy(subject = "org.example.music"))
+        val state = StartUiState(advice = listOf(long, other, week, today))
+        assertEquals(listOf(today, week, long), appAdvice(state, "org.example.pods").rows)
+    }
+
     private fun asked(vm: MainViewModel, step: ChangeStep) = settle { vm.change.value?.step == step }
 
     @Test
@@ -1224,7 +1256,7 @@ class MainViewModelTest {
         val detector = object : AccessDetector(context) {
             override fun current() = access
         }
-        fun rules(system: Boolean = false, exempt: Boolean = true, opened: Set<String> = emptySet()): List<Rule> {
+        fun rules(system: Boolean = false, exempt: Boolean = true, opened: Set<String> = emptySet(), installed: Long = 0): List<Rule> {
             val reader = object : LiveReader {
                 override fun services(fromMs: Long, toMs: Long) = emptyMap<String, ServiceState>()
                 override fun backgroundRestricted(packageName: String): Boolean? = null
@@ -1232,6 +1264,7 @@ class MainViewModelTest {
                 override fun hasLauncherIcon(packageName: String) = true
                 override fun batteryExempt(packageName: String) = exempt
                 override fun shownSince(sinceMs: Long) = opened
+                override fun installedMs(packageName: String) = installed
             }
             val vm = MainViewModel(context as android.app.Application, SavedStateHandle(), repository, detector, reader) { now }
             var shown = StartUiState()
@@ -1247,6 +1280,18 @@ class MainViewModelTest {
             listOf(Rule.ALWAYS_BACKGROUND, Rule.OFTEN_OVER, Rule.UNRESTRICTED), rules(opened = setOf("org.example.music")),
         )
         assertEquals(listOf(Rule.ALWAYS_BACKGROUND, Rule.OFTEN_OVER), rules(system = true))
+        // Installed a week ago: nobody can say it was not used for four weeks.
+        assertFalse(Rule.UNUSED in rules(installed = now - 7L * 24 * 60 * 60 * 1000))
+        // Who follows or hides stopping the app after a finding of today is not asked for it again by the days before.
+        for (kind in listOf("FOLLOWED", "HIDDEN")) {
+            val answered = ReactionEntity(
+                kind = kind, span = "TODAY", rule = "FINDING", finding = "STUCK_WAKELOCK", metric = "WAKELOCK",
+                subject = "org.example.music", atMs = now, epochDay = today, measured = 1.0, normal = null,
+            )
+            val id = runBlocking { repository.react(answered) }
+            assertEquals(kind, listOf(Rule.UNUSED, Rule.UNRESTRICTED), rules())
+            runBlocking { repository.endReaction(id) }
+        }
     }
 
     @Test
