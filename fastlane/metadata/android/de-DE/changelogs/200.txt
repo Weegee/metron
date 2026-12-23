@@ -1,0 +1,5 @@
+• Die Seite Hinweise sagt jetzt, was hilft: Empfehlungen für heute, für 7 Tage und ab 4 Wochen, mit dem gemessenen und deinem normalen Wert
+• Was du getan hast, wird nach 7 Tagen nachgemessen
+• Tageswerte bleiben zwei Jahre, änderbar in den Einstellungen
+• Lassen sich neue tiefe Werte nicht lesen, bleiben die letzten guten stehen
+• Metron selbst braucht im Hintergrund weniger Rechenzeit

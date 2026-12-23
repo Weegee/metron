@@ -1,0 +1,5 @@
+• The Findings page now says what helps: recommendations for today, for 7 days and from 4 weeks on, with the measured and your normal value
+• What you did is measured again after 7 days
+• Daily values are kept for two years; you can change that in the settings
+• When new deep values cannot be read, the last good ones stay
+• Metron itself needs less computing time in the background

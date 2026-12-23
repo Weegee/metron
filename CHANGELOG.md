@@ -4,7 +4,7 @@ All notable changes to Metron are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.2.0 - 2026-12-23
 
 - The Findings page says what helps: recommendations for today, 7 days and from 4 weeks on, each with the measured and
   your normal value.
@@ -12,6 +12,7 @@ All notable changes to Metron are listed here. The format follows
 - Metron keeps daily values for two years, including the time with weak reception; the settings change that and show
   the storage it takes.
 - When the newest deep values cannot be read, the last good ones stay with their time. The period no longer jumps.
+- Metron itself needs less computing time in the background. It no longer reads the names of all apps on every run.
 
 ## 0.1.3 - 2026-12-22
 

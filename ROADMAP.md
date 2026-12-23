@@ -27,8 +27,8 @@ too, and the screen, mobile network, Wi-Fi and GPS are counted twice. 0.1.2 fixe
 
 ## 0.2: say what helps
 
-Recommendations that fit the cause Metron measured, from fixed rules and what is normal on your phone. Each one names
-the number it rests on. No language model decides.
+Released as 0.2.0. Recommendations that fit the cause Metron measured, from fixed rules and what is normal on your
+phone. Each one names the number it rests on. No language model decides.
 
 For that, Metron keeps daily values: two years unless you choose otherwise, with the storage they need next to the choice.
 
