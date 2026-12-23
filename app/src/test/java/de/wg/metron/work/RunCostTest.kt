@@ -17,6 +17,8 @@ import de.wg.metron.store.AppsNoted
 import de.wg.metron.store.MetronDatabase
 import de.wg.metron.store.SnapshotRepository
 import java.io.File
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -48,8 +50,9 @@ class RunCostTest {
     private var usageReads = 0
     private var plugged = false
     private var elapsed = 5_000_000L
-    // The run itself drops old snapshots by the real clock.
-    private var now = System.currentTimeMillis()
+    // Today, because the run itself drops old snapshots by the real clock; at noon, so that no run crosses midnight and
+    // writes the totals of a day on top.
+    private var now = LocalDate.now().atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
     @After
     fun close() {
