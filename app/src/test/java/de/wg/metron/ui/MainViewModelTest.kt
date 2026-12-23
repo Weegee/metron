@@ -47,6 +47,7 @@ import java.time.ZoneId
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -239,6 +240,54 @@ class MainViewModelTest {
         settle { !shown.loading }
         assertEquals(now + 60_000L, shown.updatedMs)
         job.cancel()
+    }
+
+    /** Opens the state as the screen does and keeps every value that was shown. */
+    private fun shownBy(vm: MainViewModel): MutableList<StartUiState> {
+        val seen = java.util.concurrent.CopyOnWriteArrayList<StartUiState>()
+        kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) { vm.state.collect { seen += it } }
+        return seen
+    }
+
+    @Test
+    fun onlyAPullByHandTurnsTheWheel() {
+        val vm = restartWith(UiFixtures.accessBasic, UiFixtures.accessBasic)
+        val seen = shownBy(vm)
+        vm.refresh(0L)
+        settle { seen.any { it.updating } && !seen.last().updating }
+        assertEquals(emptyList<StartUiState>(), seen.filter { it.pulling })
+        seen.clear()
+        vm.refresh(0L, byHand = true)
+        settle { seen.any { it.pulling } && !seen.last().pulling }
+        assertTrue(seen.any { it.pulling })
+        assertEquals(false, seen.last().pulling)
+    }
+
+    @Test
+    fun anotherListOrSectionReadsNothingAgain() {
+        val vm = restartWith(UiFixtures.accessBasic, UiFixtures.accessBasic)
+        val first = now
+        runBlocking {
+            val right = db.snapshots().latest()!!
+            for (i in 1..3) db.snapshots().insertSnapshot(right.copy(id = 0, timeMs = first + i * 600_000L), emptyList(), emptyList(), emptyList())
+        }
+        now = first + 3 * 600_000L
+        val seen = shownBy(vm)
+        settle { seen.lastOrNull()?.updatedMs == now }
+        settle { false }
+        statements.clear()
+        // A first pick: the start may work out two equal reports, and the state keeps the older instance until then.
+        vm.select(first + 600_000L to first + 1_200_000L)
+        settle { seen.last().sectionReport != null }
+        val report = seen.last().report
+        vm.showTab(ListTab.SYSTEM)
+        settle { seen.last().tab == ListTab.SYSTEM }
+        val other = first + 1_200_000L to first + 1_800_000L
+        vm.select(other)
+        settle { seen.last().selection == other }
+        assertEquals(other, seen.last().selection)
+        assertSame(report, seen.last().report)
+        assertEquals(emptyList<String>(), statements.toList())
     }
 
     @Test

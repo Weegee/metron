@@ -21,6 +21,7 @@ All notable changes to Metron are listed here. The format follows
 - Results under Followed are provisional with a day count until they rest on 28 days.
 - Metron itself does less in the background: no WorkManager, fewer usage events, and hardly any readings while the
   battery rests on the charger.
+- The wheel at the top turns only when you pull down, and recommendations no longer vanish for a moment on return.
 
 ## 0.2.0 - 2026-12-23
 

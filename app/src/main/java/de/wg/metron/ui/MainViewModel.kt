@@ -62,6 +62,7 @@ import de.wg.metron.store.AdviceSource
 import de.wg.metron.store.ReactionEntity
 import kotlinx.coroutines.flow.distinctUntilChanged
 import java.io.IOException
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import java.time.ZoneId
 import java.time.LocalDate
@@ -107,8 +108,12 @@ class MainViewModel(
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
     private val access = MutableStateFlow<AccessState?>(null)
-    /** Number of refreshes on the way, so that the screen can say that values are being read. */
-    private val reading = MutableStateFlow(0)
+    /** Refreshes on the way, so that the screen can say that values are being read; [byHand] those the person asked for. */
+    private data class Underway(val all: Int = 0, val byHand: Int = 0) {
+        fun plus(n: Int, asked: Boolean) = Underway(all + n, if (asked) byHand + n else byHand)
+    }
+
+    private val reading = MutableStateFlow(Underway())
     /** Set when a reading could not be saved, until one is saved again. */
     private val saveFailed = MutableStateFlow(false)
     /** Which foreground services run or have ended, as of the last refresh. */
@@ -146,14 +151,25 @@ class MainViewModel(
             Known(rules, reactions, rates, open)
         }.flowOn(Dispatchers.Default)
 
-    private val built = combine(
+    /** What was known when the screen was last looked at, so that a return does not start without recommendations. */
+    @Volatile private var lastKnown: Known? = null
+
+    /** What the pages show without a picked section, and what a section is worked out from. */
+    private class Whole(
+        val ui: StartUiState, val data: List<SnapshotData> = emptyList(), val capacityMah: Int? = null,
+        val rowsOf: (Report) -> List<AppRow> = { emptyList() },
+    )
+
+    private val whole = combine(
         repository.dao.observeRange(clock() - SnapshotRepository.RETENTION_MS),
         combine(access, whenNew.entered, marks.marks) { a, _, _ -> a },
-        saved.getStateFlow<LongArray?>(KEY_SELECTION, null),
-        saved.getStateFlow(KEY_TAB, ListTab.APPS.name),
-        known.onStart { emit(null) },
-    ) { rows, accessState, selection, tab, daily ->
-        suspend { build(rows, accessState, selection?.let { it[0] to it[1] }, ListTab.valueOf(tab), daily) }
+        known.onEach { lastKnown = it }.onStart { emit(lastKnown) },
+    ) { rows, accessState, daily -> suspend { build(rows, accessState, daily) } }
+        .conflate().map { it() }
+
+    // Picking a section works out the section alone, not the whole period again.
+    private val built = combine(whole, saved.getStateFlow<LongArray?>(KEY_SELECTION, null)) { all, selection ->
+        suspend { withSection(all, selection?.let { it[0] to it[1] }) }
     }.conflate() // What was picked meanwhile is skipped, only the newest is worked out.
         .map { it() }.flowOn(Dispatchers.Default)
 
@@ -163,17 +179,23 @@ class MainViewModel(
             DaysUi(keep, bytesPerDay(size), size.firstDay?.let(LocalDate::ofEpochDay))
         }.flowOn(Dispatchers.IO)
 
-    val state: StateFlow<StartUiState> = combine(built, reading, services, saveFailed) { s, running, now, unsaved ->
+    val state: StateFlow<StartUiState> = combine(
+        built, reading, services, saveFailed, saved.getStateFlow(KEY_TAB, ListTab.APPS.name),
+    ) { s, running, now, unsaved, tab ->
         // A service that has ended is a fact in the detail, not something to act on at the top.
         fun List<FindingUi>.toActOn() =
             filterNot { it.kind == FindingKind.LONG_FOREGROUND_SERVICE && now[it.key] is ServiceState.Ended }
-        s.copy(updating = running > 0, saveFailed = unsaved, services = now, findings = s.findings.toActOn(),
+        s.copy(updating = running.all > 0, pulling = running.byHand > 0, tab = ListTab.valueOf(tab), saveFailed = unsaved,
+            services = now, findings = s.findings.toActOn(),
             hiddenFindings = s.hiddenFindings.toActOn(),
             advice = s.advice.filterNot { a ->
                 a.finding?.let { listOf(it).toActOn().isEmpty() } == true
             })
     }.combine(days.onStart { emit(null) }) { s, kept -> s.copy(days = kept) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StartUiState())
+
+    /** The state for the detail screens: that values are being read changes nothing there. */
+    private val settled: Flow<StartUiState> = state.map { it.copy(updating = false, pulling = false) }.distinctUntilChanged()
 
     fun select(range: Pair<Long, Long>?) {
         saved[KEY_SELECTION] = range?.let { longArrayOf(it.first, it.second) }
@@ -383,10 +405,10 @@ class MainViewModel(
      * to the app, every 5 minutes while it is in front, and on pull to refresh ([minGapMs] 0). The start screen
      * shows the access level of the newest snapshot, so a snapshot is taken at once whenever the live level differs
      * from it: after a grant (also one made while the app was closed) and after a revoked grant, so that the screen
-     * never claims values that are gone.
+     * never claims values that are gone. [byHand]: the person pulled, and the wheel turns until the values are there.
      */
-    fun refresh(minGapMs: Long = SnapshotRepository.OPEN_GAP_MS) {
-        reading.update { it + 1 }
+    fun refresh(minGapMs: Long = SnapshotRepository.OPEN_GAP_MS, byHand: Boolean = false) {
+        reading.update { it.plus(1, byHand) }
         viewModelScope.launch {
             try {
                 val now = withContext(Dispatchers.IO) { detector.current() }
@@ -407,7 +429,7 @@ class MainViewModel(
             } catch (_: IOException) {
                 saveFailed.value = true
             } finally {
-                reading.update { it - 1 }
+                reading.update { it.plus(-1, byHand) }
             }
         }
     }
@@ -423,14 +445,12 @@ class MainViewModel(
     private suspend fun build(
         stored: List<SnapshotEntity>,
         accessState: AccessState?,
-        selection: Pair<Long, Long>?,
-        tab: ListTab,
         daily: Known?,
-    ): StartUiState {
+    ): Whole {
         val read = stored.withoutWrongTimes()
         // While the newest deep values are missing, the screen stays at the last good ones, with their time.
         val rows = read.upToLastDeep()
-        val latest = rows.lastOrNull() ?: return StartUiState(loading = false, nowMs = clock(), access = accessState, tab = tab)
+        val latest = rows.lastOrNull() ?: return Whole(StartUiState(loading = false, nowMs = clock(), access = accessState))
         val period = period(rows, latest)
         val from = period.fromMs
         val inPeriod = rows.filter { it.timeMs >= from }
@@ -447,11 +467,6 @@ class MainViewModel(
             f.kind == FindingKind.LONG_FOREGROUND_SERVICE && (packagesOf[f.subject] ?: listOf(f.subject)).any(::isVpnApp)
         })
         val timeline = TimelineBuilder.build(data, report.fromMs)
-        // A section picked before the last charge lies outside of the timeline now.
-        val picked = selection?.takeIf { it.first >= report.fromMs }
-        val section = picked?.let { (a, b) ->
-            Analysis.report(data.filter { it.timeMs in a..b }, Range.LAST_10_DAYS, b, health.capacityMah)
-        }
         val current = marks.marks.value
         // A charge nobody saw ends what was hidden too; the period itself stays as it is.
         val unseen = (data.lastIndex downTo 1).firstOrNull { chargedUnseen(data[it - 1], data[it]) }
@@ -460,7 +475,7 @@ class MainViewModel(
             .partition { current.hides(it.kind, it.subject, sinceCharge, it.value / it.threshold) }
         val resolver = AppNames(app, repository.dao.knownApps(), packages)
         appNames = resolver
-        val keys = section?.apps.orEmpty().map { it.key to it.packages } + report.apps.map { it.key to it.packages } +
+        val keys = report.apps.map { it.key to it.packages } +
             report.findings.map { it.subject to emptyList() } +
             current.fine.mapNotNull(FindingMarks::appOf).map { it to emptyList() } +
             daily?.longer?.advice.orEmpty().map { it.subject to emptyList() } +
@@ -473,10 +488,8 @@ class MainViewModel(
         fun gone(subject: String) = resolved[subject]?.kind == NameKind.REMOVED
         val stillThere = open.filterNot { gone(it.subject) }
         fun rows(shown: Report) = shown.apps.map { app ->
-            AppRow(
-                app, names[app.key] ?: app.key, app.packages.isNotEmpty() && app.packages.all(::isAndroidService),
-                resolved[app.key]?.packageName,
-            )
+            val name = resolved[app.key] ?: resolver.of(app.key, app.packages)
+            AppRow(app, name.name, app.packages.isNotEmpty() && app.packages.all(::isAndroidService), name.packageName)
         }
         val fine = current.fine.map { id ->
             val key = FindingMarks.appOf(id)
@@ -521,7 +534,7 @@ class MainViewModel(
             )
         }
         val ofChanges = daily?.changes.orEmpty().mapNotNullTo(HashSet()) { it.reactionId }
-        return StartUiState(
+        val ui = StartUiState(
             loading = false,
             nowMs = clock(),
             updatedMs = latest.timeMs,
@@ -537,13 +550,9 @@ class MainViewModel(
             hiddenFindings = hidden.filterNot { gone(it.subject) }.map(::shown),
             fine = fine,
             timeline = timeline,
-            selection = picked,
-            tab = tab,
             apps = rows(report),
             system = report.system,
-            sectionApps = section?.let(::rows),
             report = report,
-            sectionReport = section,
             names = names,
             health = health,
             advice = advice,
@@ -552,6 +561,19 @@ class MainViewModel(
                 Process.myUid() / PER_USER == 0,
             changes = changed,
             adviceMissingDays = daily?.longer?.missingDays,
+        )
+        return Whole(ui, data, health.capacityMah, ::rows)
+    }
+
+    /** A section picked before the last charge lies outside of the timeline now and is let go. */
+    private fun withSection(all: Whole, selection: Pair<Long, Long>?): StartUiState {
+        val since = all.ui.sinceMs ?: return all.ui
+        val picked = selection?.takeIf { it.first >= since } ?: return all.ui
+        val (a, b) = picked
+        val section = Analysis.report(all.data.filter { it.timeMs in a..b }, Range.LAST_10_DAYS, b, all.capacityMah)
+        val rows = all.rowsOf(section)
+        return all.ui.copy(
+            selection = picked, sectionApps = rows, sectionReport = section, names = rows.associate { it.report.key to it.name } + all.ui.names,
         )
     }
 
@@ -660,7 +682,7 @@ class MainViewModel(
     private fun plausibleHealth(percent: Int): Int? = percent.takeIf { it >= MIN_HEALTH }?.coerceAtMost(100)
 
     /** Detail of one app since the charge: its row, its findings and its own timeline. */
-    fun appDetail(key: String): Flow<AppDetailUi> = state.map { s ->
+    fun appDetail(key: String): Flow<AppDetailUi> = settled.map { s ->
         val app = s.report?.apps?.firstOrNull { it.key == key }
         val own = data.lastOrNull()?.uids.orEmpty().filter { Analysis.keyOf(it) == key }
         val named = appNames.of(key, app?.packages.orEmpty())
@@ -680,7 +702,7 @@ class MainViewModel(
     }.flowOn(Dispatchers.Default)
 
     /** All system parts since the charge with the largest kernel wakelocks and wakeup reasons. */
-    fun systemDetail(part: SystemPart): Flow<SystemDetailUi> = state.map { s ->
+    fun systemDetail(part: SystemPart): Flow<SystemDetailUi> = settled.map { s ->
         val device = data.lastOrNull()?.device
         SystemDetailUi(
             part = part, level = s.level, parts = s.report?.system.orEmpty(),
