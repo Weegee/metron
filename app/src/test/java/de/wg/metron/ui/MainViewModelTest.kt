@@ -14,6 +14,7 @@ import de.wg.metron.data.AccessState
 import de.wg.metron.data.AppUsage
 import de.wg.metron.data.LiveReader
 import de.wg.metron.data.ServiceState
+import de.wg.metron.data.UidTraffic
 import de.wg.metron.data.BatteryReading
 import de.wg.metron.data.DumpFailure
 import de.wg.metron.data.DumpResult
@@ -39,6 +40,7 @@ import org.robolectric.Shadows.shadowOf
 /** Returning to the app aligns the newest snapshot with the live access level, even inside the 5-minute gap. */
 @RunWith(RobolectricTestRunner::class)
 class MainViewModelTest {
+    private val VPN_UID = 10_123
     private val context: Context = ApplicationProvider.getApplicationContext()
     // Never closed: the view model may still read when a test ends, and the exception would fail the next test.
     private val statements: MutableList<String> = java.util.concurrent.CopyOnWriteArrayList()
@@ -47,6 +49,7 @@ class MainViewModelTest {
     private var now = 1_766_400_000_000L
     private var access: AccessState = UiFixtures.accessBasic
     private var usage: List<AppUsage>? = null
+    private var traffic: List<UidTraffic>? = null
     /** What the next reading fails with. */
     private var broken: Exception? = null
     private var battery = BatteryReading(now, 64, 3_000_000, -200_000, -180_000, 300, 3900, false, 3, 2, 582, false)
@@ -59,12 +62,12 @@ class MainViewModelTest {
         },
         readAccess = { access },
         readUsage = { _, _ -> usage },
-        readTraffic = { _, _ -> null },
+        readTraffic = { _, _ -> traffic },
         dumpsys = object : DumpsysRunner {
             override suspend fun batterystatsCheckin() = DumpResult.Failure(DumpFailure.NO_ACCESS, "test")
             override suspend fun batterystatsUsage() = batterystatsCheckin()
         },
-        packagesForUid = { emptyList() },
+        packagesForUid = { if (it == VPN_UID) listOf("org.example.vpn") else emptyList() },
         lastCheckinFile = File(context.cacheDir, "last-checkin-vm.txt"),
         clock = { now },
     )
@@ -625,6 +628,49 @@ class MainViewModelTest {
         settle { false }
         assertEquals(false, vpn().loading)
         assertEquals(emptyList<String>(), vpn().spans())
+    }
+
+    @Test
+    fun aVpnGetsNoRecommendationForTheWeekOrForToday() {
+        access = UiFixtures.accessUsage
+        usage = emptyList()
+        runBlocking {
+            for (ago in 1..63) {
+                val day = today - ago
+                val bytes = if (ago <= 7) 100_000_000L else 10_000_000L
+                db.days().keep(
+                    DayEntity(day, "USAGE", null, 24 * 60 * 60_000L, 50, null, null, null, null, null, null, null, null, null, null, null),
+                    listOf("org.example.vpn", "org.example.sync").map {
+                        AppDayEntity(day, it, null, 0, 0, null, null, null, null, null, null, null, 0, 0, bytes)
+                    },
+                )
+            }
+            repository.takeSnapshot()
+            now += 2 * 60 * 60_000L
+            traffic = listOf(UidTraffic(VPN_UID, 100_000_000L, 0, 100_000_000L, 0))
+            repository.takeSnapshot(0L)
+        }
+        val detector = object : AccessDetector(context) {
+            override fun current() = access
+        }
+        fun open(vpn: String?): () -> StartUiState {
+            val reader = object : LiveReader {
+                override fun services(fromMs: Long, toMs: Long) = emptyMap<String, ServiceState>()
+                override fun backgroundRestricted(packageName: String): Boolean? = null
+                override fun isVpnApp(packageName: String) = packageName == vpn
+            }
+            val vm = MainViewModel(context as android.app.Application, SavedStateHandle(), repository, detector, reader) { now }
+            var shown = StartUiState()
+            kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) { vm.state.collect { shown = it } }
+            return { shown }
+        }
+        val other = open(null)
+        settle { other().spans().size == 2 }
+        assertEquals(listOf("sync WEEK", "vpn TODAY"), other().spans().sorted())
+        val vpn = open("org.example.vpn")
+        settle { vpn().spans().isNotEmpty() }
+        assertEquals(listOf("sync WEEK"), vpn().spans())
+        assertEquals(listOf("org.example.vpn"), vpn().findings.map { it.key })
     }
 
     private fun day(epochDay: Long) = DayEntity(

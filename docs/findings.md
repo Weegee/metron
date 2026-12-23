@@ -10,8 +10,8 @@ limits are in `core/src/main/kotlin/de/wg/metron/core/analysis/Thresholds.kt`, e
 - Limits "per day" are scaled to the length of the period. For processor, GPS and services "in the background"
   means more than twice the time the app was on screen.
 - Findings are ordered by how far the value is above its limit; at twice the limit the card stands out more. A
-  service that keeps running never does. An app that offers a VPN gets no card for its long service and no recommendation "Always in the
-  background": a VPN runs all day.
+  service that keeps running never does. An app that offers a VPN gets no card for its long service and no
+  recommendation of any kind: a VPN has to keep running.
 - With deep values Android counts CPU time, jobs, GPS and data only while the phone runs on battery, and wakelocks
   and wake-up alarms only while the screen is off too.
 
