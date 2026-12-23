@@ -523,7 +523,7 @@ class SnapshotRepositoryTest {
 
     @Test
     fun aBatteryRestingOnTheChargerIsReadEveryTwoHours() = runTest {
-        val r = repo(basic)
+        val r = repo(deep)
         plugged = true
         levelPercent = 100
         r.takeSnapshot(restOnCharger = true)
@@ -536,7 +536,7 @@ class SnapshotRepositoryTest {
 
     @Test
     fun whateverChangesOnTheChargerIsReadAtOnce() = runTest {
-        val r = repo(basic)
+        val r = repo(deep)
         boot = "one"
         plugged = true
         levelPercent = 80
@@ -546,10 +546,11 @@ class SnapshotRepositoryTest {
         boot = "two"
         assertEquals("restart", 1, runs(r, 1))
         assertEquals("access", 1, runs(repo(usage), 1))
+        assertEquals("access back", 1, runs(r, 1))
         plugged = false
-        assertEquals("unplugged", 1, runs(repo(usage), 1))
+        assertEquals("unplugged", 1, runs(r, 1))
         plugged = true
-        assertEquals("plugged in", 1, runs(repo(usage), 1))
+        assertEquals("plugged in", 1, runs(r, 1))
     }
 
     @Test
@@ -558,6 +559,24 @@ class SnapshotRepositoryTest {
         val failing = repo(deep, DumpResult.Failure(DumpFailure.TIMEOUT, "test"))
         failing.takeSnapshot(restOnCharger = true)
         assertEquals(1, runs(failing, 1))
+    }
+
+    /** Without deep access app times count by the clock, so a pause would put use on the charger into the time after it. */
+    @Test
+    fun withoutDeepAccessEveryRunOnTheChargerReads() = runTest {
+        for (access in listOf(basic, usage)) {
+            db.clearAllTables()
+            usageFrom.clear()
+            val r = repo(access)
+            plugged = true
+            levelPercent = 100
+            r.takeSnapshot(restOnCharger = true)
+            assertEquals(3, runs(r, 3))
+            val last = now
+            plugged = false
+            assertEquals(1, runs(r, 1))
+            if (access == usage) assertEquals(last, usageFrom.last())
+        }
     }
 
     /** Longer steps would change what is told step by step, such as the drain with the screen off. */
@@ -570,7 +589,7 @@ class SnapshotRepositoryTest {
 
     @Test
     fun aClockSetBackDoesNotStopTheReadings() = runTest {
-        val r = repo(basic)
+        val r = repo(deep)
         plugged = true
         r.takeSnapshot(restOnCharger = true)
         now -= 10 * halfAnHour

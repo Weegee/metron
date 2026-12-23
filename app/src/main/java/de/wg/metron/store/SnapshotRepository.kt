@@ -178,8 +178,11 @@ class SnapshotRepository(
      * start of the phone. Android counts only the time on battery, so nothing is lost: the next reading holds what this
      * one would have. Off the charger every run reads, also with an unchanged level: the time the radio was on with the
      * screen off and the drain with the screen off are told step by step, and longer steps would change them.
+     * Only with deep access: below it the period since the charge begins at the last reading on the charger, and app
+     * times count by the clock, so a pause would count use on the charger as use on battery.
      */
     private fun restsOnCharger(previous: SnapshotEntity, level: AccessLevel, now: Long): Boolean {
+        if (level != AccessLevel.DEEP) return false
         if (!previous.plugged || previous.checkinFailure != null || previous.accessLevel != level.name) return false
         if (now - previous.timeMs !in 0 until REST_MS || bootId() != previous.bootId) return false
         val battery = readBattery()

@@ -128,7 +128,8 @@ All other files are GPL-3.0-or-later; the app as a whole is distributed under GP
   Not WorkManager: its own database and self-checks in every new process cost about as much as the reading.
 - On the charger with an unchanged level a background run reads nothing for up to 2 hours: Android counts only the time
   on battery, so the next reading holds all of it. Off the charger every run reads, also with an unchanged level: longer
-  steps would change what is told step by step (radio time and drain with the screen off).
+  steps would change what is told step by step (radio time and drain with the screen off). The pause holds only with deep
+  access; below it the period since the charge begins at the last reading on the charger, and app times count by the clock.
 - While the app is in front (`ui/Navigation.kt`): on every return when the newest snapshot is older than 60 s, then
   every 5 minutes; no alarm and no service. Pull to refresh always takes one.
 - A change of the access level takes one at once.
