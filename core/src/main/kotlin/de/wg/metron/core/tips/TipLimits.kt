@@ -20,8 +20,8 @@ object TipLimits {
     // Derived by Metron: the always-on display goes dark in a pocket or face down.
     const val ALWAYS_ON_LOW_PART = 0.5
 
-    // Derived by Metron: displays report 60 Hz as a little more.
-    const val ABOVE_60_HZ = 60.5
+    // Both sources compared with 120 Hz, so nothing is said about 90 Hz; displays report 120 Hz as a little less.
+    const val REFRESH_FROM_HZ = 119.0
 
     // Preprint arXiv 2604.25587v1: 30 to 60 Hz +3.7 %, 30 to 120 Hz +10.8 %.
     const val REFRESH_LOW_SHARE = 1 - 1.037 / 1.108

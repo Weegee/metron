@@ -27,8 +27,14 @@ sealed interface TipResult {
 
     data class NoDifference(override val days: Int) : Judged
 
-    /** The days vary too much to tell. */
-    data class Undecided(override val days: Int) : Judged
+    /**
+     * The days vary too much to tell. [atMostPercent]: if it saves, then with 95 % confidence no more than this, in
+     * percent of the battery per day; null when nothing could be fitted.
+     */
+    data class Undecided(override val days: Int, val atMostPercent: Double? = null) : Judged
+
+    /** The days cannot show it, see [TipKind.measurable]. */
+    data object NotMeasurable : TipResult
 }
 
 /**
@@ -43,6 +49,7 @@ object TipFollowUp {
 
     /** [before] and [after] leave out the day of the change. */
     fun judge(kind: TipKind, before: List<UseDay>, after: List<UseDay>, capacityMah: Double?): TipResult {
+        if (!kind.measurable) return TipResult.NotMeasurable
         val old = usable(before).takeLast(L.FOLLOW_DAYS)
         val new = usable(after).take(L.FOLLOW_DAYS)
         if (old.size < L.MIN_DAYS_BEFORE) return TipResult.NotEnoughBefore(old.size, L.MIN_DAYS_BEFORE)
@@ -110,7 +117,7 @@ object TipFollowUp {
             low > ROUNDING -> TipResult.Less(low, high, new.size)
             high < -ROUNDING -> TipResult.More(-high, -low, new.size)
             half <= L.NO_DIFFERENCE_HALF_WIDTH -> TipResult.NoDifference(new.size)
-            else -> undecided
+            else -> TipResult.Undecided(new.size, high)
         }
     }
 

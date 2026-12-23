@@ -93,7 +93,10 @@ class TipFollowUpTest {
     @Test
     fun noDifferenceNeedsANarrowInterval() {
         assertEquals(TipResult.NoDifference(28), judge(1.0))
-        assertEquals(TipResult.Undecided(28), judge(1.0, noise = 0.2))
+        val undecided = judge(1.0, noise = 0.2) as TipResult.Undecided
+        assertTrue(undecided.toString(), undecided.atMostPercent!! > 1.0)
+        // 5 % less drain at 20 % noise: too little to tell, but the bound lies above it (2.6 % of the battery).
+        assertTrue((judge(0.95, noise = 0.2) as TipResult.Undecided).atMostPercent!! > 2.6)
     }
 
     @Test
@@ -133,7 +136,7 @@ class TipFollowUpTest {
         val same = List(28) { day(it, 0.1, 100.0 + it % 3) }
         val flat = List(28) { day(it, 0.05 + 0.005 * it, 100.0) }
         val dark = List(28) { day(it, 0.0, 100.0 + it % 3) }
-        TipKind.entries.forEach { kind ->
+        TipKind.entries.filter { it.measurable }.forEach { kind ->
             assertEquals(undecided, TipFollowUp.judge(kind, same, same, CAPACITY))
             assertEquals(undecided, TipFollowUp.judge(kind, flat, flat, CAPACITY))
         }
@@ -143,6 +146,12 @@ class TipFollowUpTest {
         listOf(null, 0.0, -1.0, Double.NaN, Double.POSITIVE_INFINITY).forEach {
             assertEquals(undecided, judge(0.8, capacity = it))
         }
+    }
+
+    @Test
+    fun theTimeoutCannotBeMeasured() {
+        val days = List(28) { day(it, 0.05 + 0.005 * it, 100.0 + it % 3) }
+        assertEquals(TipResult.NotMeasurable, TipFollowUp.judge(TipKind.SCREEN_TIMEOUT, days, days, CAPACITY))
     }
 
     @Test

@@ -78,8 +78,10 @@ class TipRulesTest {
     @Test
     fun refreshRate() {
         // 800 mAh per 24 h = 16 % of 5000; low 16 * (1 - 1.037/1.108) = 1.025, high 16 * (1 - 553/718) = 3.677.
-        assertSaving(1.025, 3.677, only(good.copy(peakRefreshHz = 90.0)))
+        assertSaving(1.025, 3.677, only(good.copy(peakRefreshHz = 119.88)))
         assertSaving(1.025, 3.677, only(good.copy(peakRefreshHz = Double.POSITIVE_INFINITY)))
+        // Nothing was measured at 90 Hz.
+        assertEquals(emptyList<Tip>(), tips(good.copy(peakRefreshHz = 90.0)))
         assertEquals(emptyList<Tip>(), tips(good.copy(peakRefreshHz = 60.000004)))
         assertEquals(emptyList<Tip>(), tips(good.copy(peakRefreshHz = 120.0, maxRefreshHz = 60.0)))
         assertEquals(emptyList<Tip>(), tips(good.copy(peakRefreshHz = 120.0, maxRefreshHz = null)))

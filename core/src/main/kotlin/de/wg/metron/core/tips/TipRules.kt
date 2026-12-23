@@ -38,7 +38,7 @@ object TipRules {
         TipKind.REFRESH_RATE -> {
             val peak = state.peakRefreshHz
             val max = state.maxRefreshHz
-            peak != null && max != null && minOf(peak, max) > L.ABOVE_60_HZ
+            peak != null && max != null && minOf(peak, max) >= L.REFRESH_FROM_HZ
         }
         TipKind.BRIGHTNESS ->
             state.brightnessAuto == false && state.brightnessShare?.let { it >= L.BRIGHT_FROM } == true

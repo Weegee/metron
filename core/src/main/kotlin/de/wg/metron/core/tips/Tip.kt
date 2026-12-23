@@ -7,8 +7,11 @@ import java.time.LocalDate
 
 private const val PREPRINT = "Preprint, Galaxy S23 Ultra, 2026, https://arxiv.org/html/2604.25587v1"
 
-/** A setting of the phone that Metron can suggest. Every kind states its [evidence]. */
-enum class TipKind(val evidence: Evidence) {
+/**
+ * A setting of the phone that Metron can suggest. Every kind states its [evidence]. [measurable]: whether the days after
+ * the change can show a saving.
+ */
+enum class TipKind(val evidence: Evidence, val measurable: Boolean = true) {
     ALWAYS_ON_DISPLAY(
         proven(
             "DXOMARK; iPhone 14 Pro Max, Pixel 7 Pro, Galaxy S22 Ultra, Xiaomi 12S Ultra; 2022/23, " +
@@ -29,7 +32,8 @@ enum class TipKind(val evidence: Evidence) {
                 "as-much-as-you-think,-but-there-are-a-few-silver-linings.html; $PREPRINT",
         ),
     ),
-    SCREEN_TIMEOUT(Evidence.NOT_PROVEN),
+    /** Not measurable: it saves by a shorter screen time, which cannot be told from using the phone less. */
+    SCREEN_TIMEOUT(Evidence.NOT_PROVEN, measurable = false),
     WIFI_SCAN(Evidence.NOT_PROVEN),
     BLUETOOTH_SCAN(Evidence.NOT_PROVEN),
 }
