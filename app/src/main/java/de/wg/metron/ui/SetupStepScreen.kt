@@ -580,11 +580,13 @@ private fun helpItems(ui: SetupUi, step: SetupStep, actions: SetupActions, onCom
         SetupStep.DEBUGGING -> listOf(item(R.string.setup_help_wifi_off, R.string.setup_help_wifi_off_text))
         SetupStep.PAIR -> listOfNotNull(
             item(R.string.setup_help_no_notification, R.string.setup_help_no_notification_text),
+            item(R.string.setup_help_vpn, R.string.setup_help_vpn_text),
             item(R.string.setup_help_pairing_fails, R.string.setup_help_pairing_fails_text),
             if (xiaomi) item(R.string.setup_help_typing, R.string.setup_help_typing_text) else null,
         )
         SetupStep.START -> listOfNotNull(
             item(R.string.setup_help_searching, R.string.setup_help_searching_text),
+            item(R.string.setup_help_vpn, R.string.setup_help_vpn_text),
             HelpItem(stringResource(R.string.setup_help_asks_pairing), stringResource(R.string.setup_help_asks_pairing_text),
                 button = stringResource(R.string.setup_help_pair_again) to actions.pairAgain),
             if (ui.sdk >= SDK_ANDROID_17) {

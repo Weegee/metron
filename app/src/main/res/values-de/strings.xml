@@ -125,7 +125,7 @@
     <string name="locked_deep_title">Verbrauch je App fehlt</string>
     <string name="locked_deep_text">So siehst du, wie viel jede App rechnet, wie lange sie das Handy wach hält und welchen Anteil am Akku sie hat. Tippe für die Schritte.</string>
     <string name="locked_usage_title">Zeit je App fehlt</string>
-    <string name="locked_usage_text">So siehst du, wie lange jede App lief und wie viel Akku sie brauchte. Tippe für die Schritte.</string>
+    <string name="locked_usage_text">So siehst du, wie lange jede App lief. Tippe für die Schritte.</string>
     <string name="locked_system">So siehst du, wie viel Akku Bildschirm, Mobilfunk und Android brauchen. Tippe für die Schritte.</string>
     <string name="locked_open">Einrichten</string>
     <string name="finding_background_cpu">%1$s ist im Hintergrund aktiv: %2$s CPU seit %3$s.</string>
@@ -702,7 +702,7 @@
     <string name="setup_help_taps">Beim Tippen passiert nichts</string>
     <string name="setup_help_taps_text">Tippe zügig siebenmal hintereinander auf die Zeile. Eine Meldung zählt mit.</string>
     <string name="setup_help_unseen">Metron erkennt es nicht</string>
-    <string name="setup_help_unseen_text">Oben in den Entwickleroptionen muss der Hauptschalter an sein.</string>
+    <string name="setup_help_unseen_text">Android verrät es Apps meist nicht. Ist oben in den Entwickleroptionen der Hauptschalter an, tippe auf „Erledigt, weiter“.</string>
 
     <string name="setup_debugging_title">Debugging einschalten</string>
     <string name="setup_debugging_text">Du brauchst dafür keinen Computer. Solange Debugging an ist, kann ein Computer, dem du es erlaubst, auf das Handy zugreifen. Erlaube nur deinen eigenen.</string>
@@ -728,7 +728,7 @@
     <string name="setup_pair_text">Koppeln: Shizuku merkt sich dein Handy über einen Code. Was Android „Debugging über WLAN“ nennt, heißt bei Shizuku „Wireless-Debugging“. Die Schritte zeigt Metron auch als Mitteilung.</string>
     <string name="setup_pair_open">Tippe auf %1$s.</string>
     <string name="setup_pair_allow">Erlaube Mitteilungen, falls du gefragt wirst.</string>
-    <string name="setup_pair_start">Tippe bei %1$s auf %2$s.</string>
+    <string name="setup_pair_start">Tippe bei %1$s auf %2$s. Will Shizuku erst Mitteilungen senden dürfen, erlaube sie dort und geh zurück.</string>
     <string name="setup_pair_return">Komm zu Metron zurück.</string>
     <string name="setup_pair_options">Tippe auf %1$s.</string>
     <string name="setup_pair_wifi">Tippe auf die Wörter %1$s, nicht auf den Schalter.</string>
@@ -747,6 +747,8 @@
     <string name="setup_open_shizuku">Shizuku öffnen</string>
     <string name="setup_help_no_notification">Shizuku zeigt keine Mitteilung</string>
     <string name="setup_help_no_notification_text">Erlaube Shizuku Mitteilungen und tippe dort noch einmal auf „Kopplung“.</string>
+    <string name="setup_help_vpn">Du nutzt ein VPN und Shizuku findet nichts</string>
+    <string name="setup_help_vpn_text">Schalte in den VPN-Einstellungen von Android „Verbindungen ohne VPN blockieren“ aus, bis Shizuku läuft. Oder nimm einen Computer.</string>
     <string name="setup_help_pairing_fails">Koppeln schlägt fehl</string>
     <string name="setup_help_pairing_fails_text">Jeder Code gilt einmal. Schließ das Fenster mit dem Code und öffne es neu.</string>
     <string name="setup_help_typing">In die Mitteilung lässt sich nichts tippen</string>
@@ -815,7 +817,7 @@
     <string name="setup_computer_usb">Schalte am Handy die Entwickleroptionen und %1$s ein.</string>
     <string name="setup_computer_show">So geht das</string>
     <string name="setup_computer_download">Öffne am Computer developer.android.com/tools/releases/platform-tools, lade die „SDK Platform-Tools“ für dein System und entpacke sie.</string>
-    <string name="setup_computer_folder">Öffne den entpackten Ordner „platform-tools“. Unter Windows tippst du cmd in die Adresszeile und drückst Enter; auf Mac oder Linux öffnest du dort ein Terminal.</string>
+    <string name="setup_computer_folder">Öffne den entpackten Ordner „platform-tools“. Unter Windows tippst du cmd in die Adresszeile und drückst Enter; auf Mac oder Linux öffnest du dort ein Terminal und schreibst ./adb statt adb.</string>
     <string name="setup_computer_cable">Schließ das Handy per Kabel an und bestätige am Handy „USB-Debugging zulassen?“.</string>
     <string name="setup_computer_paste">Schick dir die vier Zeilen, füge sie ein und drücke Enter.</string>
     <string name="setup_computer_send">Senden</string>

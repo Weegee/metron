@@ -31,8 +31,8 @@ class SetupScreenshotTest(private val lang: String, private val qualifier: Strin
     private fun step(name: String, ui: SetupUi) = shoot(name) { SetupStepScreen(ui, SetupPhones.noActions, {}, {}) }
 
     @Test fun levels() = shoot("1_levels") { SetupOverview(SetupPhones.overview(SetupPhones.nothing), {}, {}, {}, {}, {}) }
-    @Test fun options() = step("2_options", SetupPhones.at(SetupStep.OPTIONS))
-    @Test fun debugging() = step("3_debugging", SetupPhones.at(SetupStep.DEBUGGING))
+    @Test fun options() = step("2_options", SetupPhones.at(SetupStep.OPTIONS, switches = SetupPhones.untold))
+    @Test fun debugging() = step("3_debugging", SetupPhones.at(SetupStep.DEBUGGING, switches = SetupPhones.untold))
     @Test fun pairing() = step("4_pairing", SetupPhones.at(SetupStep.PAIR))
     @Test fun unlock() = step("5_unlock", SetupPhones.at(SetupStep.UNLOCK))
     @Test fun done() = shoot("6_done") {

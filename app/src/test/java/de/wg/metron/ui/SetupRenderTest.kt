@@ -47,6 +47,9 @@ internal object SetupPhones {
     val usbOnly = Switches(options = true, usb = true, wifi = false)
     val on = Switches(options = true, usb = true, wifi = true)
 
+    /** What most phones tell an app. */
+    val untold = Switches(options = null, usb = null, wifi = null)
+
     fun overview(access: AccessState) = SetupUi(loading = false, phone = PhoneSetup(access, off, emptySet()), sdk = 36)
 
     /** The screen on [step] on the way to seeing; fails when this phone would show another one. */
@@ -59,8 +62,8 @@ internal object SetupPhones {
         val phone = when (step) {
             SetupStep.INSTALL -> PhoneSetup(nothing, switches ?: off, emptySet())
             SetupStep.OPTIONS -> PhoneSetup(installed, switches ?: off, emptySet())
-            SetupStep.DEBUGGING -> PhoneSetup(installed, switches ?: usbOnly, emptySet())
-            SetupStep.PAIR -> PhoneSetup(installed, switches ?: on, emptySet())
+            SetupStep.DEBUGGING -> PhoneSetup(installed, switches ?: usbOnly, setOf(SetupStep.OPTIONS))
+            SetupStep.PAIR -> PhoneSetup(installed, switches ?: on, setOf(SetupStep.OPTIONS, SetupStep.DEBUGGING))
             SetupStep.START -> PhoneSetup(installed, switches ?: on, setOf(SetupStep.PAIR))
             SetupStep.UNLOCK -> PhoneSetup(running, switches ?: on, setOf(SetupStep.PAIR))
         }
@@ -112,6 +115,7 @@ class SetupRenderTest(private val look: Look) {
 
     @Test fun install() = step("setup-step-1", SetupPhones.at(SetupStep.INSTALL))
     @Test fun options() = step("setup-step-2", SetupPhones.at(SetupStep.OPTIONS))
+    @Test fun optionsUntold() = step("setup-step-2-untold", SetupPhones.at(SetupStep.OPTIONS, switches = SetupPhones.untold))
     @Test fun optionsSamsung() = step("setup-step-2-samsung", SetupPhones.at(SetupStep.OPTIONS, Brand.SAMSUNG))
     @Test fun optionsXiaomi() = step("setup-step-2-xiaomi", SetupPhones.at(SetupStep.OPTIONS, Brand.XIAOMI))
     @Test fun debugging() =

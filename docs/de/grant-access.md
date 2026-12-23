@@ -90,9 +90,10 @@ verbraucht ist.
 | --- | --- |
 | Android die Installation von Shizuku blockiert | Erlaube deinem Browser, Apps zu installieren, wenn Android fragt. |
 | beim Tippen auf die Build-Nummer nichts passiert | Tippe zügig siebenmal hintereinander. Eine Meldung zählt mit. |
-| Metron Schritt 2 nicht abhakt | Schalte oben in den Entwickleroptionen den Hauptschalter ein. |
+| Metron die Schalter aus Schritt 2 und 3 nicht sieht | Android verrät Apps nicht, ob sie an sind. Sieh selbst nach und tippe auf **Erledigt, weiter**. |
 | **Debugging über WLAN** wieder ausgeht | Es braucht WLAN und geht beim Wechsel des Netzes aus. Schalte es wieder ein. |
 | Shizuku keine Mitteilung zeigt | Erlaube Shizuku Mitteilungen und tippe dort noch einmal auf **Kopplung**. |
+| Shizuku nichts findet und du ein VPN nutzt | Schalte in den VPN-Einstellungen von Android **Verbindungen ohne VPN blockieren** aus, bis Shizuku läuft, oder nimm einen Computer. |
 | das Koppeln fehlschlägt | Jeder Code gilt einmal. Schließ das Fenster mit dem Code und öffne es neu. |
 | Shizuku ohne Ende sucht | Schalte **Debugging über WLAN** aus und ein, dann noch einmal **Start**. |
 | Shizuku wieder koppeln will | Tippe in Metron auf **Klappt nicht?**, dann auf **Noch einmal koppeln**. |

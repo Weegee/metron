@@ -125,7 +125,7 @@
     <string name="locked_deep_title">Use per app is missing</string>
     <string name="locked_deep_text">See how much each app computes, how long it keeps the phone awake and its share of the battery. Tap to see the steps.</string>
     <string name="locked_usage_title">Time per app is missing</string>
-    <string name="locked_usage_text">See how long each app ran and how much battery it used. Tap to see the steps.</string>
+    <string name="locked_usage_text">See how long each app ran. Tap to see the steps.</string>
     <string name="locked_system">See how much battery the screen, the mobile network and Android use. Tap to see the steps.</string>
     <string name="locked_open">Set up</string>
     <string name="finding_background_cpu">%1$s is active in the background: %2$s CPU since %3$s.</string>
@@ -701,8 +701,8 @@
     <string name="setup_about_samsung">Open “About phone”</string>
     <string name="setup_help_taps">Nothing happens when you tap</string>
     <string name="setup_help_taps_text">Tap the number quickly, seven times in a row. A message counts along.</string>
-    <string name="setup_help_unseen">Metron still says it is off</string>
-    <string name="setup_help_unseen_text">The main switch at the top of the developer options has to be on.</string>
+    <string name="setup_help_unseen">Metron does not see that it is on</string>
+    <string name="setup_help_unseen_text">Android mostly keeps that from apps. If the main switch at the top of the developer options is on, tap “Done, continue”.</string>
 
     <string name="setup_debugging_title">Turn on debugging</string>
     <string name="setup_debugging_text">You need no computer for this. As long as debugging is on, a computer you allow can reach into the phone. Allow only your own.</string>
@@ -728,7 +728,7 @@
     <string name="setup_pair_text">Pairing: Shizuku remembers your phone by a code. Shizuku and Android mean the same switch by “Wireless debugging”. Metron shows the steps as a notification, too.</string>
     <string name="setup_pair_open">Tap %1$s.</string>
     <string name="setup_pair_allow">Allow notifications if asked.</string>
-    <string name="setup_pair_start">Under %1$s, tap %2$s.</string>
+    <string name="setup_pair_start">Under %1$s, tap %2$s. If Shizuku first wants to send notifications, allow them there and go back.</string>
     <string name="setup_pair_return">Come back to Metron.</string>
     <string name="setup_pair_options">Tap %1$s.</string>
     <string name="setup_pair_wifi">Tap the words %1$s, not the switch.</string>
@@ -747,6 +747,8 @@
     <string name="setup_open_shizuku">Open Shizuku</string>
     <string name="setup_help_no_notification">Shizuku shows no notification</string>
     <string name="setup_help_no_notification_text">Allow notifications for Shizuku, then tap “Pairing” there again.</string>
+    <string name="setup_help_vpn">You use a VPN and Shizuku finds nothing</string>
+    <string name="setup_help_vpn_text">In Android’s VPN settings, turn off “Block connections without VPN” until Shizuku runs. Or use a computer.</string>
     <string name="setup_help_pairing_fails">Pairing fails</string>
     <string name="setup_help_pairing_fails_text">Each code works once. Close the window with the code and open it again.</string>
     <string name="setup_help_typing">The notification cannot be typed into</string>
@@ -815,7 +817,7 @@
     <string name="setup_computer_usb">On the phone, turn on the developer options and %1$s.</string>
     <string name="setup_computer_show">Show me how</string>
     <string name="setup_computer_download">On the computer, open developer.android.com/tools/releases/platform-tools, download the “SDK Platform-Tools” for your system and unpack them.</string>
-    <string name="setup_computer_folder">Open the unpacked folder “platform-tools”. In Windows, type cmd into the address bar and press Enter; on a Mac or Linux, open a terminal in it.</string>
+    <string name="setup_computer_folder">Open the unpacked folder “platform-tools”. In Windows, type cmd into the address bar and press Enter; on a Mac or Linux, open a terminal in it and write ./adb instead of adb.</string>
     <string name="setup_computer_cable">Connect the phone by cable and confirm “Allow USB debugging?” on the phone.</string>
     <string name="setup_computer_paste">Send yourself the four lines, paste them and press Enter.</string>
     <string name="setup_computer_send">Send</string>

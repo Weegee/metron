@@ -84,9 +84,10 @@ used.
 | --- | --- |
 | Android blocks the installation of Shizuku | Allow your browser to install apps when Android asks. |
 | Nothing happens when you tap the build number | Tap quickly, seven times in a row. A message counts along. |
-| Metron does not tick off step 2 | Turn on the main switch at the top of the developer options. |
+| Metron does not see the switches of steps 2 and 3 | Android does not tell apps whether they are on. Check them yourself and tap **Done, continue**. |
 | **Wireless debugging** turns itself off | It needs Wi-Fi and turns off when the network changes. Turn it on again. |
 | Shizuku shows no notification | Allow notifications for Shizuku, then tap **Pairing** there again. |
+| Shizuku finds nothing and you use a VPN | In Android’s VPN settings, turn off **Block connections without VPN** until Shizuku runs, or use a computer. |
 | Pairing fails | Each code works once. Close the window with the code and open it again. |
 | Shizuku keeps searching | Turn **Wireless debugging** off and on, then tap **Start** again. |
 | Shizuku asks for pairing again | In Metron, tap **Not working?**, then **Pair again**. |
