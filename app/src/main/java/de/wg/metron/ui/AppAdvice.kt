@@ -11,6 +11,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -114,6 +115,7 @@ internal fun AppRecommendations(
             NoAdvice.NOTHING_FOR_FINDINGS -> Line(stringResource(R.string.app_advice_no_action))
             NoAdvice.NOTHING -> Line(stringResource(R.string.app_advice_none))
         }
+        if (advice.changes.isNotEmpty() || advice.followed.isNotEmpty()) SectionTitle(stringResource(R.string.advice_followed))
         if (advice.changes.isNotEmpty()) {
             ChangeCard(advice.changes.sortedByDescending { it.atMs }, format, detail.nowMs, actions.advice.takeBack,
                 Modifier.fillMaxWidth())
@@ -142,6 +144,10 @@ private fun LineWithButton(text: Int, button: Int, onClick: () -> Unit) {
 internal fun AppSheet(detail: AppDetailUi, format: Format, actions: AppPageActions, sheetState: OpenSheet) {
     val row = detail.advice.rows.firstOrNull { adviceKey(it) == sheetState.opened }
     val followed = detail.advice.followed.firstOrNull { followedKey(it) == sheetState.opened }
+    // A sheet whose row went is forgotten, so that it does not open by itself when the row returns.
+    val lost = sheetState.opened != null && row == null && followed == null
+    val read = detail.advice.missingDays != null
+    LaunchedEffect(lost, read) { if (lost && read) sheetState.opened = null }
     if (row == null && followed == null) return
     fun close(then: () -> Unit) {
         sheetState.opened = null

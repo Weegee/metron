@@ -41,7 +41,7 @@ class TipSourceTest {
     }
 
     /** Twenty days before the change and ten after it, with less drain with the screen on after it. */
-    private suspend fun days(level: String = "DEEP", source: String = "CHECKIN") {
+    private suspend fun days(level: String = "DEEP", source: String = "CHECKIN", since: Long = this.since) {
         for (back in 1L..since + 20) {
             if (back == since) continue
             val screenOn = (2 + back % 5) * DayRows.HOUR
@@ -87,14 +87,31 @@ class TipSourceTest {
     }
 
     @Test
-    fun aSecondChangeOfTheSameTimeLeavesBothMixed() = runTest {
+    fun changesWithinTheSameDaysLeaveAllMixed() = runTest {
         days()
         changed(TipKind.REFRESH_RATE, since)
         changed(TipKind.BRIGHTNESS, since - 3)
         changed(TipKind.WIFI_SCAN, since)
-        assertEquals(TipResult.Mixed(setOf(TipKind.BRIGHTNESS)), result(TipKind.REFRESH_RATE))
-        assertEquals(TipResult.Mixed(setOf(TipKind.REFRESH_RATE)), result(TipKind.BRIGHTNESS))
-        assertTrue(result(TipKind.WIFI_SCAN) !is TipResult.Mixed)
+        assertEquals(TipResult.Mixed(setOf(TipKind.BRIGHTNESS, TipKind.WIFI_SCAN)), result(TipKind.REFRESH_RATE))
+        assertEquals(TipResult.Mixed(setOf(TipKind.REFRESH_RATE, TipKind.WIFI_SCAN)), result(TipKind.BRIGHTNESS))
+        assertEquals(TipResult.Mixed(setOf(TipKind.REFRESH_RATE, TipKind.BRIGHTNESS)), result(TipKind.WIFI_SCAN))
+    }
+
+    @Test
+    fun aChangedTimeoutDoesNotMix() = runTest {
+        days()
+        changed(TipKind.REFRESH_RATE, since)
+        changed(TipKind.SCREEN_TIMEOUT, since)
+        assertTrue(result(TipKind.REFRESH_RATE) is TipResult.Less)
+    }
+
+    @Test
+    fun theDaysOfAnEarlierTryAreNotTheTimeBefore() = runTest {
+        days()
+        changed(TipKind.REFRESH_RATE, since + 12)
+        db.tips().end(TipKind.REFRESH_RATE.name, DayRows.START_OF_TODAY - (since + 2) * DayRows.DAY)
+        changed(TipKind.REFRESH_RATE, since)
+        assertEquals(TipResult.NotEnoughBefore(9, 14), result(TipKind.REFRESH_RATE))
     }
 
     @Test
@@ -130,5 +147,15 @@ class TipSourceTest {
     fun withoutDaysThereIsNotEnoughBefore() = runTest {
         changed(TipKind.REFRESH_RATE, since)
         assertEquals(TipResult.NotEnoughBefore(0, 14), result(TipKind.REFRESH_RATE))
+    }
+
+    @Test
+    fun theFinalResultOutlivesTheDaysItRestsOn() = runTest {
+        days(since = 40)
+        changed(TipKind.REFRESH_RATE, 40)
+        val final = result(TipKind.REFRESH_RATE) as TipResult.Judged
+        assertEquals(28, final.days)
+        db.days().deleteBefore(today - 30)
+        assertEquals(final, result(TipKind.REFRESH_RATE))
     }
 }

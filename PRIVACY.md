@@ -15,6 +15,7 @@ crash reports.
 | Names and icons of installed apps | to name the apps that use the battery | always |
 | Time on screen, services and data per app | use per app | only after you allow usage access |
 | Settings of the phone: always-on display, refresh rate, brightness, dark theme, screen timeout, Wi-Fi and Bluetooth scanning | tips and what changing them saved | always |
+| Which apps have a role on the phone (phone, SMS, home screen, keyboard, alarm clock, device administrator, accessibility service, notification access, VPN, delivering messages) and whether an app is exempt from battery optimisation | apps that must keep running get no recommendation; one rule names exempt apps | always, not stored |
 | Android's battery statistics | share of the battery use per app, time with weak reception | only after you unlock them with adb or Shizuku |
 
 ## Where it is kept

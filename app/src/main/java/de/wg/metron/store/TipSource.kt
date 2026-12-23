@@ -42,7 +42,11 @@ class TipSource(
         return open.mapNotNull { row ->
             val kind = kindOf(row) ?: return@mapNotNull null
             val day = LocalDate.ofEpochDay(row.epochDay)
-            val before = days.comparable(day)
+            memory.result(row.id)?.let { return@mapNotNull FollowedTip(kind, row.atMs, day, it) }
+            // Days on which this setting was as suggested before say nothing about the time before this change.
+            val earlier = rows.filter { it.kind == row.kind && it.id != row.id }
+                .mapNotNull { old -> old.endedMs?.let { old.epochDay..dayOf(it).toEpochDay() } }
+            val before = days.comparable(day).filterNot { d -> earlier.any { d.epochDay in it } }
             val after = before.lastOrNull()?.let { reference ->
                 db.days().days(row.epochDay + 1, today.toEpochDay() - 1)
                     .filter { it.accessLevel == reference.accessLevel && it.powerSource == reference.powerSource }
@@ -50,19 +54,21 @@ class TipSource(
             val old = before.map { it.use() }
             val new = after.map { it.use() }
             var result = TipFollowUp.judge(kind, old, new, capacity)
+            val final = (result as? TipResult.Judged)?.provisional == false && capacity != null
             if (result is TipResult.Judged) {
                 val others = othersWithin(rows, kind, TipFollowUp.period(old, new)!!)
                 if (others.isNotEmpty()) result = TipResult.Mixed(others)
             }
+            if (final) memory.keepResult(row.id, result)
             FollowedTip(kind, row.atMs, day, result)
         }
     }
 
-    /** The other kinds that act on the same time as [kind] and were changed or set back within [period]. */
+    /** The other measurable kinds that were changed or set back within [period]. */
     private fun othersWithin(rows: List<TipChangeEntity>, kind: TipKind, period: ClosedRange<LocalDate>): Set<TipKind> =
         rows.mapNotNull { row ->
             kindOf(row)?.takeIf { other ->
-                other != kind && TipFollowUp.actsWithScreenOff(other) == TipFollowUp.actsWithScreenOff(kind) &&
+                other != kind && other.measurable &&
                     (LocalDate.ofEpochDay(row.epochDay) in period || row.endedMs?.let { dayOf(it) in period } == true)
             }
         }.toSet()

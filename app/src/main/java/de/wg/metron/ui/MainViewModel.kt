@@ -88,6 +88,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -215,7 +216,8 @@ class MainViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StartUiState())
 
     /** The state for the detail screens: that values are being read changes nothing there. */
-    private val settled: Flow<StartUiState> = state.map { it.copy(updating = false, pulling = false) }.distinctUntilChanged()
+    private val settled: Flow<StartUiState> =
+        state.filterNot { it.loading }.map { it.copy(updating = false, pulling = false) }.distinctUntilChanged()
 
     fun select(range: Pair<Long, Long>?) {
         saved[KEY_SELECTION] = range?.let { longArrayOf(it.first, it.second) }

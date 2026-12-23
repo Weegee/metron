@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Box
@@ -81,6 +82,11 @@ fun FindingsPage(
         if (opened?.startsWith(TIP_KEY) == true && opened !in keys) opened = null
     }
     val entries = entries(state, allOf)
+    // A sheet whose row went is forgotten, so that it does not open by itself when the row returns. The tips have
+    // their own rule above, since they are read later than the rest.
+    val lost = opened?.startsWith(TIP_KEY) == false && entries.none { it.key == opened }
+    val read = !state.loading && state.perApp.missingDays != null
+    LaunchedEffect(lost, read) { if (lost && read) opened = null }
     // Without any access no rule is looked at, so nothing is not the same as nothing to report.
     val nothing = entries.none { it is Entry.Advised || it is Entry.Bare } && state.hiddenFindings.isEmpty() &&
         state.level != Level.BASIC
@@ -110,9 +116,14 @@ fun FindingsPage(
                     is Entry.Missing -> Text(pluralStringResource(R.plurals.advice_missing, entry.days, entry.days),
                         style = MaterialTheme.typography.bodyMedium, modifier = PageWidth)
                     is Entry.Advised -> AdvisedRow(entry.a, format, state.nowMs, PageWidth, open)
-                    is Entry.More -> Box(PageWidth, Alignment.CenterEnd) {
-                        TextButton(onClick = { allOf = allOf + entry.span.name }, modifier = Modifier.heightIn(min = 48.dp)) {
-                            Text(stringResource(R.string.advice_show_all, entry.total))
+                    is Entry.More -> {
+                        // Read aloud, the line says which time span it opens.
+                        val name = stringResource(R.string.advice_show_all_span, entry.total, stringResource(spanName(entry.span)))
+                        Box(PageWidth, Alignment.CenterEnd) {
+                            TextButton(
+                                onClick = { allOf = allOf + entry.span.name },
+                                modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = name },
+                            ) { Text(stringResource(R.string.advice_show_all, entry.total)) }
                         }
                     }
                     is Entry.Bare -> AdviceRow(subjectName(entry.f.key, entry.f.name), findingText(entry.f, format, state.nowMs), null, entry.f.strong,

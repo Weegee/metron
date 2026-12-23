@@ -282,7 +282,7 @@ object AdviceRules {
             if (share < L.ALWAYS_SHARE) return@mapNotNull null
             val everyWeek = blocks.all { (it.apps[key]?.values?.get(Metric.POWER) ?: 0.0) >= L.ALWAYS_SHARE_EACH_WEEK * it.baseMah!! }
             val screen = blocks.sumOf { it.apps[key]?.screenMs ?: 0L }
-            val runs = maxOf(sum(key, Metric.CPU), sum(key, Metric.SERVICE)) > 2.0 * screen
+            val runs = maxOf(sum(key, Metric.CPU), sum(key, Metric.SERVICE)) > Thresholds.SCREEN_FACTOR * screen
             if (!everyWeek || screen > L.ALWAYS_SCREEN_MS_PER_DAY * days || !runs) return@mapNotNull null
             val others = shares.filterKeys { it != key }.values.toList()
             if (others.isEmpty()) return@mapNotNull null

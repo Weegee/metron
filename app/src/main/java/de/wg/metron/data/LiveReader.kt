@@ -230,7 +230,9 @@ class AndroidLiveReader(context: Context) : LiveReader {
         declared.refresh()
         declared.of("push:$packageName") {
             val intent = Intent(UNIFIED_PUSH_REGISTER).setPackage(packageName)
-            app.packageManager.queryBroadcastReceivers(intent, PackageManager.ResolveInfoFlags.of(0)).isNotEmpty()
+            app.packageManager.queryBroadcastReceivers(intent, PackageManager.ResolveInfoFlags.of(0))
+                // The library that apps embed declares its receiver for the app's own use.
+                .any { it.activityInfo.exported }
         }
     }.getOrDefault(false)
 

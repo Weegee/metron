@@ -430,7 +430,7 @@
     </plurals>
     <string name="findings_show">Show</string>
     <string name="findings_fine_title">Fine</string>
-    <string name="findings_fine_text">No findings come about these.</string>
+    <string name="findings_fine_text">No findings or tips come about these.</string>
     <string name="findings_report_again">Report again</string>
     <string name="findings_rule_modem">Mobile radio active with screen off</string>
     <string name="ring_title">Battery use</string>
@@ -632,6 +632,7 @@
     <string name="app_advice_none">Nothing stands out: not since the charge and not in the last 4 weeks.</string>
     <string name="app_advice_no_action">Metron has no recommendation for the finding below.</string>
     <string name="advice_show_all">Show all %1$d</string>
+    <string name="advice_show_all_span">Show all %1$d, %2$s</string>
     <plurals name="advice_measuring">
         <item quantity="one">Measuring, %1$d more day</item>
         <item quantity="other">Measuring, %1$d more days</item>
@@ -672,8 +673,8 @@
     <string name="advice_limit_gps">The limit: location for %1$s, more than twice the screen time.</string>
     <string name="advice_limit_service">The limit: a service for %1$s in 24 hours, more than twice the screen time.</string>
     <string name="advice_limit_data">The limit: %1$s of mobile data in the background in 24 hours.</string>
-    <string name="fix_hint_optimised">On the page, tap the name %1$s and choose “Optimised”.</string>
-    <string name="fix_hint_via_battery_optimised">On the page, under Battery, tap the name %1$s and choose “Optimised”.</string>
+    <string name="fix_hint_optimised">Then on that page, tap the name %1$s and choose “Optimised”.</string>
+    <string name="fix_hint_via_battery_optimised">Then on that page, under Battery, tap the name %1$s and choose “Optimised”.</string>
     <string name="fix_label_uninstall">“Uninstall”</string>
 
     <string name="setup_notice_channel">Setup guide</string>
@@ -894,8 +895,9 @@
     <string name="tip_about">about %1$s</string>
     <string name="tip_estimate">Estimated %1$s per day</string>
     <string name="tip_estimate_sheet">Estimated %1$s of the battery per day</string>
-    <string name="tip_estimate_basis">Estimated from measurements on other phones and from how you use yours.</string>
+    <string name="tip_estimate_basis">Estimated from measurements on other phones and from how you use yours, counted for 24 hours on battery.</string>
     <string name="tip_proven">Proven</string>
+    <string name="tip_unproven_title">Saving not proven</string>
     <string name="tip_unproven_text">We found no measurement of how much this saves.</string>
     <string name="tip_source_always_on">DXOMARK, 2022/23, Pixel 7 Pro, iPhone 14 Pro Max and others: about 36\u00a0mA with the always-on display instead of 10\u00a0mA.</string>
     <string name="tip_source_refresh_study">Study, not yet reviewed, Galaxy S23 Ultra, 2026: 120\u00a0Hz takes more power than 60\u00a0Hz.</string>
@@ -929,7 +931,7 @@
     <string name="tip_setting_refresh">refresh rate</string>
     <string name="tip_open">Open settings page</string>
     <string name="tip_fine">Fine as it is</string>
-    <string name="tip_fine_done">No more tip about this</string>
+    <string name="tip_fine_done">No more tips about this</string>
     <string name="tip_done_always_on">Always-on display turned off</string>
     <string name="tip_done_refresh">Refresh rate lowered</string>
     <string name="tip_done_brightness">Brightness lowered</string>

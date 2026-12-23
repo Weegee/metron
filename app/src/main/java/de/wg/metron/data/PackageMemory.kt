@@ -45,7 +45,7 @@ class PackageMemory(private val changedSince: (Int) -> Changed?, private val lan
 
     companion object {
         /** The kinds of questions whose answer rests on the package they name and on nothing else. */
-        private val ABOUT_ONE_APP = setOf("label", "vpn", "service", "set", "exact")
+        private val ABOUT_ONE_APP = setOf("label", "vpn", "service", "set", "exact", "push")
 
         fun languages(context: Context) = Resources.getSystem().configuration.locales.toLanguageTags() + " " +
             context.resources.configuration.locales.toLanguageTags()

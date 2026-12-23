@@ -10,6 +10,7 @@ import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnySibling
@@ -126,6 +127,41 @@ class ChangeNavigationTest {
         compose.waitForIdle()
         tap(text(R.string.change_data_off))
         waitFor(text(R.string.change_do_data))
+    }
+
+    /** The same question, asked from the page of the app. */
+    private fun askOnAppPage() {
+        waitFor(row)
+        compose.onNodeWithText(row).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(text(R.string.advice_more)).performScrollTo().performClick()
+        waitFor(text(R.string.app_advice_title))
+        waitFor(row)
+        compose.onNodeWithText(row).performClick()
+        compose.waitForIdle()
+        tap(text(R.string.change_data_off))
+        waitFor(text(R.string.change_do_data))
+    }
+
+    @Test
+    fun aChangeConfirmedOnTheAppPageStandsThere() {
+        askOnAppPage()
+        tap(text(R.string.change_do_data))
+        waitFor(text(R.string.change_row_data, app))
+        assertTrue(phone.blocked)
+        compose.onNodeWithText(text(R.string.change_data_off)).assertDoesNotExist()
+    }
+
+    @Test
+    fun aFailureOnTheAppPageIsSaidAndTheWayStaysOffered() {
+        askOnAppPage()
+        phone.accepts = false
+        tap(text(R.string.change_do_data))
+        waitFor(text(R.string.change_problem_not_kept))
+        assertFalse(phone.blocked)
+        tap(text(R.string.access_close))
+        waitFor(text(R.string.advice_done))
+        compose.onNodeWithText(text(R.string.change_data_off)).assertExists()
     }
 
     @Test

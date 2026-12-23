@@ -19,6 +19,7 @@ import android.app.AppOpsManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageInfo
 import android.content.pm.ServiceInfo
 import org.robolectric.util.ReflectionHelpers
@@ -341,15 +342,23 @@ class UsageReaderTest {
     @Test
     fun appsThatDeliverMessagesAreNeeded() {
         val packages = shadowOf(context.packageManager)
-        installApps(context, "com.google.android.gms", "org.example.push", "org.example.chat")
+        installApps(context, "com.google.android.gms", "org.example.push", "org.example.chat", "org.example.own")
         val register = ComponentName("org.example.push", "org.example.push.Register")
-        packages.addReceiverIfNotPresent(register)
+        packages.addOrUpdateReceiver(ActivityInfo().apply {
+            packageName = "org.example.push"
+            name = "org.example.push.Register"
+            exported = true
+        })
         packages.addIntentFilterForReceiver(register, IntentFilter("org.unifiedpush.android.distributor.REGISTER"))
+        val own = ComponentName("org.example.own", "org.example.own.Register")
+        packages.addReceiverIfNotPresent(own)
+        packages.addIntentFilterForReceiver(own, IntentFilter("org.unifiedpush.android.distributor.REGISTER"))
         val reader = AndroidLiveReader(context)
         assertTrue(reader.isNeeded("com.google.android.gms"))
         assertTrue(reader.isNeeded("org.example.push"))
         assertTrue(reader.isProtected("org.example.push", "de.wg.metron"))
         assertFalse(reader.isNeeded("org.example.chat"))
+        assertFalse(reader.isNeeded("org.example.own"))
     }
 
     /** Restricting one of these would cost more than battery. */
