@@ -506,6 +506,8 @@
 
     <!-- Recommendations on the Findings page -->
     <string name="format_mah">%1$s\u00A0mAh</string>
+    <string name="format_per_hour">%1$s pro Stunde</string>
+    <string name="format_times">%1$s-mal</string>
     <string name="advice_today">Heute</string>
     <string name="advice_week">7 Tage</string>
     <string name="advice_long">Letzte 4 Wochen</string>

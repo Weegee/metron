@@ -11,6 +11,7 @@ All notable changes to Metron are listed here. The format follows
 - Apps that must keep running, such as your VPN or phone app, get no recommendation.
 - When a change fails, Metron says what applies, names the switch and lets you try again.
 - A restriction you lift in Android's settings yourself no longer stays under Followed.
+- Fixed: wake-ups, Wi-Fi scans and jobs in a recommendation now say "per hour".
 
 ## 0.2.0 - 2026-12-23
 

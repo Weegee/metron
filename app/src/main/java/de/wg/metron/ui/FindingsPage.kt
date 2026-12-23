@@ -327,9 +327,9 @@ internal fun AdviceSheet(
                 false -> R.string.advice_weekend
                 null -> R.string.advice_measured
             }
-            Bar(stringResource(measured), metricValue(advice.metric, advice.value, format),
+            Bar(stringResource(measured), adviceAmount(advice, advice.metric, advice.value, format),
                 (advice.value / most).toFloat(), MaterialTheme.colorScheme.onSurface)
-            Bar(stringResource(other), metricValue(advice.metric, normal, format),
+            Bar(stringResource(other), adviceAmount(advice, advice.metric, normal, format),
                 (normal / most).toFloat(), MaterialTheme.colorScheme.outline)
         }
         val reasons = adviceReasons(advice, format)
