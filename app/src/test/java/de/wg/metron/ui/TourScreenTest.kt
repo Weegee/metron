@@ -52,6 +52,18 @@ class TourScreenTest(private val look: Look) {
     @Test fun noAppYet() = walk(UiFixtures.deep.copy(apps = emptyList()), 4)
     @Test fun chargingAndNotSaved() = walk(UiFixtures.usage.copy(plugged = true, saveFailed = true), 5)
 
+    @Test
+    fun withoutAccessTheFirstStepAsksForNoTap() {
+        val tour = Tour(null)
+        tour.again(TourSteps.shown(UiFixtures.basic.level))
+        var state by mutableStateOf(UiFixtures.basic)
+        compose.setContent { MetronTheme { Toured(tour, state) } }
+        compose.onNodeWithText(context.getString(R.string.tour_apps_basic_text)).assertExists()
+        state = UiFixtures.usage
+        compose.waitForIdle()
+        compose.onNodeWithText(context.getString(R.string.tour_apps_text)).assertExists()
+    }
+
     private fun walk(state: StartUiState, count: Int) {
         val tour = Tour(null)
         val shown = TourSteps.shown(state.level)

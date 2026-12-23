@@ -12,7 +12,7 @@ fun Toured(tour: Tour, state: StartUiState) {
     CompositionLocalProvider(LocalTour provides tour, LocalAppIcons provides DrawnIcons) {
         Box(propagateMinConstraints = true) {
             Overview(state)
-            TourOverlay(tour, shown, { tour.move(-1, shown) }, { tour.move(1, shown) }, tour::end)
+            TourOverlay(tour, state.level, { tour.move(-1, shown) }, { tour.move(1, shown) }, tour::end)
         }
     }
 }

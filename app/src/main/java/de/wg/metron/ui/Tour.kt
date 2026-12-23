@@ -88,6 +88,7 @@ import kotlin.math.max
  * @property added counts up with every release that adds steps; of more than three new ones the youngest show.
  * @property pages the pages of the bar on which the element of the step stands.
  * @property leadsTo the route the element opens: getting there counts as "Next".
+ * @property basicText stands in for [text] without any access, where the element is still locked.
  */
 data class TourStep(
     val id: String,
@@ -96,6 +97,7 @@ data class TourStep(
     @param:StringRes val text: Int,
     val pages: Set<Page>,
     val leadsTo: String,
+    @param:StringRes val basicText: Int = text,
 )
 
 /**
@@ -103,7 +105,8 @@ data class TourStep(
  * here, with its texts in both languages and [tourTarget] at its element.
  */
 object TourSteps {
-    val APPS = TourStep("apps", 1, R.string.tour_apps_title, R.string.tour_apps_text, setOf(Page.OVERVIEW), Routes.APP)
+    val APPS = TourStep("apps", 1, R.string.tour_apps_title, R.string.tour_apps_text, setOf(Page.OVERVIEW), Routes.APP,
+        basicText = R.string.tour_apps_basic_text)
     val HISTORY = TourStep("history", 1, R.string.page_history, R.string.tour_history_text, Page.entries.toSet(),
         Page.HISTORY.route)
     val FINDINGS = TourStep("findings", 1, R.string.page_findings, R.string.tour_findings_text, Page.entries.toSet(),
@@ -298,9 +301,11 @@ fun Modifier.tourScroll(list: LazyListState, items: Map<TourStep, Int>): Modifie
 /**
  * The tour over the app: everything dimmed and blocked but the element of the step, which stays usable, and the card
  * beside it. Without the element nothing is drawn. Back goes one step back and at the first step ends the tour.
+ * [level] is the access there is: it decides the steps and what the first one says.
  */
 @Composable
-fun TourOverlay(tour: Tour, shown: List<TourStep>, onBack: () -> Unit, onNext: () -> Unit, onEnd: () -> Unit) {
+fun TourOverlay(tour: Tour, level: Level, onBack: () -> Unit, onNext: () -> Unit, onEnd: () -> Unit) {
+    val shown = TourSteps.shown(level)
     val run = tour.run ?: return
     val steps = tour.steps(shown)
     val index = steps.indexOf(run.current)
@@ -355,7 +360,7 @@ fun TourOverlay(tour: Tour, shown: List<TourStep>, onBack: () -> Unit, onNext: (
         }
         Beside(hole) {
             TourCard(
-                position, title, stringResource(run.current.text), name, stringResource(done),
+                position, title, stringResource(run.current.let { if (level == Level.BASIC) it.basicText else it.text }), name, stringResource(done),
                 onBack = onBack.takeIf { index > 0 }, onNext = onNext, onEnd = onEnd,
             )
         }

@@ -961,6 +961,7 @@
     <string name="tour_settings_text">Show the main places again</string>
     <string name="tour_apps_title">Apps</string>
     <string name="tour_apps_text">Your apps appear here. Tap one to see why it uses power and what helps.</string>
+    <string name="tour_apps_basic_text">Your apps appear here once Metron may see them. A later step shows the way.</string>
     <string name="tour_history_text">Shows what happened when: battery level, screen, mobile network and more.</string>
     <string name="tour_findings_text">Says what stands out and what could save battery on this phone.</string>
     <string name="tour_access_title">More detail</string>

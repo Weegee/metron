@@ -386,7 +386,7 @@ fun MetronNavHost(
     } }
     if (touring) {
         TourOverlay(
-            tour, shown,
+            tour, state.level,
             onBack = { walk { tour.move(-1, shown) } },
             onNext = { walk { tour.move(1, shown) } },
             onEnd = tour::end,
