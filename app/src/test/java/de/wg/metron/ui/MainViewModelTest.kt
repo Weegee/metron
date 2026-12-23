@@ -291,6 +291,28 @@ class MainViewModelTest {
     }
 
     @Test
+    fun manySnapshotsAreReadTogether() {
+        val vm = restartWith(UiFixtures.accessBasic, UiFixtures.accessBasic)
+        val first = now
+        val vpn = { i: Int -> de.wg.metron.store.AppUsageEntity(0, "org.example.vpn", i * 60_000L, 0, 0, 0, 0, 0) }
+        runBlocking {
+            val right = db.snapshots().latest()!!
+            for (i in 1..100) {
+                db.snapshots().insertSnapshot(right.copy(id = 0, timeMs = first + i * 600_000L, accessLevel = "USAGE"), emptyList(), listOf(vpn(i)), emptyList())
+            }
+        }
+        now = first + 100 * 600_000L
+        statements.clear()
+        val seen = shownBy(vm)
+        settle { seen.lastOrNull()?.updatedMs == now }
+        // 100 minutes on screen in all, whatever was read together.
+        val row = seen.last().apps.single { it.report.key == "org.example.vpn" }
+        assertEquals((1..100).sumOf { it * 60_000L }, row.report.onScreenMs)
+        val reads = statements.count { "FROM uid_total" in it || "FROM app_usage" in it || "FROM system_total" in it }
+        assertTrue("$reads reads", reads <= 12)
+    }
+
+    @Test
     fun aPickedSectionBringsItsOwnReport() {
         val vm = restartWith(UiFixtures.accessBasic, UiFixtures.accessBasic)
         val first = now

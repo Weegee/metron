@@ -454,7 +454,11 @@ class MainViewModel(
         val period = period(rows, latest)
         val from = period.fromMs
         val inPeriod = rows.filter { it.timeMs >= from }
+        inPeriod.chunked(AT_ONCE).forEach { preload(it) }
         val data = inPeriod.map { load(it) }
+        // Older rows are not asked for again; those just before the period are, to find its start.
+        val kept = rows.takeLast(inPeriod.size + AT_ONCE).mapTo(HashSet()) { it.id }
+        cache.keys.retainAll(kept)
         this.data = data
         this.latest = latest
         val health = health(rows, latest)
@@ -744,8 +748,9 @@ class MainViewModel(
         if (latest.windowStartClockMs != null) {
             var first = load(latest)
             var firstId = latest.id
-            for (row in rows.asReversed().drop(1)) {
-                if (row.windowStartClockMs == null) continue
+            val before = rows.asReversed().drop(1).filter { it.windowStartClockMs != null }
+            for ((i, row) in before.withIndex()) {
+                if (i % AT_ONCE == 0) preload(before.subList(i, minOf(i + AT_ONCE, before.size)))
                 val earlier = load(row)
                 if (startsNewStatistics(earlier, first)) break
                 first = earlier
@@ -762,6 +767,21 @@ class MainViewModel(
     private fun unplugged(rows: List<SnapshotEntity>): Int? =
         rows.indices.lastOrNull { it > 0 && rows[it - 1].plugged && !rows[it].plugged }
 
+    /** Reads the values of [rows] that are not at hand with three questions instead of three for each. */
+    private suspend fun preload(rows: List<SnapshotEntity>) {
+        val missing = rows.filter { !cache.containsKey(it.id) }
+        if (missing.size < 2) return
+        val dao = repository.dao
+        val first = missing.minOf { it.id }
+        val last = missing.maxOf { it.id }
+        val uids = dao.uidTotalsOf(first, last).groupBy { it.snapshotId }
+        val usage = dao.appUsageOf(first, last).groupBy { it.snapshotId }
+        val system = dao.systemTotalsOf(first, last).groupBy { it.snapshotId }
+        missing.forEach { row ->
+            cache[row.id] = SnapshotMapping.toData(row, uids[row.id].orEmpty(), usage[row.id].orEmpty(), system[row.id].orEmpty())
+        }
+    }
+
     private suspend fun load(row: SnapshotEntity): SnapshotData = cache.getOrPut(row.id) {
         val dao = repository.dao
         SnapshotMapping.toData(row, dao.uidTotals(row.id), dao.appUsage(row.id), dao.systemTotals(row.id))
@@ -771,6 +791,9 @@ class MainViewModel(
     fun knownIcon(packageName: String): ByteArray? = repository.dao.knownIcon(packageName)
 
     companion object {
+        /** Snapshots read together: about a day of them, so that a short period reads little too much. */
+        private const val AT_ONCE = 48
+
         /** After this many charge cycles no battery holds all of its first capacity. */
         private const val WORN_CYCLES = 300
         private const val MIN_HEALTH = 30

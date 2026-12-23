@@ -91,6 +91,16 @@ abstract class SnapshotDao {
     @Query("SELECT * FROM system_total WHERE snapshotId = :snapshotId ORDER BY kind, name")
     abstract suspend fun systemTotals(snapshotId: Long): List<SystemTotalEntity>
 
+    /** The same for all snapshots from [first] to [last], in one question for many. */
+    @Query("SELECT * FROM uid_total WHERE snapshotId BETWEEN :first AND :last ORDER BY snapshotId, uid")
+    abstract suspend fun uidTotalsOf(first: Long, last: Long): List<UidTotalEntity>
+
+    @Query("SELECT * FROM app_usage WHERE snapshotId BETWEEN :first AND :last ORDER BY snapshotId, packageName")
+    abstract suspend fun appUsageOf(first: Long, last: Long): List<AppUsageEntity>
+
+    @Query("SELECT * FROM system_total WHERE snapshotId BETWEEN :first AND :last ORDER BY snapshotId, kind, name")
+    abstract suspend fun systemTotalsOf(first: Long, last: Long): List<SystemTotalEntity>
+
     @Upsert
     abstract suspend fun rememberApps(apps: List<KnownAppEntity>)
 
