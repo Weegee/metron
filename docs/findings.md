@@ -81,6 +81,23 @@ that was weak only on workdays or only at the weekend is measured on those days 
 weeks. Battery use is only compared between days whose values come from the same source of Android. Other reasons for
 the change are possible. **Stop following** in that line's sheet ends the measurement; **Undo** brings it back.
 
+## What "not proven" means
+
+A recommendation marked **not proven** does something known, but we found no measurement of how much battery it saves
+on a current phone. That is not the same as saving nothing. Today every recommendation carries the mark.
+
+| Recommendation | What it does | Saving |
+| --- | --- | --- |
+| Stop an app, end its service | until you open it again, [push messages are dropped](https://firebase.blog/posts/2024/07/understand-fcm-delivery-rates/); from Android 15, [its widgets are off](https://developer.android.com/about/versions/15/behavior-changes-all) | no measurement found |
+| Restrict battery use | [alarms do not fire, jobs do not run](https://developer.android.com/topic/performance/background-optimization) | no measurement found for Android's setting |
+| Turn off background data | without Wi-Fi, the app loads nothing while it is closed | no measurement found |
+| Location only while in use | the app gets no location in the background | no measurement found |
+| Wi-Fi calling in weak reception | calls go over Wi-Fi where the carrier offers it | no measurement found |
+| Wi-Fi at home, airplane mode at night | the mobile radio has less to do; in airplane mode no calls arrive | no measurement found |
+
+Alarm clock and calendar apps are never offered for restricting, and neither are the other protected apps above.
+Metron cannot tell which apps warn about health or safety: do not restrict those.
+
 ## Daily values
 
 Metron keeps one value per day for the phone and for each app, for two years. "Keep daily values" in the settings

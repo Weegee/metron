@@ -144,7 +144,7 @@ fun FindingsPage(
                         style = MaterialTheme.typography.bodyMedium, modifier = PageWidth)
                     is Entry.Advised -> entry.a.let { a ->
                         AdviceRow(adviceAction(a.advice, a.name), adviceFinding(a, format, state.nowMs), adviceValues(a.advice, format),
-                            a.strong, PageWidth, open) {
+                            a.strong, PageWidth, open, note = adviceEvidenceShort(a.advice)) {
                             if (a.finding != null) FindingLead(a.finding) else SubjectIcon(a.advice.subject, a.packageName, a.name)
                         }
                     }
@@ -342,6 +342,9 @@ internal fun AdviceSheet(
             Text(stringResource(R.string.advice_then_restrict), style = MaterialTheme.typography.bodyMedium)
         }
         adviceBasis(advice)?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        adviceEvidence(advice)?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (page != null && now == null) Text(fixHint(advice, page), style = MaterialTheme.typography.bodyMedium)

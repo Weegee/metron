@@ -539,6 +539,9 @@
     <string name="advice_cause_scans">Wi-Fi scans</string>
     <string name="advice_not_screen">Your screen time does not explain it.</string>
     <string name="advice_weak_cost">On those days the mobile network took %1$s of the battery, on the others %2$s.</string>
+    <string name="advice_unproven">Not proven: we found no measurement of how much this saves. Metron checks on your phone whether it helps.</string>
+    <string name="advice_unproven_unchecked">Not proven: we found no measurement of how much this saves.</string>
+    <string name="advice_unproven_short">not proven</string>
     <string name="advice_done">Done, measure again</string>
     <string name="advice_done_note">After 7 days, \"Followed\" says whether it helped.</string>
     <string name="fix_open_battery">Open battery page of %1$s</string>
