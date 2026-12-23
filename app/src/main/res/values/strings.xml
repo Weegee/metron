@@ -566,7 +566,8 @@
     <string name="advice_less_share">It helped: %1$s before, %2$s since %3$s</string>
     <string name="advice_same_share">No clear difference: %1$s before, %2$s since %3$s</string>
     <string name="advice_less_note">There may be other reasons for it.</string>
-    <string name="action_close">Close</string>
+    <string name="advice_stop">Stop following</string>
+    <string name="advice_stopped">No longer following</string>
     <string name="advice_normally">Normally %1$s</string>
     <string name="advice_weak_share">The percentages are the time with weak or no reception.</string>
     <string name="advice_followed_title">%1$s: %2$s</string>

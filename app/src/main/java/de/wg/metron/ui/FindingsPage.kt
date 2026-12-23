@@ -333,7 +333,7 @@ internal fun FollowedSheet(f: FollowedUi, format: Format, onClose: () -> Unit, o
             Text(stringResource(R.string.advice_less_note), style = MaterialTheme.typography.bodyMedium)
         }
         Column {
-            SheetButton(R.string.action_close, onClose)
+            SheetButton(R.string.advice_stop, onClose)
             SheetButton(if (f.subject == SYSTEM_SUBJECT) R.string.advice_more_radio else R.string.advice_more, onMore)
         }
     }

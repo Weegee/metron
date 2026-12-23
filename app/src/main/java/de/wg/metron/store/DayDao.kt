@@ -113,6 +113,9 @@ abstract class DayDao {
     @Query("UPDATE reaction SET endedMs = :ms WHERE id = :id")
     abstract suspend fun endReaction(id: Long, ms: Long)
 
+    @Query("UPDATE reaction SET endedMs = NULL WHERE id = :id")
+    abstract suspend fun resumeReaction(id: Long)
+
     @Query("SELECT * FROM reaction WHERE endedMs IS NULL ORDER BY id")
     abstract fun observeReactions(): Flow<List<ReactionEntity>>
 }

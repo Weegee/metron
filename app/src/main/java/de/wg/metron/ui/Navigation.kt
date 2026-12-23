@@ -148,6 +148,7 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
     val fineRule = stringResource(R.string.findings_fine_rule_done)
     val doneNote = stringResource(R.string.advice_done_note)
     val adviceHidden = stringResource(R.string.advice_hidden)
+    val stopped = stringResource(R.string.advice_stopped)
     fun offerUndo(message: String, takeBack: () -> Unit) {
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
@@ -199,7 +200,10 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
                         val message = if (FindingMarks.appOf(id) != null) String.format(fineApp, a.name) else fineRule
                         offerUndo(message) { viewModel.unmarkFine(id) }
                     },
-                    end = { viewModel.endReaction(it.id) },
+                    end = {
+                        viewModel.endReaction(it.id)
+                        offerUndo(stopped) { viewModel.resumeReaction(it.id) }
+                    },
                     more = { if (it != SYSTEM_SUBJECT) openApp(it) else openSystem(SystemPart.CELL) },
                 ),
             )

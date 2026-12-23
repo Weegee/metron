@@ -742,6 +742,11 @@ class MainViewModelTest {
         vm.endReaction(id)
         settle { shown().followed.isEmpty() }
         assertEquals(both, shown().spans())
+        vm.resumeReaction(id)
+        settle { shown().followed.size == 1 }
+        assertEquals(listOf("music TODAY"), shown().spans())
+        vm.endReaction(id)
+        settle { shown().followed.isEmpty() }
         // The finding of today goes with its recommendation; the longer one about the same app takes its place.
         vm.follow(shown().advice[0]) { id = it }
         settle { shown().findings.isEmpty() }

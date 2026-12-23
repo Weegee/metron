@@ -205,6 +205,9 @@ class MainViewModel(
 
     fun endReaction(id: Long) = write { repository.endReaction(id) }
 
+    /** Takes [endReaction] back. */
+    fun resumeReaction(id: Long) = write { repository.resumeReaction(id) }
+
     private fun react(kind: String, a: AdviceUi, onKept: (Long) -> Unit) {
         val advice = a.advice
         val reaction = ReactionEntity(

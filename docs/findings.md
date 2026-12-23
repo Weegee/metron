@@ -49,7 +49,8 @@ the median as the
 Metron.
 
 After **Done, measure again** the line moves to **Followed**. After 7 days it says whether it helped, which means at
-least 30 % less. Other reasons for the change are possible.
+least 30 % less. Other reasons for the change are possible. **Stop following** in that line's sheet ends the
+measurement; **Undo** brings it back.
 
 ## Daily values
 

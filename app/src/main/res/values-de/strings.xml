@@ -566,7 +566,8 @@
     <string name="advice_less_share">Hat geholfen: vorher %1$s, seit dem %3$s %2$s</string>
     <string name="advice_same_share">Kein deutlicher Unterschied: vorher %1$s, seit dem %3$s %2$s</string>
     <string name="advice_less_note">Es kann auch andere Gründe haben.</string>
-    <string name="action_close">Schließen</string>
+    <string name="advice_stop">Nicht mehr verfolgen</string>
+    <string name="advice_stopped">Wird nicht mehr verfolgt</string>
     <string name="advice_normally">Sonst %1$s</string>
     <string name="advice_weak_share">Die Prozentwerte sind die Zeit mit schwachem oder keinem Empfang.</string>
     <string name="advice_followed_title">%1$s: %2$s</string>
