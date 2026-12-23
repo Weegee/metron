@@ -4,6 +4,7 @@ package de.wg.metron.core.analysis
 import de.wg.metron.core.checkin.BatteryLine
 import de.wg.metron.core.checkin.CheckinBlock
 import de.wg.metron.core.checkin.DischargeLine
+import de.wg.metron.core.checkin.SignalTimes
 import de.wg.metron.core.checkin.UidStats
 import de.wg.metron.core.usage.UsageDump
 
@@ -62,6 +63,8 @@ data class DeviceTotals(
     val drainMah: Double? = null,
     /** `bt` totalRealtime: how long the statistics have run, the time switched off not counted. */
     val statsAgeMs: Long? = null,
+    /** null without `sgt` and in snapshots before schema 4. */
+    val signal: SignalTimes? = null,
 )
 
 /** Package name used for every UID below 10000: those belong to the system, never to one app (BatStats issue #36). */
@@ -118,6 +121,7 @@ fun CheckinBlock.deviceTotals(): DeviceTotals? {
         wakeupReasonCounts = wakeupReasons.groupingBy { it.name }.fold(0L) { acc, w -> acc + w.count },
         dischargeMah = discharge?.plausibleMah(bt.referenceMah()),
         statsAgeMs = bt.totalRealtimeMs,
+        signal = signal,
     )
 }
 

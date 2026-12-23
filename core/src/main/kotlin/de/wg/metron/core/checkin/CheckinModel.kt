@@ -26,7 +26,19 @@ data class CheckinBlock(
     val wakeupReasons: List<WakeupReason>,
     /** Per UID as printed (user 0: uid == appId). */
     val uids: Map<Int, UidStats>,
+    val signal: SignalTimes? = null,
 )
+
+/** Time on battery by strength of the mobile signal (`sgt`); it stands still while the radio is off. */
+data class SignalTimes(
+    /** No signal, or an unknown one. */
+    val noneMs: Long,
+    val poorMs: Long,
+    /** All levels together, the two above included. */
+    val totalMs: Long,
+) {
+    val weakMs: Long get() = noneMs + poorMs
+}
 
 data class BatteryLine(
     val startCount: Long?, val batteryRealtimeMs: Long, val batteryUptimeMs: Long,

@@ -129,4 +129,24 @@ class CheckinParserTest {
         assertNull(bt!!.startCount)
         assertNull(bt.screenDozeMs)
     }
+
+    @Test
+    fun timesPerSignalStrength() {
+        val d = CheckinParser.parse("9,0,i,vers,36\n9,0,l,sgt,60000,120000,300000,400000,500000\n")
+        val signal = d.current!!.signal!!
+        assertEquals(SignalTimes(60_000, 120_000, 1_380_000), signal)
+        assertEquals(180_000L, signal.weakMs)
+    }
+
+    @Test
+    fun brokenSignalLinesAreDropped() {
+        val d = CheckinParser.parse("9,0,i,vers,36\n9,0,l,sgt,1,2,3,4\n9,0,l,sgt,1,-2,3,4,5\n")
+        assertEquals(2, d.droppedLines)
+        assertNull(d.current!!.signal)
+    }
+
+    @Test
+    fun noSignalLineNoSignalTimes() {
+        assertNull(CheckinParser.parse("9,0,i,vers,36\n").current!!.signal)
+    }
 }

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.core.analysis
 
+import de.wg.metron.core.checkin.SignalTimes
+
 /**
  * Turns snapshots into the values of one range. With DEEP the checkin counters are cumulative since the last
  * full charge, so a range is either the newest snapshot (since charge) or the sum of differences of
@@ -237,6 +239,10 @@ internal object Windows {
             powerSource = b.powerSource,
             appsMah = minus(b.appsMah, a.appsMah),
             drainMah = if (b.drainMah != null && a.drainMah != null) (b.drainMah - a.drainMah).coerceAtLeast(0.0) else null,
+            signal = if (b.signal != null && a.signal != null) SignalTimes(
+                (b.signal.noneMs - a.signal.noneMs).coerceAtLeast(0L), (b.signal.poorMs - a.signal.poorMs).coerceAtLeast(0L),
+                (b.signal.totalMs - a.signal.totalMs).coerceAtLeast(0L),
+            ) else null,
         )
     }
 
@@ -254,6 +260,10 @@ internal object Windows {
         powerSource = b.powerSource,
         appsMah = merge(a.appsMah, b.appsMah, Double::plus),
         drainMah = if (a.drainMah != null && b.drainMah != null) a.drainMah + b.drainMah else null,
+        // A step without them lacks its total time too, so the share of the others stays right.
+        signal = if (a.signal != null && b.signal != null) SignalTimes(
+            a.signal.noneMs + b.signal.noneMs, a.signal.poorMs + b.signal.poorMs, a.signal.totalMs + b.signal.totalMs,
+        ) else a.signal ?: b.signal,
     )
 
     private fun <V> merge(a: Map<String, V>, b: Map<String, V>, add: (V, V) -> V): Map<String, V> =

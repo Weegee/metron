@@ -2,6 +2,7 @@
 package de.wg.metron.core.analysis
 
 import de.wg.metron.core.analysis.Fixtures.HOUR
+import de.wg.metron.core.checkin.SignalTimes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -295,5 +296,27 @@ class WindowsTest {
         // Statistics older than this start of the phone: their age leaves out the time switched off.
         val older = aged(start + 5 * HOUR, 3 * HOUR, HOUR, 3, 2 * HOUR, 1_000)
         assertEquals(start, periodStart(older))
+    }
+
+    private fun SnapshotData.signal(none: Long, poor: Long, total: Long) =
+        copy(device = device!!.copy(signal = SignalTimes(none, poor, total)))
+
+    @Test
+    fun signalTimesAreDifferences() {
+        val snaps = listOf(
+            deep(start, start - HOUR, HOUR, 1_000).signal(100, 200, 1_000),
+            deep(start + HOUR, start - HOUR, 2 * HOUR, 2_000).signal(150, 500, 3_000),
+        )
+        assertEquals(SignalTimes(50, 300, 2_000), Windows.sumOfDifferences(snaps)!!.first.signal)
+    }
+
+    @Test
+    fun aStepWithoutSignalTimesLeavesTheSumOfTheOthers() {
+        val snaps = listOf(
+            deep(start, start - HOUR, HOUR, 1_000),
+            deep(start + HOUR, start - HOUR, 2 * HOUR, 2_000).signal(100, 200, 1_000),
+            deep(start + 2 * HOUR, start - HOUR, 3 * HOUR, 3_000).signal(150, 500, 3_000),
+        )
+        assertEquals(SignalTimes(50, 300, 2_000), Windows.sumOfDifferences(snaps)!!.first.signal)
     }
 }

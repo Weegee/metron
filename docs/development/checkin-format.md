@@ -44,7 +44,8 @@ the current one.
 | `cpu` | 5070 | userTime, systemTime, 0 | CPU per app |
 | `pr` | 5139 | "processName", userTime, systemTime, foregroundTime, starts, anrs, crashes | parsed, not used |
 | `wua` | 5154 | alarmName, count | wake-up alarms per app |
-| `dsd`, `dtr`, `csd`, `ctr`, `h`, `br`, `sgt` and the rest | | | ignored in 0.1.0 |
+| `sgt` | 4609 | time per signal strength of the mobile network: none or unknown, poor, moderate, good, great | time with weak reception; stands still in airplane mode |
+| `dsd`, `dtr`, `csd`, `ctr`, `h`, `br` and the rest | | | ignored |
 
 ## Limits of the parser
 

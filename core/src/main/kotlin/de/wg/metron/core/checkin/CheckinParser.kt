@@ -86,6 +86,7 @@ private class UidBuilder(val uid: Int) {
 
 private class BlockBuilder(val version: Int?) {
     val packages = LinkedHashMap<Int, MutableList<String>>()
+    var signal: SignalTimes? = null
     var battery: BatteryLine? = null
     var misc: MiscLine? = null
     var discharge: DischargeLine? = null
@@ -104,12 +105,12 @@ private class BlockBuilder(val version: Int?) {
         battery = battery, misc = misc, discharge = discharge, powerSummary = powerSummary,
         componentPowerMah = components.toMap(), globalNetwork = network,
         kernelWakelocks = kernelWakelocks.toList(), wakeupReasons = wakeupReasons.toList(),
-        uids = uids.mapValues { it.value.build() },
+        uids = uids.mapValues { it.value.build() }, signal = signal,
     )
 }
 
 private val KNOWN_TYPES = setOf(
-    "vers", "uid", "bt", "gn", "m", "dc", "kwl", "wr", "pws", "pwi", "nt", "wfl", "awl", "wl",
+    "vers", "uid", "bt", "gn", "sgt", "m", "dc", "kwl", "wr", "pws", "pwi", "nt", "wfl", "awl", "wl",
     "sy", "jb", "sr", "fg", "fgs", "st", "cpu", "pr", "wua",
 )
 
@@ -168,6 +169,12 @@ private class ParseState {
                     screenOffRealtimeMs = f.long(6), screenOffUptimeMs = f.long(7), estimatedCapacityMah = f.long(8),
                     minLearnedCapacityUah = f.optLong(9), maxLearnedCapacityUah = f.optLong(10), screenDozeMs = f.optLong(11),
                 )
+            }
+            "sgt" -> {
+                f.require(5)
+                val levels = (0 until f.size).map { f.long(it) }
+                if (levels.any { it < 0 }) throw BadLine()
+                b.signal = SignalTimes(levels[0], levels[1], levels.sum())
             }
             "gn" -> {
                 f.require(4)
