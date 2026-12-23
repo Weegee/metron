@@ -11,6 +11,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.semantics.SemanticsActions
@@ -164,5 +165,23 @@ class ChangeNavigationTest {
         tap(text(R.string.access_close))
         waitFor(text(R.string.advice_done))
         compose.onNodeWithText(text(R.string.change_data_off)).assertDoesNotExist()
+    }
+
+    @Test
+    fun aClosedSheetOffersTheChangeAgainAfterAFailure() {
+        ask()
+        phone.shizuku = false
+        tap(text(R.string.change_do_data))
+        waitFor(text(R.string.change_problem_shizuku))
+        tap(text(R.string.access_close))
+        waitFor(text(R.string.advice_done))
+        compose.onNodeWithText(text(R.string.change_data_off)).assertDoesNotExist()
+
+        phone.shizuku = true
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
+            .performSemanticsAction(SemanticsActions.Dismiss)
+        compose.waitForIdle()
+        compose.onNodeWithText(row).performClick()
+        waitFor(text(R.string.change_data_off))
     }
 }

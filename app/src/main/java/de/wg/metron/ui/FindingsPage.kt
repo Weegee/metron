@@ -107,6 +107,8 @@ fun FindingsPage(
     // After a change that failed, the sheet offers the way over the settings page.
     var failed by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(problem) { if (problem) failed = opened }
+    // Only for as long as this sheet is open: once Shizuku runs again, the button is back.
+    LaunchedEffect(opened) { if (opened == null) failed = null }
     LaunchedEffect(closeSheet) {
         if (!closeSheet) return@LaunchedEffect
         opened = null
