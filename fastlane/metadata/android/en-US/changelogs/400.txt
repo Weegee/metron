@@ -1,0 +1,5 @@
+• New: tips for your phone, such as settings that cost power, with what you lose and a button to the settings page
+• Change a setting and Metron says after 7 days whether your own days show a difference
+• An app's page now shows its recommendations
+• More recommendations, for example for apps you have not used for 4 weeks
+• Fixed: Metron no longer recommends to stop Google Play services or other apps that deliver messages

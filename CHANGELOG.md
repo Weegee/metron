@@ -4,7 +4,7 @@ All notable changes to Metron are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.4.0 - 2026-12-23
 
 - The Findings page has **For your phone**: settings that could save battery on this phone, with an estimate where a
   measurement shows one, what you lose and a button to the settings page. **Fine as it is** hides a tip.

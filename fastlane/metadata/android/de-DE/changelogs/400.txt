@@ -1,0 +1,5 @@
+• Neu: Tipps für dein Handy, etwa Einstellungen, die Strom kosten, mit Nachteil und Knopf zur Einstellung
+• Änderst du eine Einstellung, sagt Metron nach 7 Tagen, ob deine eigenen Tage einen Unterschied zeigen
+• Die Seite einer App zeigt jetzt ihre Empfehlungen
+• Mehr Empfehlungen, etwa für Apps, die du 4 Wochen nicht benutzt hast
+• Behoben: Metron rät nicht mehr, Google-Play-Dienste oder andere Apps zu beenden, die Nachrichten zustellen

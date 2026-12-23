@@ -39,8 +39,9 @@ or data in the background after you confirm, and takes each change back. A setup
 
 ## 0.4: general advice that fits your phone
 
-Advice for the whole phone, such as screen brightness or refresh rate, only where your own use shows that it helps, with
-an estimate of the saving. What is not proven says so, and Metron measures on your phone whether it helped.
+Released as 0.4.0. Advice for the whole phone, such as screen brightness or refresh rate, only where your own use shows
+that it helps, with an estimate where a measurement shows one. What is not proven says so, and Metron measures on your
+phone whether it helped. An app's page shows the recommendations for that app.
 
 ## What stays
 
