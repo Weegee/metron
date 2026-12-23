@@ -1,8 +1,8 @@
 # Make a release
 
 A release is an APK on a GitHub release, signed by CI. Nobody signs on a laptop. The tag is `vMAJOR.MINOR.PATCH`,
-the same as `metron.versionName` in `gradle.properties` with a `v` in front. The build derives the version code from
-it: MAJOR*10000 + MINOR*100 + PATCH, so 0.1.0 is 100.
+the same as `metron.versionName` in `gradle.properties` with a `v` in front. `metron.versionCode` below it is
+MAJOR*10000 + MINOR*100 + PATCH, so 0.1.0 is 100; the build fails when the two do not match.
 
 ## How it works
 
@@ -35,8 +35,10 @@ and enter the tag; it replaces the assets.
 ## Make a release
 
 1. On `master`, run `make check`. With a phone connected and unlocked, also run `make probe`.
-2. Set `metron.versionName` in `gradle.properties` (Semantic Versioning) and give the top block of `CHANGELOG.md`
-   that version and the date. Commit this as `Release X.Y.Z` and push to `master`.
+2. Set `metron.versionName` and `metron.versionCode` in `gradle.properties` (Semantic Versioning) and give the top block
+   of `CHANGELOG.md` that version and the date. Write the same changes for the stores, at most 500 characters, to
+   `fastlane/metadata/android/en-US/changelogs/CODE.txt` and `de-DE/changelogs/CODE.txt`. Commit this as
+   `Release X.Y.Z` and push to `master`.
 3. With that release commit checked out, create the release; this puts the tag on it and starts the workflow. Add
    `--prerelease` for a test release:
 
