@@ -219,8 +219,8 @@ fun MetronNavHost(viewModel: MainViewModel, exporter: Exporter? = null) {
             val key = Uri.decode(entry.arguments?.getString("key").orEmpty())
             val detail by remember(key) { viewModel.appDetail(key) }.collectAsState(null)
             detail?.let {
-                val target = remember(key) { AppSettings.target(context, key) }
-                AppDetailScreen(it, { nav.navigateUp() }, { accessOpen = true }, { pkg -> AppSettings.open(context, pkg) }, target)
+                val pages = remember(key, it.isProtected, it.findings) { detailPages(context, it) }
+                AppDetailScreen(it, { nav.navigateUp() }, { accessOpen = true }, { page -> AppSettings.open(context, page, key) }, pages)
             }
         }
         composable(Routes.SYSTEM) { entry ->

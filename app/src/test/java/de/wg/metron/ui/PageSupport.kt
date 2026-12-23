@@ -6,6 +6,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import de.wg.metron.core.advice.page
 import org.robolectric.Shadows.shadowOf
 
 /** The pages with nothing to do on a tap, for tests and renders. */
@@ -27,8 +28,11 @@ fun Battery(state: StartUiState) = BatteryPage(state, PageActions()) {}
 fun Settings(state: StartUiState) = SettingsPage(state, {}, {}, {}, {}, {})
 
 @Composable
-fun AdviceSheetOf(index: Int) = Sheet {
-    AdviceSheet(UiFixtures.advice.advice[index], Format(LocalContext.current), UiFixtures.now, {}, {}, {}, {})
+fun AdviceSheetOf(index: Int) = AdviceSheetOf(UiFixtures.advice.advice[index])
+
+@Composable
+fun AdviceSheetOf(a: AdviceUi) = Sheet {
+    AdviceSheet(a, Format(LocalContext.current), UiFixtures.now, {}, {}, {}, {}, a.advice.page) {}
 }
 
 /** Installs invented apps: one that is not installed counts as removed and gets no recommendation. */

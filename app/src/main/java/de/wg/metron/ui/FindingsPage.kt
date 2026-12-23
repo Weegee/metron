@@ -45,6 +45,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import de.wg.metron.core.advice.FollowResult
 import de.wg.metron.core.advice.Metric
+import de.wg.metron.core.advice.FixPage
+import de.wg.metron.core.advice.page
 import de.wg.metron.core.advice.Rule
 import de.wg.metron.core.advice.Span
 import de.wg.metron.R
@@ -151,12 +153,16 @@ fun FindingsPage(
         when (shown) {
             is Entry.Advised -> shown.a.let { a ->
                 val finding = a.finding
+                val pkg = a.advice.subject.takeIf { it != SYSTEM_SUBJECT && !it.startsWith("uid:") }
+                val page = remember(a) { AppSettings.page(context, a.advice.page, pkg) }
                 AdviceSheet(
                     a, format, state.nowMs,
                     onDone = { away { advice.follow(a) } },
                     onFine = { away { if (finding != null) onFine(finding) else advice.fine(a) } },
                     onHide = { away { if (finding != null) onHide(finding) else advice.hide(a) } },
                     onMore = { close { advice.more(a.advice.subject) } },
+                    page = page,
+                    onOpenPage = { AppSettings.open(context, a.advice.page, pkg) },
                 )
             }
             is Entry.Bare -> FindingSheet(
@@ -256,6 +262,7 @@ private fun Bar(name: String, value: String, part: Float, color: Color) {
 @Composable
 internal fun AdviceSheet(
     a: AdviceUi, format: Format, nowMs: Long, onDone: () -> Unit, onFine: () -> Unit, onHide: () -> Unit, onMore: () -> Unit,
+    page: FixPage?, onOpenPage: () -> Unit,
 ) {
     val advice = a.advice
     SheetBody {
@@ -292,10 +299,16 @@ internal fun AdviceSheet(
         adviceBasis(advice)?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        if (page != null) Text(fixHint(advice, page), style = MaterialTheme.typography.bodyMedium)
         Column {
-            Button(onClick = onDone, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.advice_done)) }
-            Text(stringResource(R.string.advice_done_note), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (page != null) {
+                Button(onClick = onOpenPage, modifier = Modifier.heightIn(min = 48.dp)) { Text(fixButton(page, a.name)) }
+                SheetButton(R.string.advice_done, onDone)
+            } else {
+                Button(onClick = onDone, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.advice_done)) }
+                Text(stringResource(R.string.advice_done_note), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             SheetButton(R.string.findings_fine, onFine)
             SheetButton(
                 when (advice.span) {

@@ -509,6 +509,7 @@ class MainViewModel(
             findings = s.findings.filter { it.key == key },
             service = s.services[key],
             restricted = live.backgroundRestricted(key) == true,
+            isProtected = isProtected(key, app?.packages),
             powerSource = s.report?.powerSource,
             timeline = s.sinceMs?.let { TimelineBuilder.forApp(data, it, key, s.health?.capacityMah) },
             wakelockCount = if (s.level == Level.DEEP && own.isNotEmpty()) own.sumOf { it.wakelockCount } else null,

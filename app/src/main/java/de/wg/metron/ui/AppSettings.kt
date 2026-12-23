@@ -5,35 +5,61 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.provider.Settings
 import androidx.core.content.edit
-import androidx.core.net.toUri
+import de.wg.metron.core.advice.FixPage
 import de.wg.metron.core.analysis.FindingKind
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-/** Which page of the system settings the button in the app detail opens. */
-enum class SettingsTarget { BATTERY, APP_INFO, NONE }
-
-/** The settings page of one app: its battery page where the phone has one, else the app info. */
+/** The settings page a recommendation names, or the next best where the phone lacks it. */
 object AppSettings {
     /** Android Settings opens the battery page of one app with this action; the SDK does not list it. */
     const val ACTION_APP_BATTERY = "android.settings.VIEW_ADVANCED_POWER_USAGE_DETAIL"
 
-    private fun battery(pkg: String) = Intent(ACTION_APP_BATTERY, "package:$pkg".toUri())
-    private fun appInfo(pkg: String) = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$pkg".toUri())
+    /** Not in the SDK either. */
+    const val ACTION_WIFI_CALLING = "android.settings.WIFI_CALLING_SETTINGS"
 
-    /** NONE for an app that is not installed. */
-    fun target(context: Context, pkg: String): SettingsTarget = try {
-        context.packageManager.getApplicationInfo(pkg, PackageManager.ApplicationInfoFlags.of(0))
-        if (battery(pkg).resolveActivity(context.packageManager) != null) SettingsTarget.BATTERY else SettingsTarget.APP_INFO
-    } catch (_: PackageManager.NameNotFoundException) {
-        SettingsTarget.NONE
+    private val APP_PAGES = setOf(FixPage.APP_BATTERY, FixPage.APP_DATA, FixPage.APP_INFO)
+
+    private fun packageUri(pkg: String) = Uri.fromParts("package", pkg, null)
+
+    private fun intents(page: FixPage, pkg: String?): List<Intent> = when (page) {
+        FixPage.APP_BATTERY -> listOfNotNull(pkg?.let { Intent(ACTION_APP_BATTERY, packageUri(it)) })
+        FixPage.APP_DATA ->
+            listOfNotNull(pkg?.let { Intent(Settings.ACTION_IGNORE_BACKGROUND_DATA_RESTRICTIONS_SETTINGS, packageUri(it)) })
+        FixPage.APP_INFO -> listOfNotNull(pkg?.let { Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri(it)) })
+        FixPage.WIFI_CALLING -> listOf(Intent(ACTION_WIFI_CALLING))
+        FixPage.NETWORK -> listOf(Intent(Settings.ACTION_WIRELESS_SETTINGS), Intent(Settings.ACTION_NETWORK_OPERATOR_SETTINGS))
     }
 
-    fun open(context: Context, pkg: String) {
-        if (target(context, pkg) == SettingsTarget.BATTERY && start(context, battery(pkg))) return
-        openOrSettings(context, appInfo(pkg))
+    /** [wanted] and what stands in for it, best first. */
+    private fun chain(wanted: FixPage): List<FixPage> = when (wanted) {
+        FixPage.APP_BATTERY, FixPage.APP_DATA -> listOf(wanted, FixPage.APP_INFO)
+        FixPage.WIFI_CALLING -> listOf(wanted, FixPage.NETWORK)
+        FixPage.APP_INFO, FixPage.NETWORK -> listOf(wanted)
+    }
+
+    private fun installed(context: Context, pkg: String) = try {
+        context.packageManager.getApplicationInfo(pkg, PackageManager.ApplicationInfoFlags.of(0))
+        true
+    } catch (_: PackageManager.NameNotFoundException) {
+        false
+    }
+
+    /** The page that opens for [wanted]: the next best where the phone lacks it, null for an app that is not installed. */
+    fun page(context: Context, wanted: FixPage, pkg: String?): FixPage? {
+        if (wanted in APP_PAGES && (pkg == null || !installed(context, pkg))) return null
+        return chain(wanted).firstOrNull { page ->
+            intents(page, pkg).any { it.resolveActivity(context.packageManager) != null }
+        } ?: chain(wanted).last()
+    }
+
+    /** Opens [wanted] or the next best page; without any the settings open at their start, else nothing happens. */
+    fun open(context: Context, wanted: FixPage, pkg: String?) {
+        if (chain(wanted).any { page -> intents(page, pkg).any { start(context, it) } }) return
+        start(context, Intent(Settings.ACTION_SETTINGS))
     }
 
     /** The page where usage access is allowed. */

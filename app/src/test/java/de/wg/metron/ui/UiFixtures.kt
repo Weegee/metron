@@ -231,6 +231,9 @@ object UiFixtures {
         id, metric, Rule.MORE_DATA, null, subject, name, subject, java.time.LocalDate.of(2026, 12, 12), result,
     )
 
+    /** A recommendation to restrict an app: its sheet opens the battery page. */
+    val restrict = advice(Span.TODAY, Rule.FINDING, "org.example.pods", Metric.JOBS, 420.0, 40.0, "LibrePods")
+
     /** One recommendation per span, one action that helped and one still being measured. */
     val advice = deep.copy(
         advice = listOf(

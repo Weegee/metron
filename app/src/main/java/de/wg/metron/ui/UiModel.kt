@@ -172,6 +172,8 @@ data class AppDetailUi(
     val wakelockCount: Long?,
     val service: ServiceState? = null,
     val restricted: Boolean = false,
+    /** It has to keep running: only its app info is offered. */
+    val isProtected: Boolean = false,
     val powerSource: PowerSource? = null,
     val nameKind: NameKind = NameKind.INSTALLED,
     val iconPackage: String? = app?.packages?.firstOrNull() ?: key.takeUnless { it.startsWith("uid:") },

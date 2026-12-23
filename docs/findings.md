@@ -29,6 +29,9 @@ opens a sheet with these answers:
 - **Hide**: today's until the phone comes off the charger the next time, a week's for 7 days, a longer one for 4
   weeks. Today's returns earlier when it gets twice as bad; below the list the page says how many are hidden.
 
+- **Open ... page**: the sheet opens the settings page that fits the recommendation, and the next best one where the
+  phone lacks it. There you change the setting yourself, then come back and tap **Done, measure again**.
+
 **Undo** takes an answer back. The answers only change what the app shows: the [export](export.md) still names every
 finding.
 

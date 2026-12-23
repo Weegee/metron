@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.ui
 
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +35,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.wg.metron.R
+import de.wg.metron.core.advice.FixPage
+import de.wg.metron.core.advice.page
+import de.wg.metron.core.analysis.SYSTEM_PACKAGE
 import de.wg.metron.core.analysis.AppReport
 import de.wg.metron.core.analysis.Level
 import de.wg.metron.data.ServiceState
@@ -48,8 +52,8 @@ fun AppDetailScreen(
     detail: AppDetailUi,
     onBack: () -> Unit,
     onOpenAccess: () -> Unit,
-    onOpenSettings: (String) -> Unit,
-    settings: SettingsTarget = SettingsTarget.BATTERY,
+    onOpenSettings: (FixPage) -> Unit,
+    pages: List<FixPage> = listOf(FixPage.APP_BATTERY),
 ) {
     Scaffold(topBar = {
         TopAppBar(
@@ -139,9 +143,7 @@ fun AppDetailScreen(
                     })
                 }
                 if (detail.level != Level.DEEP) LockedRow(stringResource(R.string.locked_app_values), onOpenAccess)
-                if (settings != SettingsTarget.NONE && detail.nameKind == NameKind.INSTALLED && !detail.key.startsWith("uid:") && detail.key != de.wg.metron.core.analysis.SYSTEM_PACKAGE) {
-                    SettingsButton(detail, settings) { onOpenSettings(detail.key) }
-                }
+                if (pages.isNotEmpty() && ownSettings(detail)) SettingsButtons(detail, pages, onOpenSettings)
             }
         }
     }
@@ -161,21 +163,38 @@ private fun serviceValue(service: ServiceState?, totalMs: Long, nowMs: Long, for
     null -> if (totalMs < 60_000) null else format.duration(totalMs)
 }
 
-/** The button says which page opens, the lines below what can be changed there and what cannot. */
+private fun ownSettings(detail: AppDetailUi) =
+    detail.nameKind == NameKind.INSTALLED && !detail.key.startsWith("uid:") && detail.key != SYSTEM_PACKAGE
+
+/** The pages that help with this app: its battery page and those its findings point to, each once. */
+internal fun detailPages(context: Context, detail: AppDetailUi): List<FixPage> {
+    if (!ownSettings(detail)) return emptyList()
+    val wanted = if (detail.isProtected) {
+        listOf(FixPage.APP_INFO)
+    } else {
+        listOf(FixPage.APP_BATTERY) + detail.findings.map { it.kind.page }
+            .filter { it == FixPage.APP_BATTERY || it == FixPage.APP_DATA || it == FixPage.APP_INFO }
+    }
+    return wanted.mapNotNull { AppSettings.page(context, it, detail.key) }.distinct()
+}
+
+/** Each button says which page opens, the line below what can be changed there; what cannot comes once at the end. */
 @Composable
-private fun SettingsButton(detail: AppDetailUi, target: SettingsTarget, onClick: () -> Unit) {
-    val battery = target == SettingsTarget.BATTERY
+private fun SettingsButtons(detail: AppDetailUi, pages: List<FixPage>, onOpen: (FixPage) -> Unit) {
     val service = detail.service != null || (detail.app?.foregroundServiceMs ?: 0) > 0
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(onClick = onClick) {
-            Text(stringResource(if (battery) R.string.detail_open_battery_settings else R.string.detail_open_app_info))
+        pages.forEach { page ->
+            val (button, hint) = when (page) {
+                FixPage.APP_BATTERY -> R.string.detail_open_battery_settings to R.string.detail_hint_battery
+                FixPage.APP_DATA -> R.string.detail_open_data to R.string.detail_hint_data
+                else -> R.string.detail_open_app_info to R.string.detail_hint_app_info
+            }
+            OutlinedButton(onClick = { onOpen(page) }) { Text(stringResource(button)) }
+            Text(stringResource(hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        val hints = listOfNotNull(
-            stringResource(if (battery) R.string.detail_hint_battery else R.string.detail_hint_app_info),
-            if (service) stringResource(R.string.detail_hint_service) else null,
-        )
-        hints.forEach {
-            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (service) {
+            Text(stringResource(R.string.detail_hint_service), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
