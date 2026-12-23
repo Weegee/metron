@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Metron</string>
 
     <!-- Export (Markdown report) -->
@@ -121,7 +121,7 @@
     <string name="row_service_ended">ran until %1$s</string>
     <string name="row_background_data">%1$s mobile data in the background</string>
     <string name="row_active">%1$s active</string>
-    <string name="list_empty">No app was active in this section.</string>
+    <string name="list_empty">No app was active in this period.</string>
     <string name="locked_deep_title">Deep values missing</string>
     <string name="locked_deep_text">See how much each app computes, how long it keeps the phone awake and its share of the battery. Tap to see the steps.</string>
     <string name="locked_usage_title">Access missing</string>
@@ -526,7 +526,7 @@
         <item quantity="other">Comparisons with your normal value start in %1$d days.</item>
     </plurals>
     <string name="advice_more_power">%1$s uses %2$s times as much as usual</string>
-    <string name="advice_more_data">%1$s sends %2$s times as much mobile data in the background</string>
+    <string name="advice_more_data">%1$s uses %2$s times as much mobile data in the background as usual</string>
     <string name="advice_always_background">%1$s uses the battery all the time without being open</string>
     <string name="advice_weak_workdays">Often weak reception on workdays</string>
     <string name="advice_weak_weekend">Often weak reception at the weekend</string>
@@ -548,7 +548,7 @@
     <string name="advice_cause_wakeups">Wake-ups</string>
     <string name="advice_cause_jobs">Background jobs</string>
     <string name="advice_cause_scans">Wi-Fi scans</string>
-    <string name="advice_not_screen">You did not use the app longer than usual.</string>
+    <string name="advice_not_screen">Your screen time does not explain it.</string>
     <string name="advice_weak_cost">On those days the mobile network took %1$s of the battery, on the others %2$s.</string>
     <string name="advice_done">Done, measure again</string>
     <string name="advice_done_note">After 7 days, \"Followed\" says whether it helped.</string>
@@ -575,4 +575,7 @@
     <string name="advice_cause_share">Share of battery use</string>
     <string name="advice_cause_radio">Mobile radio active</string>
     <string name="advice_cause_weak">Weak reception</string>
+
+    <!-- Read by TalkBack for the area beside a sheet, in place of the text Compose brings along. -->
+    <string name="close_sheet" tools:override="true" tools:ignore="UnusedResources">Close</string>
 </resources>

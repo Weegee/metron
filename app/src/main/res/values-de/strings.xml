@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Metron</string>
 
     <!-- Export (Markdown report) -->
@@ -121,7 +121,7 @@
     <string name="row_service_ended">lief bis %1$s</string>
     <string name="row_background_data">%1$s mobile Daten im Hintergrund</string>
     <string name="row_active">%1$s aktiv</string>
-    <string name="list_empty">In diesem Abschnitt war keine App aktiv.</string>
+    <string name="list_empty">In diesem Zeitraum war keine App aktiv.</string>
     <string name="locked_deep_title">Tiefe Werte fehlen</string>
     <string name="locked_deep_text">So siehst du, wie viel jede App rechnet, wie lange sie das Handy wach hält und welchen Anteil am Akku sie hat. Tippe für die Schritte.</string>
     <string name="locked_usage_title">Zugang fehlt</string>
@@ -483,7 +483,7 @@
     <string name="ring_locked">Die Aufteilung braucht tiefe Werte.</string>
     <string name="settings_days_title">Tageswerte behalten</string>
     <string name="settings_days_value">%1$s, etwa %2$s</string>
-    <string name="settings_days_value_unknown">%1$s, Speicherbedarf nach dem ersten Tag</string>
+    <string name="settings_days_value_unknown">%1$s, Speicherbedarf nach dem ersten Tag bekannt</string>
     <string name="days_dialog_text">Daran misst Metron, was auf deinem Handy normal ist.</string>
     <string name="days_dialog_about">etwa %1$s</string>
     <string name="days_dialog_shorter">Werte vor dem %1$s werden gelöscht.</string>
@@ -526,14 +526,14 @@
         <item quantity="other">Vergleiche mit deinem Normalwert gibt es in %1$d Tagen.</item>
     </plurals>
     <string name="advice_more_power">%1$s braucht %2$s-mal so viel wie sonst</string>
-    <string name="advice_more_data">%1$s nutzt im Hintergrund %2$s-mal so viel mobile Daten</string>
+    <string name="advice_more_data">%1$s nutzt im Hintergrund %2$s-mal so viel mobile Daten wie sonst</string>
     <string name="advice_always_background">%1$s braucht dauernd Akku, ohne offen zu sein</string>
     <string name="advice_weak_workdays">An Werktagen oft schwacher Empfang</string>
     <string name="advice_weak_weekend">Am Wochenende oft schwacher Empfang</string>
     <string name="advice_weak_all">Oft schwacher Empfang</string>
     <string name="advice_action_stop">%1$s beenden</string>
     <string name="advice_action_service">Dienst in %1$s beenden</string>
-    <string name="advice_action_location">%1$s Standort nur bei Nutzung erlauben</string>
+    <string name="advice_action_location">Standort für %1$s nur bei Nutzung erlauben</string>
     <string name="advice_action_data">Hintergrunddaten für %1$s ausschalten</string>
     <string name="advice_action_restrict">Akkunutzung von %1$s einschränken</string>
     <string name="advice_action_wifi_calling">WLAN-Telefonie einschalten</string>
@@ -548,7 +548,7 @@
     <string name="advice_cause_wakeups">Wecken</string>
     <string name="advice_cause_jobs">Hintergrundaufgaben</string>
     <string name="advice_cause_scans">WLAN-Suchen</string>
-    <string name="advice_not_screen">Du hast die App nicht länger benutzt als sonst.</string>
+    <string name="advice_not_screen">Deine Bildschirmzeit erklärt das nicht.</string>
     <string name="advice_weak_cost">An diesen Tagen brauchte Mobilfunk %1$s des Akkus, an den anderen %2$s.</string>
     <string name="advice_done">Erledigt, nachmessen</string>
     <string name="advice_done_note">Nach 7 Tagen steht unter „Befolgt“, ob es geholfen hat.</string>
@@ -575,4 +575,7 @@
     <string name="advice_cause_share">Anteil am Akkuverbrauch</string>
     <string name="advice_cause_radio">Mobilfunk aktiv</string>
     <string name="advice_cause_weak">Schwacher Empfang</string>
+
+    <!-- Read by TalkBack for the area beside a sheet, in place of the text Compose brings along. -->
+    <string name="close_sheet" tools:override="true" tools:ignore="UnusedResources">Schließen</string>
 </resources>
