@@ -22,6 +22,8 @@ All notable changes to Metron are listed here. The format follows
 - Metron itself does less in the background: no WorkManager, fewer usage events, and hardly any readings while the
   battery rests on the charger.
 - The wheel at the top turns only when you pull down, and recommendations no longer vanish for a moment on return.
+- Fixed: trying a change again after it broke off keeps the setting the app had at first.
+- Fixed: a change can be taken back even when Metron does not understand the current setting.
 
 ## 0.2.0 - 2026-12-23
 

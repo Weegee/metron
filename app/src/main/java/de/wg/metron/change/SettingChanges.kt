@@ -36,17 +36,25 @@ class SettingChanges(
     fun sharing(packageName: String): List<String> = control.sharing(packageName)
 
     suspend fun restrict(setting: Setting, packageName: String, reaction: ReactionEntity): ChangeResult {
-        val before = when (val reading = control.read(setting, packageName)) {
+        val now = when (val reading = control.read(setting, packageName)) {
             is SettingReading.Unknown ->
                 return if (reading.problem == ChangeProblem.NOT_INSTALLED) ChangeResult.Gone else ChangeResult.Failed(reading.problem)
             is SettingReading.Known -> {
-                if (reading.state == SettingState.RESTRICTED) {
-                    return if (reading.settled) ChangeResult.Already(reading.state) else ChangeResult.Failed(ChangeProblem.UNCLEAR)
-                }
+                if (reading.state == SettingState.RESTRICTED && !reading.settled) return ChangeResult.Failed(ChangeProblem.UNCLEAR)
                 reading.state
             }
         }
+        val before: SettingState
         val id = try {
+            // A change that broke off may have run in part: only its row still knows how the setting was at first.
+            val unfinished = repository.changes.observeOpen().first()
+                .firstOrNull { it.setting == setting.name && it.packageName == packageName && it.stateAfter != it.stateWanted }
+            if (now == SettingState.RESTRICTED) {
+                unfinished ?: return ChangeResult.Already(now)
+                repository.finishChange(unfinished.id, now.name, reaction)
+                return ChangeResult.Done(now)
+            }
+            before = SettingState.entries.firstOrNull { it.name == unfinished?.stateBefore } ?: now
             repository.startChange(
                 SettingChangeEntity(
                     setting = setting.name, packageName = packageName, atMs = clock(), stateBefore = before.name,
@@ -54,7 +62,7 @@ class SettingChanges(
                 ),
             )
         } catch (_: SQLiteException) {
-            return ChangeResult.Failed(ChangeProblem.NOT_SAVED)
+            return ChangeResult.Failed(ChangeProblem.NOT_STARTED)
         }
         // Once a command ran, the change is seen through, also when the screen is left.
         return withContext(NonCancellable) {

@@ -557,6 +557,8 @@
     <string name="fix_hint_via_battery">Auf der Seite dann unter Akku %1$s ausschalten.</string>
     <string name="fix_hint_via_data">Auf der Seite dann unter Mobile Daten %1$s ausschalten.</string>
     <string name="fix_hint_via_battery_on">Auf der Seite dann unter Akku %1$s einschalten.</string>
+    <string name="fix_hint_unrestricted">Auf der Seite dann %1$s einschalten, auf den Namen tippen und „Uneingeschränkt“ wählen.</string>
+    <string name="fix_hint_via_battery_unrestricted">Auf der Seite dann unter Akku %1$s einschalten, auf den Namen tippen und „Uneingeschränkt“ wählen.</string>
     <string name="fix_hint_via_data_on">Auf der Seite dann unter Mobile Daten %1$s einschalten.</string>
     <string name="fix_hint_network">Auf der Seite dann WLAN oder den Flugmodus einschalten.</string>
     <string name="fix_label_background">„Hintergrundnutzung zulassen“</string>
@@ -582,6 +584,7 @@
     <string name="change_state_restricted">eingeschränkt</string>
     <string name="change_state_on">an</string>
     <string name="change_state_off">aus</string>
+    <string name="change_state_unknown">unbekannt</string>
     <string name="change_lost_use">Nachrichten, Wecker und Erinnerungen der App kommen verspätet oder gar nicht, solange sie zu ist. Schränke keine App ein, die vor Gefahren für Gesundheit oder Sicherheit warnt, etwa beim Blutzucker.\n\nWidget und Abgleich stehen still.</string>
     <string name="change_lost_data">Ohne WLAN lädt die App nichts, solange sie zu ist.</string>
     <string name="change_back_how">Jederzeit unter Hinweise › Befolgt. Nach 7 Tagen steht dort auch ein vorläufiges Ergebnis, nach 28 das volle.</string>
@@ -607,7 +610,8 @@
     <string name="change_problem_unclear">Metron versteht die aktuelle Einstellung nicht und hat nichts geändert. Stell sie selbst auf der Einstellungsseite um.</string>
     <string name="change_problem_not_kept">Android hat die Änderung nicht übernommen. Alles ist wie vorher. Stell es selbst auf der Einstellungsseite um.</string>
     <string name="change_problem_not_back">Android meldet noch eine andere Einstellung als vorher. Versuch es noch einmal, oder stell es selbst auf der Einstellungsseite um.</string>
-    <string name="change_problem_not_saved">Der Speicher ist voll, darum konnte Metron die Änderung nicht notieren. Schaff Platz und sieh dann unter „Befolgt“ nach.</string>
+    <string name="change_problem_not_started">Der Speicher ist voll, darum konnte Metron die Änderung nicht notieren und hat nichts geändert. Schaff Platz und versuch es noch einmal.</string>
+    <string name="change_problem_not_saved">Der Speicher ist voll, darum konnte Metron nicht notieren, was jetzt gilt. Schaff Platz und sieh dann unter „Befolgt“ nach.</string>
     <string name="change_problem_interrupted">Metron konnte nicht nachsehen, was jetzt gilt. Starte Shizuku, falls es nicht mehr läuft, und tippe dann unter „Befolgt“ auf „Zurücknehmen“.</string>
     <string name="change_open_page">Einstellungsseite öffnen</string>
     <string name="advice_hide_week">7 Tage ausblenden</string>
@@ -789,7 +793,7 @@
     <string name="setup_problem_refused">Android hat die Rechte nicht angenommen.</string>
     <string name="setup_problem_switch_xiaomi">Schalte in den Entwickleroptionen %1$s ein und tippe wieder auf „Freischalten“.</string>
     <string name="setup_problem_switch_oppo">Schalte in den Entwickleroptionen %1$s aus, falls es da ist, und tippe wieder auf „Freischalten“.</string>
-    <string name="setup_problem_unclear">Es hat nicht geklappt. Versuch es noch einmal.</string>
+    <string name="setup_problem_unclear">Es hat nicht geklappt. Tippe in Shizuku auf „Start“ und versuch es dann hier noch einmal.</string>
     <string name="setup_help_xiaomi">Nur bei deinem Xiaomi</string>
     <string name="setup_help_xiaomi_text">Ist aus Schritt 3 auch „USB-Debugging (Sicherheits\u00adeinstellungen)“ an? Dafür kann ein Xiaomi-Konto (Mi-Konto) nötig sein.</string>
     <string name="setup_help_no_question">Shizuku fragt nicht, oder es schlägt fehl</string>

@@ -12,6 +12,7 @@ import de.wg.metron.core.advice.Advice
 import de.wg.metron.core.advice.FixPage
 import de.wg.metron.core.advice.Metric
 import de.wg.metron.core.advice.Setting
+import de.wg.metron.core.advice.SettingState
 
 /** The button that opens [page]. */
 @Composable
@@ -42,11 +43,14 @@ internal fun fixHint(advice: Advice, page: FixPage): AnnotatedString {
     return boldName(text, label)
 }
 
-/** What to switch on [page] to set [setting] without Metron; the switch's name is bold. */
+/** What to do on [page] to bring [setting] to [wanted] without Metron; the switch's name is bold. */
 @Composable
-internal fun switchHint(setting: Setting, page: FixPage, off: Boolean): AnnotatedString {
+internal fun switchHint(setting: Setting, page: FixPage, wanted: SettingState): AnnotatedString {
     val data = setting == Setting.BACKGROUND_DATA
+    val off = wanted == SettingState.RESTRICTED
     val text = when {
+        wanted == SettingState.UNRESTRICTED ->
+            if (page != FixPage.APP_INFO) R.string.fix_hint_unrestricted else R.string.fix_hint_via_battery_unrestricted
         page != FixPage.APP_INFO -> if (off) R.string.fix_hint_off else R.string.fix_hint_on
         data -> if (off) R.string.fix_hint_via_data else R.string.fix_hint_via_data_on
         else -> if (off) R.string.fix_hint_via_battery else R.string.fix_hint_via_battery_on

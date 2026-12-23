@@ -59,7 +59,12 @@ fun ChangeDialog(
 ) {
     val back = change.changeId != null
     val working = change.step == ChangeStep.WORKING
-    val offersPage = change.problem != ChangeProblem.PROTECTED && change.problem != ChangeProblem.NOT_SAVED
+    val offersPage = when (change.problem) {
+        ChangeProblem.PROTECTED, ChangeProblem.NOT_STARTED, ChangeProblem.NOT_SAVED -> false
+        // The change waits under Followed to be taken back; a switch to turn off here would say the opposite.
+        ChangeProblem.INTERRUPTED -> back
+        else -> true
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(dismissOnBackPress = !working, dismissOnClickOutside = !working),
@@ -79,7 +84,7 @@ fun ChangeDialog(
                     ChangeStep.PROBLEM -> {
                         Text(stringResource(problemText(change.problem)))
                         if (offersPage && page != null) {
-                            Text(switchHint(change.setting, page, off = change.to == SettingState.RESTRICTED))
+                            Text(switchHint(change.setting, page, change.to))
                         }
                     }
                     ChangeStep.ASK -> Question(change, back)
@@ -129,7 +134,7 @@ private fun Busy(text: Int) {
 
 @Composable
 private fun Question(change: ChangeUi, back: Boolean) {
-    val from = stateName(change.setting, change.from ?: SettingState.ALLOWED)
+    val from = change.from?.let { stateName(change.setting, it) } ?: stringResource(R.string.change_state_unknown)
     val to = stateName(change.setting, change.to)
     val line = stringResource(
         if (change.setting == Setting.BACKGROUND_DATA) R.string.change_data else R.string.change_use, from, to,
@@ -170,6 +175,7 @@ private fun problemText(problem: ChangeProblem?): Int = when (problem) {
     ChangeProblem.PROTECTED -> R.string.change_problem_protected
     ChangeProblem.NOT_KEPT -> R.string.change_problem_not_kept
     ChangeProblem.NOT_TAKEN_BACK -> R.string.change_problem_not_back
+    ChangeProblem.NOT_STARTED -> R.string.change_problem_not_started
     ChangeProblem.NOT_SAVED -> R.string.change_problem_not_saved
     ChangeProblem.INTERRUPTED -> R.string.change_problem_interrupted
     ChangeProblem.UNCLEAR, ChangeProblem.NOT_INSTALLED, null -> R.string.change_problem_unclear

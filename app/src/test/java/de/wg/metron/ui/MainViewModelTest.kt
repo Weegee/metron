@@ -908,6 +908,45 @@ class MainViewModelTest {
         assertEquals(1, state().advice.size)
     }
 
+    /** Android answers something Metron does not know; the way back must not be closed for that. */
+    @Test
+    fun aChangeCanBeTakenBackWhateverAppliesNow() {
+        busyWeek()
+        runBlocking {
+            val id = repository.startChange(SettingChangeEntity(0, "BACKGROUND_USE", "org.example.sync", now, "ALLOWED", "RESTRICTED"))
+            repository.finishChange(id, "RESTRICTED", null)
+        }
+        phone.mode = "something new"
+        val (vm, state) = open()
+        settle { state().changes.isNotEmpty() }
+        vm.askTakeBack(state().changes.single()) { _, _ -> }
+        asked(vm, ChangeStep.ASK)
+        assertNull(vm.change.value!!.from)
+        val results = mutableListOf<ChangeResult>()
+        vm.confirmChange { _, r -> results += r }
+        settle { results.isNotEmpty() }
+        assertEquals(listOf<ChangeResult>(ChangeResult.Done(SettingState.ALLOWED)), results)
+    }
+
+    /** Set back in Android's settings, opened from the question itself. */
+    @Test
+    fun closingAQuestionLooksWhatWasLiftedMeanwhile() {
+        busyWeek()
+        val (vm, state) = open()
+        settle { state().advice.isNotEmpty() }
+        vm.askChange(state().advice.single(), Setting.BACKGROUND_DATA) { _, _ -> }
+        asked(vm, ChangeStep.ASK)
+        vm.confirmChange { _, _ -> }
+        settle { vm.change.value == null && state().changes.singleOrNull()?.certain == true }
+        vm.askTakeBack(state().changes.single()) { _, _ -> }
+        asked(vm, ChangeStep.ASK)
+        phone.blocked = false
+        vm.checkChanges()
+        vm.dismissChange()
+        settle { state().changes.isEmpty() }
+        assertEquals(emptyList<ChangedUi>(), state().changes)
+    }
+
     @Test
     fun theQuestionNamesTheAppsSharingTheAppId() {
         installApps(context, "org.example.store")

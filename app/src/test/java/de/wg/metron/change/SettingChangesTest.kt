@@ -32,6 +32,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -105,6 +106,37 @@ class SettingChangesTest {
         assertNull(row())
     }
 
+    /** The app was exempt, and Metron ended after the first of two commands. */
+    @Test
+    fun aRetryAfterABreakKeepsTheStateBeforeTheFirstTry() {
+        phone.listed = true
+        phone.endsAfter = 1
+        assertEquals(ChangeResult.Failed(ChangeProblem.INTERRUPTED), restrict())
+        phone.shizuku = true
+        phone.endsAfter = -1
+        assertEquals(ChangeResult.Done(RESTRICTED), restrict())
+        val row = open().single()
+        assertEquals("UNRESTRICTED", row.stateBefore)
+        takeBack(row.id)
+        assertTrue(phone.listed)
+        assertEquals("allow", phone.mode)
+    }
+
+    /** Both commands ran, only nobody read it: the retry finds it done and measures from now on. */
+    @Test
+    fun aRetryThatFindsItDoneFinishesTheOpenRow() {
+        phone.endsAfter = 2
+        assertEquals(ChangeResult.Failed(ChangeProblem.INTERRUPTED), restrict())
+        phone.shizuku = true
+        phone.endsAfter = -1
+        phone.writes.clear()
+        assertEquals(ChangeResult.Done(RESTRICTED), restrict())
+        assertEquals(emptyList<CommandId>(), phone.writes)
+        val row = open().single()
+        assertEquals("ALLOWED" to "RESTRICTED", row.stateBefore to row.stateAfter)
+        assertEquals(reactions().single().id, row.reactionId)
+    }
+
     @Test
     fun aMissingAppOrShizukuChangesNothing() {
         installed = false
@@ -126,7 +158,7 @@ class SettingChangesTest {
     @Test
     fun withoutARowNothingRuns() {
         db.openHelper.writableDatabase.execSQL("DROP TABLE setting_change")
-        assertEquals(ChangeResult.Failed(ChangeProblem.NOT_SAVED), restrict())
+        assertEquals(ChangeResult.Failed(ChangeProblem.NOT_STARTED), restrict())
         assertEquals(emptyList<CommandId>(), phone.writes)
     }
 

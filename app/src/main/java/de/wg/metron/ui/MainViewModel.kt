@@ -335,6 +335,8 @@ class MainViewModel(
                 finish(working, takeBackNow(id), onDone)
             } else {
                 asked.value = when {
+                    // Taking back sets what was before, whatever applies now.
+                    problem == ChangeProblem.UNCLEAR && id != null -> question.copy(step = ChangeStep.ASK, others = others)
                     problem != null -> question.copy(step = ChangeStep.PROBLEM, problem = problem)
                     // Set, but Android does not act on it: nothing Metron could ask for.
                     state == question.to && question.changeId == null ->
@@ -377,7 +379,10 @@ class MainViewModel(
     }
 
     fun dismissChange() {
-        if (asked.value?.step != ChangeStep.WORKING) asked.value = null
+        if (asked.value?.step == ChangeStep.WORKING) return
+        asked.value = null
+        // The person may have been to Android's settings while the question stood, and nothing was looked at then.
+        checkChanges()
     }
 
     /** The person set it back in Android's settings; the change asked about no longer counts. */

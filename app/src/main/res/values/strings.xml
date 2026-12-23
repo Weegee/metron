@@ -557,6 +557,8 @@
     <string name="fix_hint_via_battery">Then on that page, under Battery, turn off %1$s.</string>
     <string name="fix_hint_via_data">Then on that page, under mobile data, turn off %1$s.</string>
     <string name="fix_hint_via_battery_on">Then on that page, under Battery, turn on %1$s.</string>
+    <string name="fix_hint_unrestricted">Then on that page, turn on %1$s, tap its name and choose “Unrestricted”.</string>
+    <string name="fix_hint_via_battery_unrestricted">Then on that page, under Battery, turn on %1$s, tap its name and choose “Unrestricted”.</string>
     <string name="fix_hint_via_data_on">Then on that page, under mobile data, turn on %1$s.</string>
     <string name="fix_hint_network">Then on that page, turn on Wi-Fi or airplane mode.</string>
     <string name="fix_label_background">“Allow background usage”</string>
@@ -582,6 +584,7 @@
     <string name="change_state_restricted">restricted</string>
     <string name="change_state_on">on</string>
     <string name="change_state_off">off</string>
+    <string name="change_state_unknown">unknown</string>
     <string name="change_lost_use">Messages, alarms and reminders of the app come late or not at all while it is closed. Do not restrict an app that warns you about health or safety, for example blood sugar.\n\nWidgets and sync stand still.</string>
     <string name="change_lost_data">Without Wi-Fi the app loads nothing while it is closed.</string>
     <string name="change_back_how">Any time under Findings › Followed. After 7 days a provisional result is there too, after 28 days the full one.</string>
@@ -607,7 +610,8 @@
     <string name="change_problem_unclear">Metron does not understand the current setting and changed nothing. Change it yourself on the settings page.</string>
     <string name="change_problem_not_kept">Android did not take over the change. Everything is as before. Change it yourself on the settings page.</string>
     <string name="change_problem_not_back">Android still reports another setting than before. Try again, or change it yourself on the settings page.</string>
-    <string name="change_problem_not_saved">The storage is full, so Metron could not note the change. Free some space, then look under Followed.</string>
+    <string name="change_problem_not_started">The storage is full, so Metron could not note the change and changed nothing. Free some space and try again.</string>
+    <string name="change_problem_not_saved">The storage is full, so Metron could not note what applies now. Free some space, then look under Followed.</string>
     <string name="change_problem_interrupted">Metron could not check what applies now. Start Shizuku if it has stopped, then tap Take back under Followed.</string>
     <string name="change_open_page">Open settings page</string>
     <string name="advice_hide_week">Hide for 7 days</string>
@@ -789,7 +793,7 @@
     <string name="setup_problem_refused">Android did not accept the rights.</string>
     <string name="setup_problem_switch_xiaomi">Turn on %1$s in the developer options, then tap “Unlock” again.</string>
     <string name="setup_problem_switch_oppo">Turn off %1$s in the developer options if it is there, then tap “Unlock” again.</string>
-    <string name="setup_problem_unclear">It did not work. Try again.</string>
+    <string name="setup_problem_unclear">It did not work. Tap “Start” in Shizuku, then try again here.</string>
     <string name="setup_help_xiaomi">Only on your Xiaomi</string>
     <string name="setup_help_xiaomi_text">Is “USB debugging (Security settings)” from step 3 on, too? A Xiaomi account may be needed.</string>
     <string name="setup_help_no_question">Shizuku does not ask, or it fails</string>
