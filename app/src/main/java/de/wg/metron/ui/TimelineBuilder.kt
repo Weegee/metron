@@ -59,7 +59,7 @@ object TimelineBuilder {
             endMs = points.last().timeMs,
             points = points.map { LevelPoint(it.timeMs, it.levelPercent, it.plugged, it.screenOn) },
             lanes = lanes,
-            stepsMs = points.map { it.timeMs },
+            stepsMs = steps(points),
         )
     }
 
@@ -85,7 +85,11 @@ object TimelineBuilder {
         // Only snapshots whose charge has the same source as the latest one: others are not comparable.
         val source = deepPoints.last().device?.powerSource
         // Points with too little behind them have no share: the curve starts where one means something.
-        val shares = deepPoints.filter { source != null && it.device?.powerSource == source }.mapNotNull { p ->
+        // Nor has a snapshot that carries the charge of an earlier one: it says nothing new.
+        val charged = deepPoints.filter { point ->
+            source != null && point.device?.let { it.powerSource == source && !it.chargeCarried } == true
+        }
+        val shares = charged.mapNotNull { p ->
             val device = p.device!!
             val total = Analysis.baseMah(p.uids, device)
             val own = p.uids.filter(::mine).sumOf { it.powerMah }
@@ -109,7 +113,7 @@ object TimelineBuilder {
             add(LaneKind.ALARMS, delta { it.wakeupAlarms } / step, limit = Float.MAX_VALUE)
         }
         val appLanes = lanes.map { (k, v) -> Lane(k, if (k in RELATIVE) relative(v) else v) }
-        val steps = deepPoints.map { it.timeMs }
+        val steps = steps(deepPoints)
         // A curve needs two points: before that the battery level stands above the lanes.
         if (shares.size < 2) return build(deepPoints, fromMs)?.copy(lanes = appLanes, stepsMs = steps)
         val yMax = (shares.maxOf { it.levelPercent } / 10 + 1) * 10
@@ -118,6 +122,13 @@ object TimelineBuilder {
             lanes = appLanes, stepsMs = steps, yMax = yMax.coerceAtMost(100), share = true,
         )
     }
+
+    /**
+     * Where a picked section may begin and end: not at a snapshot that carries the charge of an earlier one, because the
+     * shares of a short section would be far off.
+     */
+    private fun steps(points: List<SnapshotData>): List<Long> =
+        points.filter { it.device?.chargeCarried != true }.map { it.timeMs }
 
     /** Bytes and alarms have no full height of their own: they are measured against the busiest section. */
     private val RELATIVE = setOf(LaneKind.NETWORK, LaneKind.ALARMS)

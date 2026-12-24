@@ -36,6 +36,20 @@ class TimelineBuilderTest {
     }
 
     @Test
+    fun aCarriedChargeIsNoPointOfTheShareAndNoEndOfASection() {
+        val hour = 3_600_000L
+        val carried = snapshot(3 * hour, PowerSource.USAGE, 20.0).let { it.copy(device = it.device!!.copy(chargeCarried = true)) }
+        val timeline = TimelineBuilder.forApp(
+            listOf(snapshot(2 * hour, PowerSource.USAGE, 20.0), carried, snapshot(4 * hour, PowerSource.USAGE, 50.0)), 0, "org.example.sync",
+        )!!
+        assertEquals(listOf(2 * hour, 4 * hour), timeline.points.map { it.timeMs })
+        assertEquals("no end of a section", listOf(2 * hour, 4 * hour), timeline.stepsMs)
+        val whole = TimelineBuilder.build(listOf(snapshot(2 * hour, PowerSource.USAGE, 20.0), carried, snapshot(4 * hour, PowerSource.USAGE, 50.0)), 0)!!
+        assertEquals("its level counts", 3, whole.points.size)
+        assertEquals(2 * hour to 4 * hour, TimelineBuilder.snap(whole, 2 * hour, 3 * hour))
+    }
+
+    @Test
     fun alarmsAreMeasuredAgainstTheBusiestSection() {
         val hour = 3_600_000L
         fun at(h: Int, alarms: Long) = snapshot(h * hour, PowerSource.USAGE, 20.0)

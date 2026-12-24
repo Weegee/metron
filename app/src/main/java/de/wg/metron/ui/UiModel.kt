@@ -32,7 +32,7 @@ data class LaneSegment(val fromMs: Long, val toMs: Long, val share: Float)
 
 data class Lane(val kind: LaneKind, val segments: List<LaneSegment>)
 
-/** Level curve since the charge with the lanes below it; [stepsMs] are the snapshot times a selection snaps to. */
+/** Level curve since the charge with the lanes below it; [stepsMs] are the times a selection snaps to. */
 data class TimelineUi(
     val startMs: Long,
     val endMs: Long,

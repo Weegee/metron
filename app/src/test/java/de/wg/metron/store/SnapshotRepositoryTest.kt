@@ -60,9 +60,11 @@ class SnapshotRepositoryTest {
 
     private var plugged = false
     private var levelPercent = 64
+    private var screenOn = false
+    private var usageReads = 0
 
     private fun battery() = BatteryReading(now, 64, 3_000_000, -200_000, -180_000, 300, 3900, false, 3, 2, 582, false)
-        .copy(plugged = plugged, levelPercent = levelPercent)
+        .copy(plugged = plugged, levelPercent = levelPercent, screenOn = screenOn)
 
     private fun repo(
         access: AccessState, dump: DumpResult = DumpResult.Success(libRePods, DeepSource.ADB_GRANT, 900),
@@ -81,7 +83,7 @@ class SnapshotRepositoryTest {
             readTraffic = { _, _ -> listOf(UidTraffic(10123, 5_000, 7_000, 4_000, 1_000), UidTraffic(1000, 10, 20, 0, 0)) },
             dumpsys = object : DumpsysRunner {
                 override suspend fun batterystatsCheckin() = (checkins.removeFirstOrNull() ?: dump).also { checkinReads++ }
-                override suspend fun batterystatsUsage() = usageDump
+                override suspend fun batterystatsUsage() = usageDump.also { usageReads++ }
             },
             packagesForUid = { if (it == 10123) listOf("org.example.player") else emptyList() },
             lastCheckinFile = lastCheckin,
@@ -260,6 +262,103 @@ class SnapshotRepositoryTest {
         assertEquals(PowerSource.USAGE, read.device!!.powerSource)
         assertEquals(70.0, read.device!!.appsMah.getValue("mobile_radio"), 0.001)
         assertEquals(mapOf("mobile_radio" to 70.0, "cpu" to 10.0), read.uids.single { it.uid == 10100 }.components)
+    }
+
+    private var screenOnMs = 3_600_000L
+    private var radioMs = 1_800_000L
+    private var discharge = 600L
+    private var onChargerMs = 0L
+
+    /** A run half an hour later, off the charger; true when it asked for the charge. */
+    private suspend fun asksForTheCharge(background: Boolean = true, passMs: Long = halfAnHour): Boolean {
+        now += passMs
+        elapsed += passMs
+        val text = File("../core/src/test/resources/checkin/usage-window.txt").readText()
+            .replace(Regex("9,0,l,bt,.*"), "9,0,l,bt,0,${elapsed - onChargerMs},0,$elapsed,$elapsed,1000,$elapsed,$elapsed,4000,3900000,4000000,0")
+            .replace(Regex("9,0,l,m,.*"), "9,0,l,m,$screenOnMs,0,0,1800000,$radioMs,$radioMs,$screenOnMs,0,4,0,0,0,0,30,0,0,0,0,0,0,0\n" +
+                "9,0,l,dc,15,16,0,0,$discharge,0,0,0,0,0")
+        usageReads = 0
+        val gap = if (background) SnapshotRepository.MIN_GAP_MS else SnapshotRepository.OPEN_GAP_MS
+        repo(deep, DumpResult.Success(text, DeepSource.ADB_GRANT, 0)).takeSnapshot(gap, background)
+        assertNull(db.snapshots().latest()!!.checkinFailure)
+        return usageReads > 0
+    }
+
+    private suspend fun newest() = db.snapshots().latest()!!.let {
+        SnapshotMapping.toData(it, db.snapshots().uidTotals(it.id), emptyList(), db.snapshots().systemTotals(it.id))
+    }
+
+    private fun asOnAndroid17() {
+        boot = "one"
+        usageDump = DumpResult.Success(File("../core/src/test/resources/usage/window.txt").readText(), DeepSource.ADB_GRANT, 100)
+    }
+
+    @Test
+    fun theChargeIsReadOnceAnHourWhileTheScreenStaysOff() = runTest {
+        asOnAndroid17()
+        assertTrue(asksForTheCharge())
+        val first = newest()
+        radioMs += 60_000
+        discharge += 5
+        assertFalse(asksForTheCharge())
+        val carried = newest()
+        assertEquals("counters of now", first.device!!.mobileRadioActiveMs + 60_000, carried.device!!.mobileRadioActiveMs)
+        assertEquals("charge of before", first.uids.associate { it.uid to it.components }, carried.uids.associate { it.uid to it.components })
+        assertEquals(first.device!!.componentMah, carried.device!!.componentMah)
+        assertEquals(600L, carried.device!!.dischargeMah)
+        assertTrue(carried.device!!.chargeCarried)
+        assertTrue("an hour later", asksForTheCharge())
+        assertFalse(newest().device!!.chargeCarried)
+        assertEquals(605L, newest().device!!.dischargeMah)
+        assertEquals(listOf(false, true, false, true), List(4) { asksForTheCharge() })
+        assertFalse("20 minutes", asksForTheCharge(passMs = 20 * 60_000L))
+        assertFalse("40 minutes", asksForTheCharge(passMs = 20 * 60_000L))
+        assertTrue("an hour after it was read, not after the last run", asksForTheCharge(passMs = 20 * 60_000L))
+    }
+
+    @Test
+    fun whateverHappenedInBetweenBringsTheCharge() = runTest {
+        asOnAndroid17()
+        asksForTheCharge()
+        suspend fun after(what: String, change: () -> Unit) {
+            change()
+            assertTrue(what, asksForTheCharge())
+            assertFalse("$what, then rest", asksForTheCharge())
+            assertTrue(asksForTheCharge())
+        }
+        after("the screen was on for a moment") { screenOnMs += 1_000 }
+        after("much was used") { discharge += 100 }
+        after("five minutes on the charger") { onChargerMs += 5 * 60_000L }
+        after("a restart") { boot = "two" }
+        after("a higher level") { levelPercent += 1 }
+        screenOn = true
+        assertTrue("the screen is on", asksForTheCharge())
+        screenOn = false
+        plugged = true
+        assertTrue("plugged in", asksForTheCharge())
+        plugged = false
+        assertTrue("plugged out", asksForTheCharge())
+    }
+
+    @Test
+    fun openingTheAppReadsTheChargeAlsoRightAfterARun() = runTest {
+        asOnAndroid17()
+        asksForTheCharge()
+        assertFalse(asksForTheCharge())
+        assertTrue(asksForTheCharge(background = false, passMs = 10_000))
+        assertFalse("then it is there", asksForTheCharge(background = false, passMs = 10_000))
+    }
+
+    /** There the checkin holds the charge of now, so nothing old is carried and nothing else is asked. */
+    @Test
+    fun anAndroidWithTheChargeInTheCheckinNeedsNoSecondCommand() = runTest {
+        boot = "one"
+        assertTrue(asksForTheCharge())
+        repeat(4) {
+            assertFalse(asksForTheCharge())
+            assertNull(db.snapshots().latest()!!.chargeElapsedMs)
+            assertEquals("CHECKIN", db.snapshots().latest()!!.powerSource)
+        }
     }
 
     @Test
@@ -536,7 +635,7 @@ class SnapshotRepositoryTest {
         repeat(count) {
             now += halfAnHour
             elapsed += halfAnHour
-            r.takeSnapshot(restOnCharger = true)
+            r.takeSnapshot(background = true)
         }
         return db.snapshots().count() - before
     }
@@ -546,7 +645,7 @@ class SnapshotRepositoryTest {
         val r = repo(deep)
         plugged = true
         levelPercent = 100
-        r.takeSnapshot(restOnCharger = true)
+        r.takeSnapshot(background = true)
         assertEquals(0, runs(r, 3))
         assertEquals(1, runs(r, 1))
         // Opening the app and pulling to refresh read as before.
@@ -560,7 +659,7 @@ class SnapshotRepositoryTest {
         boot = "one"
         plugged = true
         levelPercent = 80
-        r.takeSnapshot(restOnCharger = true)
+        r.takeSnapshot(background = true)
         levelPercent = 81
         assertEquals("level", 1, runs(r, 1))
         boot = "two"
@@ -577,7 +676,7 @@ class SnapshotRepositoryTest {
     fun aFailedReadingOnTheChargerIsTriedAgain() = runTest {
         plugged = true
         val failing = repo(deep, DumpResult.Failure(DumpFailure.TIMEOUT, "test"))
-        failing.takeSnapshot(restOnCharger = true)
+        failing.takeSnapshot(background = true)
         assertEquals(1, runs(failing, 1))
     }
 
@@ -590,7 +689,7 @@ class SnapshotRepositoryTest {
             val r = repo(access)
             plugged = true
             levelPercent = 100
-            r.takeSnapshot(restOnCharger = true)
+            r.takeSnapshot(background = true)
             assertEquals(3, runs(r, 3))
             val last = now
             plugged = false
@@ -603,7 +702,7 @@ class SnapshotRepositoryTest {
     @Test
     fun offTheChargerEveryRunReadsAlsoWithoutAChange() = runTest {
         val r = repo(basic)
-        r.takeSnapshot(restOnCharger = true)
+        r.takeSnapshot(background = true)
         assertEquals(6, runs(r, 6))
     }
 
@@ -611,10 +710,10 @@ class SnapshotRepositoryTest {
     fun aClockSetBackDoesNotStopTheReadings() = runTest {
         val r = repo(deep)
         plugged = true
-        r.takeSnapshot(restOnCharger = true)
+        r.takeSnapshot(background = true)
         now -= 10 * halfAnHour
         elapsed += halfAnHour
-        assertTrue(r.takeSnapshot(restOnCharger = true) is SnapshotOutcome.Saved)
+        assertTrue(r.takeSnapshot(background = true) is SnapshotOutcome.Saved)
     }
 
     private var counter = 3_000_000L

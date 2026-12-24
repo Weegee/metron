@@ -65,6 +65,8 @@ data class DeviceTotals(
     val statsAgeMs: Long? = null,
     /** null without `sgt` and in snapshots before schema 4. */
     val signal: SignalTimes? = null,
+    /** The counters are of this reading, but the charge and [dischargeMah] of an earlier one: see [carryCharge]. */
+    val chargeCarried: Boolean = false,
 )
 
 /** Package name used for every UID below 10000: those belong to the system, never to one app (BatStats issue #36). */
@@ -173,4 +175,4 @@ fun CheckinBlock.powerTotals(usage: UsageDump): Pair<DeviceTotals, List<UidTotal
 }
 
 /** A UID that has charge but no line in the checkin. */
-private fun CheckinBlock.uncounted(uid: Int): UidTotals = UidStats(uid).totals(this)
+internal fun CheckinBlock.uncounted(uid: Int): UidTotals = UidStats(uid).totals(this)

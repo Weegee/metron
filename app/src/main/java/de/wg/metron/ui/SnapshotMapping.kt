@@ -42,6 +42,7 @@ object SnapshotMapping {
                 } else {
                     null
                 },
+                chargeCarried = s.chargeElapsedMs != null,
             )
         } else {
             null

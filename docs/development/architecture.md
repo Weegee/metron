@@ -53,13 +53,24 @@ The checkin gives the counters (times, bytes, alarms) and the package names, `--
 the next good one, or a charge, the app shows the last good snapshot with its time (`upToLastDeep`). Each snapshot
 stores the source of its charge (`USAGE` or `CHECKIN`); a range only subtracts and adds snapshots of one source.
 
-The database is at schema 5 (`app/schemas/`). Migration 1 to 2 keeps all rows; the charge values of 0.1.1 have no
+`--usage` costs Android more than the checkin: 1955 ms of `system_server` for both, 460 ms for the checkin alone (Pixel 8 Pro,
+2026-12-24). So while the screen stays off, a background run reads the checkin every time and `--usage` at most once an
+hour. In between, the snapshot has fresh counters and carries the charge of the last `--usage`
+(`core/.../analysis/CarriedCharge.kt`); `chargeElapsedMs` names when that was read. Nothing is lost: `--usage` always
+counts from the start of the statistics, so the next one holds all of it. `CarriedChargeAccuracyTest` compares this with
+reading everything on 20 invented phones: radio times and days are equal, a share is at most 3 points off until the next
+`--usage`. Such a snapshot is no point of an app's share curve and no end of a section picked in History: between any two
+readings the shares of a short section were up to 40 points off. Leaving out whole readings instead moved radio times by
+up to 77 %.
+
+The database is at schema 7 (`app/schemas/`). Migration 1 to 2 keeps all rows; the charge values of 0.1.1 have no
 source and are not used, and its times on screen from the usage statistics are set to 0, because they were counted
 several times over. Migration 2 to 3 adds what tells new statistics from older ones (`startsNewStatistics` in
 `core/.../analysis/Windows.kt`): their age (`bt` totalRealtime), the time since the phone started and the kernel's boot id.
 Rows without these are compared by their counters.
 Migration 3 to 4 adds the reception times and the tables `day`, `app_day` and `reaction`; nothing is changed or dropped.
 Migration 4 to 5 adds the table `setting_change`, the log of what Metron changed; nothing else is touched.
+Migration 5 to 6 adds the table `tip_change`; 6 to 7 adds `chargeElapsedMs` to `snapshot`, empty in all rows until then.
 
 ## Daily values
 
@@ -126,6 +137,9 @@ All other files are GPL-3.0-or-later; the app as a whole is distributed under GP
 
 - `work/SnapshotJob` every 30 minutes through `JobScheduler`, with a gap of at least 5 minutes to the newest one.
   Not WorkManager: its own database and self-checks in every new process cost about as much as the reading.
+- Off the charger a background run asks for the charge only when it was last read an hour ago, or after anything but rest:
+  the screen was on, the phone was plugged in or out or restarted, or more than 5 % of the use since the charge would be
+  missing. Opening the app always reads it.
 - On the charger with an unchanged level a background run reads nothing for up to 2 hours: Android counts only the time
   on battery, so the next reading holds all of it. Off the charger every run reads, also with an unchanged level: longer
   steps would change what is told step by step (radio time and drain with the screen off). The pause holds only with deep
@@ -140,8 +154,9 @@ buckets that are not clipped to the asked range, so adding up slices counted the
 
 ## What a run costs
 
-`RunCostTest` counts what a run asks of the phone (commands, SQL, app lists) and fails when that grows;
-`make measure` reads the CPU time on a connected phone. What was read of the service starts of the last week is kept
+`RunCostTest` counts what a run asks of the phone (commands, SQL, app lists) and fails when that grows,
+also what a night with the screen off costs Android's `system_server`: at most 2500 ms per hour by the times measured on a phone.
+`make measure` reads the CPU time on a connected phone and fails above 1500 ms for Metron or 3800 ms for `system_server`. What was read of the service starts of the last week is kept
 in a small file (`data/UsageReader.kt`), because a run is often a new process.
 
 ## Read live, not stored

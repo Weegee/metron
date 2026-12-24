@@ -6,7 +6,12 @@ import de.wg.metron.data.InstalledApps
 import de.wg.metron.data.InstalledApp
 import android.content.Context
 import android.os.SystemClock
+import de.wg.metron.core.analysis.DeviceTotals
+import de.wg.metron.core.analysis.Level
 import de.wg.metron.core.analysis.SYSTEM_PACKAGE
+import de.wg.metron.core.analysis.SnapshotData
+import de.wg.metron.core.analysis.UidTotals
+import de.wg.metron.core.analysis.carryCharge
 import de.wg.metron.core.analysis.isSystemUid
 import de.wg.metron.core.analysis.powerTotals
 import de.wg.metron.core.checkin.CheckinBlock
@@ -31,6 +36,7 @@ import de.wg.metron.data.UsageReader
 import de.wg.metron.data.shell.ShizukuBridge
 import de.wg.metron.export.ExportFormat
 import de.wg.metron.export.ExportWriter
+import de.wg.metron.ui.SnapshotMapping
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -73,10 +79,11 @@ class SnapshotRepository(
     val days: DayDao get() = db.days()
 
     /**
-     * Nothing is written when the newest snapshot is younger than [minGapMs]; 0 always takes one. With [restOnCharger],
-     * nothing either while the battery stays at one level on the charger: see [restsOnCharger].
+     * Nothing is written when the newest snapshot is younger than [minGapMs]; 0 always takes one. The [background] run
+     * asks less of Android: nothing while the battery stays at one level on the charger ([restsOnCharger]), and the
+     * charge at most every hour while the screen stays off ([carriedCharge]).
      */
-    suspend fun takeSnapshot(minGapMs: Long = MIN_GAP_MS, restOnCharger: Boolean = false): SnapshotOutcome = mutex.withLock {
+    suspend fun takeSnapshot(minGapMs: Long = MIN_GAP_MS, background: Boolean = false): SnapshotOutcome = mutex.withLock {
         val now = clock()
         // Before anything reads the rows, also when this call is then skipped.
         bootId()?.let { dao.retime(it, now, elapsedRealtime(), CLOCK_TOLERANCE_MS) }
@@ -86,8 +93,10 @@ class SnapshotRepository(
         if (level != AccessLevel.DEEP) dropCheckinOlderThan(Long.MAX_VALUE)
         dropCheckinOlderThan(now - RETENTION_MS)
         val previous = dao.latest()
-        if (previous != null && now - previous.timeMs in 0 until minGapMs) return SnapshotOutcome.Skipped
-        if (restOnCharger && previous != null && restsOnCharger(previous, level, now)) return SnapshotOutcome.Skipped
+        // Whoever opens the app sees the charge of now, not one a background run carried.
+        val enough = background || previous?.chargeElapsedMs == null
+        if (previous != null && enough && now - previous.timeMs in 0 until minGapMs) return SnapshotOutcome.Skipped
+        if (background && previous != null && restsOnCharger(previous, level, now)) return SnapshotOutcome.Skipped
 
         // Both clocks at once, as retiming pairs them, and after the access, which may take seconds: the dump below names
         // the age of the statistics, and the app usage of the next snapshot begins at this time.
@@ -102,11 +111,19 @@ class SnapshotRepository(
         var uids = emptyList<UidTotalEntity>()
         var system = emptyList<SystemTotalEntity>()
         var failure: String? = null
-        var device: de.wg.metron.core.analysis.DeviceTotals? = null
+        var device: DeviceTotals? = null
         var source: String? = null
         var powerSource: String? = null
         var drainMah: Double? = null
         var learnedMah: Int? = null
+        var chargeAt: Long? = null
+        fun keep(totals: Pair<DeviceTotals, List<UidTotals>>) {
+            device = totals.first
+            uids = totals.second.map { it.toEntity() }
+            system = systemRows(totals.first)
+            powerSource = totals.first.powerSource?.name
+            drainMah = totals.first.drainMah
+        }
         if (level == AccessLevel.DEEP) {
             val read = currentCheckin(previous, battery, takenAt, readAt)
             val block = read.block
@@ -119,19 +136,17 @@ class SnapshotRepository(
                     } else {
                         runCatching { keepCheckin(withoutAccountNames(dump.text)) }
                         learnedMah = block.battery?.maxLearnedCapacityUah?.takeIf { it > 0 }?.let { (it / 1000).toInt() }
-                        // Without the charge of the second command there are no shares: it counts as a failed dump.
-                        when (val usage = dumpsys.batterystatsUsage()) {
-                            is DumpResult.Failure -> failure = usage.reason.name
-                            is DumpResult.Success -> {
-                                val totals = UsageDumpParser.parse(usage.text)?.let { block.powerTotals(it) }
-                                if (totals == null) {
-                                    failure = "PARSE"
-                                } else {
-                                    device = totals.first
-                                    uids = totals.second.map { it.toEntity() }
-                                    system = systemRows(totals.first)
-                                    powerSource = totals.first.powerSource?.name
-                                    drainMah = totals.first.drainMah
+                        val carried = if (background && previous != null) carriedCharge(previous, block, battery, takenAt, readAt) else null
+                        if (carried != null) {
+                            keep(carried)
+                            if (carried.first.chargeCarried) chargeAt = previous!!.chargeReadAt()
+                        } else {
+                            // Without the charge of the second command there are no shares: it counts as a failed dump.
+                            when (val usage = dumpsys.batterystatsUsage()) {
+                                is DumpResult.Failure -> failure = usage.reason.name
+                                is DumpResult.Success -> {
+                                    val totals = UsageDumpParser.parse(usage.text)?.let { block.powerTotals(it) }
+                                    if (totals == null) failure = "PARSE" else keep(totals)
                                 }
                             }
                         }
@@ -168,6 +183,7 @@ class SnapshotRepository(
             signalNoneMs = device?.signal?.noneMs,
             signalPoorMs = device?.signal?.poorMs,
             signalTotalMs = device?.signal?.totalMs,
+            chargeElapsedMs = chargeAt,
         )
         // Before the snapshot, so that whoever watches the snapshots finds the sessions already there.
         // A run ends at the latest when the charger comes or goes, and the rows of 10 days are all there then.
@@ -202,6 +218,29 @@ class SnapshotRepository(
         val battery = readBattery()
         return battery.plugged && battery.levelPercent == previous.levelPercent
     }
+
+    /**
+     * The values of [block] with the charge of [previous], or null when `--usage` has to be asked: an hour after it was
+     * last, and whenever [carryCharge] says so.
+     */
+    private suspend fun carriedCharge(
+        previous: SnapshotEntity, block: CheckinBlock, battery: BatteryReading, takenAt: Long, readAt: Long,
+    ): Pair<DeviceTotals, List<UidTotals>>? {
+        val chargeAt = previous.chargeReadAt() ?: return null
+        val boot = bootId()
+        // First what costs nothing: the values of [previous] are read only when they may serve.
+        if (boot == null || boot != previous.bootId || readAt - chargeAt !in 0 until CHARGE_GAP_MS) return null
+        if (previous.windowStartClockMs == null || previous.plugged || battery.plugged || battery.screenOn) return null
+        val before = SnapshotMapping.toData(previous, dao.uidTotals(previous.id), emptyList(), dao.systemTotals(previous.id))
+        val taken = SnapshotData(
+            timeMs = takenAt, levelPercent = battery.levelPercent, plugged = battery.plugged, screenOn = battery.screenOn,
+            level = Level.DEEP, device = null, uids = emptyList(), appUsage = emptyList(), elapsedMs = readAt, bootId = boot,
+        )
+        return block.carryCharge(before, taken)
+    }
+
+    /** When the charge values of this snapshot were read, as the time since the phone started. */
+    private fun SnapshotEntity.chargeReadAt(): Long? = chargeElapsedMs ?: elapsedRealtimeMs
 
     /**
      * The checkin of the statistics that run now. When Android begins new ones after a charge it keeps the old ones, and
@@ -349,7 +388,7 @@ class SnapshotRepository(
         }
     }
 
-    private fun systemRows(d: de.wg.metron.core.analysis.DeviceTotals): List<SystemTotalEntity> =
+    private fun systemRows(d: DeviceTotals): List<SystemTotalEntity> =
         d.componentMah.map { SystemTotalEntity(0, SystemTotalEntity.COMPONENT, it.key, it.value) } +
             d.appsMah.map { SystemTotalEntity(0, SystemTotalEntity.COMPONENT_APPS, it.key, it.value) } +
             d.kernelWakelockMs.entries.sortedByDescending { it.value }.take(TOP_ROWS)
@@ -357,7 +396,7 @@ class SnapshotRepository(
             d.wakeupReasonCounts.entries.sortedByDescending { it.value }.take(TOP_ROWS)
                 .map { SystemTotalEntity(0, SystemTotalEntity.WAKEUP_REASON, it.key, it.value.toDouble()) }
 
-    private fun de.wg.metron.core.analysis.UidTotals.toEntity() = UidTotalEntity(
+    private fun UidTotals.toEntity() = UidTotalEntity(
         snapshotId = 0, uid = uid, packages = packages.joinToString("\n"), powerMah = powerMah, screenMah = screenMah,
         cpuMs = cpuMs, topMs = topMs, backgroundMs = backgroundMs, foregroundServiceMs = foregroundServiceMs,
         partialWakelockMs = partialWakelockMs, longestWakelockMs = longestWakelockMs, wakelockCount = wakelockCount,
@@ -372,6 +411,11 @@ class SnapshotRepository(
         const val MIN_GAP_MS = 5L * 60 * 1000
         /** So long the background worker leaves a battery resting on the charger alone. */
         const val REST_MS = 2L * 60 * 60 * 1000
+        /**
+         * So long the background worker carries the charge while the screen stays off. `--usage` took 1500 ms of
+         * Android's system service on top of the 460 ms of the checkin (Pixel 8 Pro, 2026-12-24).
+         */
+        const val CHARGE_GAP_MS = 60L * 60 * 1000
         /** Gap when the app comes to the front. */
         const val OPEN_GAP_MS = 60L * 1000
         const val FIRST_SECTION_MS = 30L * 60 * 1000

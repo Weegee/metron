@@ -47,8 +47,11 @@ class RunCostTest {
         .allowMainThreadQueries().build()
     private val default = SnapshotJob.repositoryFor
     private val checkin = File("../core/src/test/resources/checkin/librepods.txt").readText()
+    private val usage = File("../core/src/test/resources/usage/window.txt").readText()
 
-    private var commands = 0
+    private var checkins = 0
+    private var usages = 0
+    private var screenOnMs = 600_000L
     private var appLists = 0
     private var usageReads = 0
     private var plugged = false
@@ -72,14 +75,15 @@ class RunCostTest {
         dumpsys = object : DumpsysRunner {
             // The age of the statistics grows with the time, as on a phone: one text is enough then.
             override suspend fun batterystatsCheckin(): DumpResult {
-                commands++
+                checkins++
                 val text = checkin.replace(Regex("9,0,l,bt,.*"), "9,0,l,bt,0,$elapsed,$elapsed,$elapsed,$elapsed,1000,0,0,4950,4800000,5000000,0")
+                    .replace("9,0,l,m,600000,", "9,0,l,m,$screenOnMs,")
                 return DumpResult.Success(text, DeepSource.ADB_GRANT, 0)
             }
 
             override suspend fun batterystatsUsage(): DumpResult {
-                commands++
-                return DumpResult.Success("Estimated power use (mAh):\n  Capacity: 4000", DeepSource.ADB_GRANT, 0)
+                usages++
+                return DumpResult.Success(usage, DeepSource.ADB_GRANT, 0)
             }
         },
         packagesForUid = { listOf("org.example.app${it - 10_000}") },
@@ -92,13 +96,14 @@ class RunCostTest {
         noteTips = { TipChanges(db.tips(), TipMemory(context)).note(PhoneStateReader(context).readForChanges(), it) },
     )
 
-    private class Cost(val commands: Int, val statements: Int, val appLists: Int, val usageReads: Int, val ms: Long)
+    private class Cost(val checkins: Int, val usages: Int, val statements: Int, val appLists: Int, val usageReads: Int, val ms: Long)
 
     private fun run(): Cost {
         now += HALF_HOUR
         elapsed += HALF_HOUR
         statements.clear()
-        commands = 0
+        checkins = 0
+        usages = 0
         appLists = 0
         usageReads = 0
         SnapshotJob.repositoryFor = { repository }
@@ -106,29 +111,49 @@ class RunCostTest {
         runBlocking { SnapshotJob.run(context) }
         // One for each kind: the rows of a snapshot are as many as the phone has apps. Room's own are not counted.
         val kinds = statements.filter { "room_table_modification_log" !in it && "TRANSACTION" !in it }.distinct()
-        return Cost(commands, kinds.size, appLists, usageReads,
+        return Cost(checkins, usages, kinds.size, appLists, usageReads,
             (System.nanoTime() - start) / 1_000_000)
     }
 
     @Test
     fun aRunStaysUnderItsLimits() {
         repeat(3) { run() }
+        screenOnMs += 1_000
         val reading = run()
+        val resting = run()
         plugged = true
         run()
-        val resting = run()
-        println("run-cost: reading: commands=${reading.commands} statements=${reading.statements} ms=${reading.ms}; " +
-            "resting: commands=${resting.commands} statements=${resting.statements} ms=${resting.ms}")
-        assertEquals("commands", 2, reading.commands)
+        val charging = run()
+        for ((name, cost) in listOf("reading" to reading, "screen off" to resting, "charging" to charging)) {
+            println("run-cost: $name: checkin=${cost.checkins} usage=${cost.usages} statements=${cost.statements} ms=${cost.ms}")
+        }
+        assertEquals("checkins", 1, reading.checkins)
+        assertEquals("usage commands", 1, reading.usages)
         assertEquals("app lists", 0, reading.appLists)
         assertEquals("usage reads", 1, reading.usageReads)
         assertTrue("statements ${reading.statements}", reading.statements <= 14)
-        assertEquals("commands on the charger", 0, resting.commands)
-        assertEquals("usage reads on the charger", 0, resting.usageReads)
-        assertTrue("statements on the charger ${resting.statements}", resting.statements <= 8)
+        assertEquals("checkins with the screen off", 1, resting.checkins)
+        assertEquals("usage commands with the screen off", 0, resting.usages)
+        assertTrue("statements with the screen off ${resting.statements}", resting.statements <= 14)
+        assertEquals("commands on the charger", 0, charging.checkins + charging.usages)
+        assertEquals("usage reads on the charger", 0, charging.usageReads)
+        assertTrue("statements on the charger ${charging.statements}", charging.statements <= 8)
+    }
+
+    /** What Android's system service does for Metron in a night, with the times measured on a phone. */
+    @Test
+    fun androidStaysUnderItsLimitWhileTheScreenIsOff() {
+        run()
+        val night = List(16) { run() }
+        val perHour = night.sumOf { it.checkins * CHECKIN_SERVER_MS + it.usages * USAGE_SERVER_MS } / 8
+        println("run-cost: night: checkin=${night.sumOf { it.checkins }} usage=${night.sumOf { it.usages }} system_server=$perHour ms per hour")
+        assertTrue("system_server $perHour ms per hour", perHour <= 2500)
     }
 
     private companion object {
         const val HALF_HOUR = 30L * 60 * 1000
+        /** Pixel 8 Pro, Metron 0.5.0, 2026-12-24, median of 6 rounds: the checkin alone, and what `--usage` adds to it. */
+        const val CHECKIN_SERVER_MS = 460
+        const val USAGE_SERVER_MS = 1495
     }
 }

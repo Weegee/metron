@@ -57,6 +57,11 @@ data class SnapshotEntity(
     val signalNoneMs: Long? = null,
     val signalPoorMs: Long? = null,
     val signalTotalMs: Long? = null,
+    /**
+     * `SystemClock.elapsedRealtime` of the earlier reading, in the same start of the phone, whose charge values this
+     * snapshot carries, [dischargeMah] among them; null when they were read with it.
+     */
+    val chargeElapsedMs: Long? = null,
 )
 
 @Entity(

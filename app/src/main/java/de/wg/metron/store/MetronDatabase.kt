@@ -8,14 +8,14 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-/** Schema 6. A later schema needs a migration; never a destructive fallback. */
+/** Schema 7. A later schema needs a migration; never a destructive fallback. */
 @Database(
     entities = [
         SnapshotEntity::class, UidTotalEntity::class, AppUsageEntity::class, SystemTotalEntity::class, KnownAppEntity::class,
         CapacityRunEntity::class, DayEntity::class, AppDayEntity::class, ReactionEntity::class, SettingChangeEntity::class,
         TipChangeEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 abstract class MetronDatabase : RoomDatabase() {
@@ -112,9 +112,16 @@ abstract class MetronDatabase : RoomDatabase() {
             }
         }
 
+        /** 0.5 to the next: whose charge values a snapshot carries. All old rows have their own. */
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE snapshot ADD COLUMN chargeElapsedMs INTEGER")
+            }
+        }
+
         fun open(context: Context): MetronDatabase =
             Room.databaseBuilder(context.applicationContext, MetronDatabase::class.java, FILE_NAME)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                 .build()
     }
 }
