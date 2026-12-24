@@ -9,7 +9,7 @@ GRADLE := ./gradlew --console=plain --max-workers=$(JOBS)
 APK := app/build/outputs/apk/debug/app-debug.apk
 RELEASE_APK := app/build/outputs/apk/release/app-release.apk
 
-.PHONY: help build test test-jdk test-host lint lint-workflows check-strings check render screenshots release release-smoke probe measure clean
+.PHONY: help build test test-jdk test-host lint lint-workflows check-strings check render screenshots release release-smoke probe measure measure-phone clean
 .NOTPARALLEL:
 
 help:
@@ -25,6 +25,7 @@ help:
 	@echo "make release-smoke  build the shrunk release APK with the debug key and check it"
 	@echo "make probe          check data access on the connected phone (needs adb and an unlocked phone)"
 	@echo "make measure        measure what one background run costs on the connected phone (needs adb)"
+	@echo "make measure-phone  measure on the connected phone what Metron costs Android, how fast it opens and scrolls (needs adb)"
 	@echo "make clean          remove the build output"
 
 build:
@@ -95,6 +96,9 @@ probe:
 # Not part of check: it needs a phone. Counts that need none are in RunCostTest.
 measure:
 	tools/measure-run.sh
+
+measure-phone:
+	tools/measure-phone.py
 
 clean:
 	$(GRADLE) clean
