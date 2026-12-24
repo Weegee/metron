@@ -1,0 +1,2 @@
+• Less work for Android while the screen is off: the battery use of the apps is read once an hour instead of every 30 minutes
+• In History, you pick such a time in steps of about an hour, so that the shares are right

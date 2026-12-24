@@ -1,0 +1,2 @@
+• Weniger Arbeit für Android, solange der Bildschirm aus ist: Der Verbrauch der Apps wird einmal pro Stunde statt alle 30 Minuten gelesen
+• Im Verlauf wählst du solche Zeiten in Schritten von etwa einer Stunde, damit die Anteile stimmen
