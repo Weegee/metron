@@ -7,7 +7,7 @@ All notable changes to Metron are listed here. The format follows
 ## 0.5.1 - 2026-12-25
 
 - Metron asks Android for less while the screen is off: the battery use of the apps is read once an hour instead of every
-  30 minutes. In an hour of rest that is about 38 % less work for Android's system service. Mobile network times stay as
+  30 minutes. In an hour of rest that is, calculated from times measured on a Pixel 8 Pro, about 38 % less work for Android's system service. Mobile network times stay as
   exact as before.
 - In History, you pick such a time in steps of about an hour, so that the shares are right.
 
