@@ -957,6 +957,8 @@
     </plurals>
 
     <!-- The introduction. Sentences of at most 15 words, a text of at most 130 characters. -->
+    <string name="language_title">Sprache</string>
+    <string name="language_system">Wie das System</string>
     <string name="tour_title">Einführung</string>
     <string name="tour_settings_text">Die wichtigsten Stellen noch einmal zeigen</string>
     <string name="tour_apps_title">Apps</string>

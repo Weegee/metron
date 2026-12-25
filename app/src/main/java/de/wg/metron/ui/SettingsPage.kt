@@ -22,7 +22,11 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -33,7 +37,7 @@ import androidx.compose.ui.unit.dp
 import de.wg.metron.R
 import de.wg.metron.data.DeepSource
 
-/** What can be set or taken along: the access, the capacity when new, the daily values, the export and the tour. */
+/** What can be set or taken along: the access, the capacity when new, the daily values, the export, the language and the tour. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsPage(
@@ -89,6 +93,7 @@ fun SettingsPage(
                 if (state.report != null) {
                     SettingRow(stringResource(R.string.export_sheet_title), stringResource(R.string.settings_export_text), onExport)
                 }
+                LanguageRow()
                 SettingRow(stringResource(R.string.tour_title), stringResource(R.string.tour_settings_text), onTour)
             }
         }
@@ -104,6 +109,28 @@ private fun accessText(state: StartUiState): String {
         access?.deepSource == DeepSource.SHIZUKU -> stringResource(R.string.settings_use_shizuku)
         access?.usageAccess == true -> stringResource(R.string.setup_time)
         else -> stringResource(R.string.setup_basic)
+    }
+}
+
+@Composable
+private fun LanguageRow() {
+    val context = LocalContext.current
+    var open by rememberSaveable { mutableStateOf(false) }
+    // Read on every pass: closing the dialog brings one.
+    val chosen = chosenLanguage(context)
+    SettingRow(
+        stringResource(R.string.language_title),
+        chosen?.let(::ownName) ?: stringResource(R.string.language_system),
+    ) { open = true }
+    if (open) {
+        LanguageDialog(
+            appLanguages(context), chosen,
+            onChoose = {
+                chooseLanguage(context, it)
+                open = false
+            },
+            onDismiss = { open = false },
+        )
     }
 }
 

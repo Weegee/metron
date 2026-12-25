@@ -957,6 +957,8 @@
     </plurals>
 
     <!-- The introduction. Sentences of at most 15 words, a text of at most 130 characters. -->
+    <string name="language_title">Language</string>
+    <string name="language_system">System default</string>
     <string name="tour_title">Tour</string>
     <string name="tour_settings_text">Show the main places again</string>
     <string name="tour_apps_title">Apps</string>

@@ -56,7 +56,7 @@ also covers the way with a computer.
 - [Privacy policy](PRIVACY.md): Metron collects no data and sends none.
 - [Developer docs](docs/development/): build, architecture, release, stores, screenshots.
 
-The app is in English and German.
+The app is in English and German. It follows the phone's language; **Language** in the settings picks the other one.
 
 ## Licence
 
