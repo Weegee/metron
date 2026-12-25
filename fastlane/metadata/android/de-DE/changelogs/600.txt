@@ -1,0 +1,3 @@
+• Sprache in den Einstellungen: Wie das System, English oder Deutsch
+• Die Seite zu „Nicht zugeordnet“ zeigt die Rechnung zum Wert und sagt, warum er groß sein kann
+• „Nicht zugeordnet“ steht grau am Ende und sieht nicht mehr wie der größte Verbraucher aus

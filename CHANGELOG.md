@@ -4,6 +4,14 @@ All notable changes to Metron are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## 0.6.0 - 2026-12-25
+
+- **Language** in the settings: System default, English or Deutsch, the same choice as in Android's settings.
+- The page of **Not attributed** shows how the value comes about, with the figures of the period: what the battery gave
+  out, minus what Android estimates for apps and parts. It says why it can be large and what that means for you.
+- **Not attributed** stands last in the system parts and is grey, however large it is. The report (Markdown) shows the
+  same sum.
+
 ## 0.5.1 - 2026-12-25
 
 - Metron asks Android for less while the screen is off: the battery use of the apps is read once an hour instead of every
