@@ -23,6 +23,10 @@ class SystemDetailRenderTest(private val look: Look) {
     @Test fun systemDeep() = compose.render("system-deep", look) { SystemDetailScreen(UiFixtures.systemDeep, {}, {}) }
     @Test fun systemBasic() = compose.render("system-basic", look) { SystemDetailScreen(UiFixtures.systemUsage, {}, {}) }
 
+    @Test fun systemRest() = compose.render("system-rest", look) { SystemDetailScreen(UiFixtures.systemRest, {}, {}) }
+    @Test fun systemRestNoCpu() =
+        compose.render("system-rest-no-cpu", look) { SystemDetailScreen(UiFixtures.systemRestNoCpu, {}, {}) }
+
     companion object {
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")

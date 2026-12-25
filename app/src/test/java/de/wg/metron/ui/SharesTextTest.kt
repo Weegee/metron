@@ -65,6 +65,33 @@ class SharesTextTest {
     }
 
     @Test
+    fun theRestSaysHowItComesAbout() {
+        compose.setContent { MetronTheme { SystemDetailScreen(UiFixtures.systemRest, {}, {}) } }
+        // The sum of the period, with the figures a person can add up.
+        for (value in listOf("3,000\u00A0mAh", "\u2212 1,590\u00A0mAh", "= 1,410\u00A0mAh")) {
+            compose.onNodeWithText(value, substring = true).assertExists()
+        }
+        for (id in listOf(R.string.rest_why, R.string.rest_harmless, R.string.rest_compare)) {
+            compose.onNodeWithText(context.getString(id)).assertExists()
+        }
+        assert(count(R.string.rest_why_no_cpu) == 0)
+    }
+
+    @Test
+    fun withoutAnEstimateForComputingTheRestSaysSoPlainly() {
+        compose.setContent { MetronTheme { SystemDetailScreen(UiFixtures.systemRestNoCpu, {}, {}) } }
+        compose.onNodeWithText(context.getString(R.string.rest_why_no_cpu)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.rest_compare_no_cpu)).assertExists()
+        assert(count(R.string.rest_compare) == 0)
+    }
+
+    @Test
+    fun theRowOfTheRestSaysWhatItIs() {
+        history(UiFixtures.deepRestSystem)
+        compose.onNodeWithText(context.getString(R.string.row_unattributed)).assertExists()
+    }
+
+    @Test
     fun aPickedSectionSpeaksForItself() {
         // The whole period has shares, the picked section too little time on battery for them.
         history(

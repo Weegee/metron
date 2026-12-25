@@ -45,6 +45,8 @@ object EnglishExportText : ExportText {
     }
     override fun notAvailable() = "n/a (needs adb or Shizuku)"
     override fun sharesPending() = "Not enough time on battery for shares yet"
+    override fun unattributed(drained: String, estimated: String, rest: String) =
+        "Not attributed: $drained mAh measured - $estimated mAh estimated = $rest mAh."
     override fun noCpu(unattributed: Boolean) =
         "Android does not estimate here how much battery the apps’ computing takes." +
             if (unattributed) " That battery use is part of “Not attributed”." else ""

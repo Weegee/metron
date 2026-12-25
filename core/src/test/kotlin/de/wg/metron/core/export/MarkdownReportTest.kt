@@ -7,6 +7,8 @@ import de.wg.metron.core.analysis.Level
 import de.wg.metron.core.analysis.Range
 import de.wg.metron.core.analysis.Report
 import de.wg.metron.core.analysis.SnapshotData
+import de.wg.metron.core.analysis.SystemPart
+import de.wg.metron.core.analysis.SystemReport
 import de.wg.metron.core.analysis.deviceTotals
 import de.wg.metron.core.analysis.uidTotals
 import de.wg.metron.core.checkin.CheckinParser
@@ -56,6 +58,20 @@ class MarkdownReportTest {
         assertTrue(said, said.substringBefore("## ").contains(EnglishExportText.noCpu(false) + "\n"))
         val part = render(report.copy(noCpu = true, cpuUnattributed = true))
         assertTrue(part, part.substringBefore("## ").contains(EnglishExportText.noCpu(true)))
+    }
+
+    @Test
+    fun theRestIsShownAsASumBelowTheSystemTable() {
+        val system = listOf(
+            SystemReport(SystemPart.SCREEN, 20.0, 60.0, null),
+            SystemReport(SystemPart.UNATTRIBUTED, 70.0, 210.0, null),
+        )
+        val report = Report(Range.SINCE_CHARGE, now - 3_600_000, now, Level.DEEP, emptyList(), null, null, null, null, null,
+            emptyList(), system, emptyList(), emptySet(), drainedMah = 300.0)
+        fun render(r: Report) = MarkdownReport.render(r, EnglishExportText, "0.1.0", now, zone)
+        val said = render(report)
+        assertTrue(said, said.contains("\n\nNot attributed: 300 mAh measured - 90 mAh estimated = 210 mAh.\n"))
+        assertTrue(!render(report.copy(system = system.take(1))).contains("Not attributed:"))
     }
 
     @Test

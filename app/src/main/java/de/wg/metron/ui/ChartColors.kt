@@ -58,6 +58,8 @@ fun ChartColors.of(part: SystemPart): Color? = when (part) {
     SystemPart.SCREEN -> screen
     SystemPart.CELL, SystemPart.WIFI, SystemPart.BLUETOOTH -> data
     SystemPart.GNSS -> gps
+    // A gap between measurement and estimates: grey, so that it does not look like the largest consumer.
+    SystemPart.UNATTRIBUTED -> other
     else -> null
 }
 

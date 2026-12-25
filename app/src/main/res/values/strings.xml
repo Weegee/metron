@@ -243,7 +243,7 @@
     <string name="component_idle">Standby</string>
     <string name="component_value">%1$s, %2$s\u00A0mAh</string>
     <string name="row_no_reason">Android gives no reason for this estimate</string>
-    <string name="row_unattributed">Android names no cause</string>
+    <string name="row_unattributed">Measured minus Android’s estimates</string>
     <string name="row_location">%1$s location</string>
     <string name="row_awake">%1$s kept awake</string>
     <string name="row_cpu">%1$s processor time</string>
@@ -261,9 +261,18 @@
     <string name="info_main_cause">Below each name, the first thing named is what used the most power there, such as the mobile radio.</string>
     <string name="info_share_normal">There is no fixed value. Worth a look: an app you hardly used that still has a large share.</string>
     <string name="info_share_term">battery usage stats, “on battery”</string>
-    <string name="info_unattributed_meaning">The battery gave out this charge, but Android names no app or part for it. Metron does not spread it over the others.</string>
-    <string name="info_unattributed_normal">What Android names per app and part are estimates. What the battery gave out beyond them stands here.</string>
-    <string name="info_unattributed_term">actual drain minus estimated use</string>
+    <string name="info_unattributed_meaning">What the battery gave out, minus everything Android estimates per app and part. Metron does not spread this rest over the others.</string>
+    <string name="info_unattributed_normal">A rest is usual, and it can be the largest value. It is no sign of a fault.</string>
+    <string name="info_unattributed_term">measured drain minus estimated power use</string>
+    <string name="rest_title">How this value comes about</string>
+    <string name="rest_drained">Battery gave out, measured</string>
+    <string name="rest_estimated">Android’s estimates for apps and parts</string>
+    <string name="rest_why">It can be large because Android’s values per app and part are only estimates: whatever they miss ends up here.</string>
+    <string name="rest_why_no_cpu">It can be the largest value here because Android on this phone does not estimate what the apps’ computing takes. That charge ends up here.</string>
+    <string name="rest_harmless">It is not a hidden app, and there is nothing you need to fix.</string>
+    <string name="rest_compare">To find what drains the battery, compare the apps with each other: this value does not change their order.</string>
+    <string name="rest_compare_no_cpu">You can still compare the apps, but only by what Android does estimate: an app that computes a lot can stand too low. Its page shows its CPU time.</string>
+    <string name="export_unattributed_sum">Not attributed: %1$s mAh the battery gave out (measured) − %2$s mAh Android’s estimates for apps and parts = %3$s mAh. It is not a hidden app, only what the estimates do not cover.</string>
     <string name="timeline_charging">Shaded: on the charger</string>
     <string name="timeline_unmeasured">No measurement there yet.</string>
     <string name="finding_strong">Stands out strongly</string>

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,9 +32,11 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import de.wg.metron.R
 import de.wg.metron.core.analysis.Level
+import de.wg.metron.core.analysis.RestSum
 import de.wg.metron.core.analysis.SystemPart
 import de.wg.metron.core.analysis.WakeCause
 import de.wg.metron.core.analysis.WakeGroup
+import de.wg.metron.core.analysis.restSum
 
 /**
  * The system since the charge: the tapped part first, then the other parts, and the largest kernel wakelocks and
@@ -88,6 +91,9 @@ fun SystemDetailScreen(detail: SystemDetailUi, onBack: () -> Unit, onOpenAccess:
                         }
                     }
                 })
+                if (detail.part == SystemPart.UNATTRIBUTED) {
+                    restSum(detail.drainedMah, detail.parts)?.let { RestExplained(it, detail.cpuUnattributed, format) }
+                }
                 // The parts of a part are shares too.
                 val components = format.components(own?.takeIf { it.sharePercent != null }?.components.orEmpty(), LocalChartColors.current)
                 if (components.isNotEmpty()) {
@@ -107,6 +113,33 @@ fun SystemDetailScreen(detail: SystemDetailUi, onBack: () -> Unit, onOpenAccess:
                 }
             }
         }
+    }
+}
+
+/** Where "Not attributed" comes from, with the figures of this period, and what it says and does not say. */
+@Composable
+private fun RestExplained(sum: RestSum, noCpu: Boolean, format: Format) {
+    @Composable
+    fun line(label: Int, sign: String, value: Long) = Row(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(stringResource(label), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Text(sign + stringResource(R.string.format_mah, format.number(value.toDouble(), 0)), style = MaterialTheme.typography.bodyLarge)
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionTitle(stringResource(R.string.rest_title))
+        line(R.string.rest_drained, "", sum.drainedMah)
+        line(R.string.rest_estimated, "\u2212 ", sum.estimatedMah)
+        HorizontalDivider()
+        line(R.string.export_part_unattributed, "= ", sum.restMah)
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        listOf(
+            if (noCpu) R.string.rest_why_no_cpu else R.string.rest_why,
+            R.string.rest_harmless,
+            if (noCpu) R.string.rest_compare_no_cpu else R.string.rest_compare,
+        ).forEach { Text(stringResource(it), style = MaterialTheme.typography.bodyLarge) }
     }
 }
 

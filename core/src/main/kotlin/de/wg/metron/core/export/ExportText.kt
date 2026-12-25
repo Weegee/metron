@@ -47,6 +47,8 @@ interface ExportText {
     fun sharesPending(): String
     /** Android estimates no computing; [unattributed]: what it takes is in "Not attributed". */
     fun noCpu(unattributed: Boolean): String
+    /** How "Not attributed" comes about, in mAh: [drained] - [estimated] = [rest]. */
+    fun unattributed(drained: String, estimated: String, rest: String): String
     /** "n/a yet", in the share column of such a report. */
     fun notYet(): String
     fun systemHeading(): String

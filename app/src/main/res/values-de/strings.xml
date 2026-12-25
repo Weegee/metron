@@ -243,7 +243,7 @@
     <string name="component_idle">Ruhezustand</string>
     <string name="component_value">%1$s, %2$s\u00A0mAh</string>
     <string name="row_no_reason">Android nennt keinen Grund für diese Schätzung</string>
-    <string name="row_unattributed">Android nennt keine Ursache</string>
+    <string name="row_unattributed">Gemessen minus Androids Schätzungen</string>
     <string name="row_location">%1$s Standort</string>
     <string name="row_awake">%1$s wachgehalten</string>
     <string name="row_cpu">%1$s Prozessorzeit</string>
@@ -261,9 +261,18 @@
     <string name="info_main_cause">Unter jedem Namen steht zuerst, was dort am meisten Strom gebraucht hat, zum Beispiel der Mobilfunk.</string>
     <string name="info_share_normal">Es gibt keinen festen Wert. Einen Blick wert ist eine App, die du kaum genutzt hast und die trotzdem viel hat.</string>
     <string name="info_share_term">Battery Usage Stats, „on battery“</string>
-    <string name="info_unattributed_meaning">Diese Ladung hat der Akku abgegeben, Android nennt dafür aber keine App und keinen Teil. Metron verteilt sie nicht auf die anderen.</string>
-    <string name="info_unattributed_normal">Was Android je App und Teil nennt, sind Schätzungen. Was der Akku darüber hinaus abgegeben hat, steht hier.</string>
-    <string name="info_unattributed_term">„actual drain“ minus geschätzter Verbrauch</string>
+    <string name="info_unattributed_meaning">Was der Akku abgegeben hat, minus alles, was Android je App und Teil schätzt. Metron verteilt diesen Rest nicht auf die anderen.</string>
+    <string name="info_unattributed_normal">Ein Rest ist üblich, und er kann der größte Wert sein. Er ist kein Zeichen für einen Fehler.</string>
+    <string name="info_unattributed_term">gemessene Entladung minus geschätzter Verbrauch</string>
+    <string name="rest_title">So kommt der Wert zustande</string>
+    <string name="rest_drained">Vom Akku abgegeben, gemessen</string>
+    <string name="rest_estimated">Androids Schätzungen für Apps und Teile</string>
+    <string name="rest_why">Er kann groß sein, weil Androids Werte je App und Teil nur Schätzungen sind: Was sie nicht erfassen, landet hier.</string>
+    <string name="rest_why_no_cpu">Er kann hier der größte Wert sein, weil Android auf diesem Handy nicht schätzt, wie viel das Rechnen der Apps kostet. Diese Ladung landet hier.</string>
+    <string name="rest_harmless">Das ist keine versteckte App, und du musst nichts beheben.</string>
+    <string name="rest_compare">Um Verbraucher zu finden, vergleiche die Apps untereinander: Dieser Wert ändert ihre Reihenfolge nicht.</string>
+    <string name="rest_compare_no_cpu">Du kannst die Apps trotzdem vergleichen, aber nur nach dem, was Android schätzt: Eine App, die viel rechnet, kann zu weit unten stehen. Ihre Seite zeigt ihre CPU-Zeit.</string>
+    <string name="export_unattributed_sum">Nicht zugeordnet: %1$s mAh vom Akku abgegeben (gemessen) − %2$s mAh Androids Schätzungen für Apps und Teile = %3$s mAh. Das ist keine versteckte App, nur was die Schätzungen nicht erfassen.</string>
     <string name="timeline_charging">Hinterlegt: am Ladegerät</string>
     <string name="timeline_unmeasured">Hier liegt noch keine Messung.</string>
     <string name="finding_strong">Sehr auffällig</string>

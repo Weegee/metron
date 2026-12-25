@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.core.analysis
 
+import kotlin.math.roundToLong
+
 enum class Level { BASIC, USAGE, DEEP }
 enum class Range { SINCE_CHARGE, LAST_24H, LAST_10_DAYS }
 
@@ -63,4 +65,19 @@ data class Report(
     val noCpu: Boolean = false,
     /** [noCpu], and there is a "Not attributed" which that charge is therefore part of. */
     val cpuUnattributed: Boolean = false,
+    /** What the battery gave out, as far as the shares count it: their 100 %. Null without charge values. */
+    val drainedMah: Double? = null,
 )
+
+/** The sum behind "Not attributed" in whole mAh: [drainedMah] - [estimatedMah] = [restMah]. */
+data class RestSum(val drainedMah: Long, val estimatedMah: Long, val restMah: Long)
+
+/**
+ * Null without a "Not attributed" in [system]. The estimate is what remains of the two other rounded figures, so that
+ * the sum adds up.
+ */
+fun restSum(drainedMah: Double?, system: List<SystemReport>): RestSum? {
+    val rest = system.firstOrNull { it.part == SystemPart.UNATTRIBUTED }?.powerMah?.roundToLong() ?: return null
+    val drained = drainedMah?.roundToLong() ?: return null
+    return RestSum(drained, drained - rest, rest)
+}

@@ -43,6 +43,7 @@ and why, needs a setup of six steps, once.**
 | The other eight [warnings](docs/findings.md), such as a stuck wakelock | | | ✓ |
 
 Sometimes Android does not estimate what the apps’ computing takes. Metron then says so, and the share per app leaves it out.
+**Not attributed** is what the battery gave out beyond Android's estimates; its page shows the sum.
 
 Tap the hint on the **Overview** page, or **Set up** in the settings: Metron leads you there on the phone, one step per
 screen. The same guide with pictures: [Set up Metron](docs/grant-access.md) ([Deutsch](docs/de/grant-access.md)); it

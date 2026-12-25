@@ -808,6 +808,7 @@ class MainViewModel(
             kernelWakelocks = largestKernelWakelocks(device?.kernelWakelockMs.orEmpty()),
             wakeupReasons = WakeNames.reasons(device?.wakeupReasonCounts.orEmpty()).take(10),
             powerSource = s.report?.powerSource,
+            drainedMah = s.report?.drainedMah,
             sharesPending = s.report?.sharesPending == true,
             noCpu = s.report?.noCpu == true,
             cpuUnattributed = s.report?.cpuUnattributed == true,

@@ -45,12 +45,14 @@ object Analysis {
             sharesPending = lists.pending,
             noCpu = lists.noCpu,
             cpuUnattributed = lists.cpuUnattributed,
+            drainedMah = lists.drainedMah,
         )
     }
 
     private data class Lists(
         val apps: List<AppReport>, val values: List<AppValues>, val system: List<SystemReport>,
         val pending: Boolean = false, val noCpu: Boolean = false, val cpuUnattributed: Boolean = false,
+        val drainedMah: Double? = null,
     )
 
     /** Below this, shares would only say which app happened to do something in a few minutes. */
@@ -110,8 +112,10 @@ object Analysis {
         if (unattributed > 0 && !pending) system += SystemReport(SystemPart.UNATTRIBUTED, share(unattributed), unattributed, null)
         // Android leaves a component out of the dump only when it estimates nothing for it, on the charger included.
         val noCpu = source == PowerSource.USAGE && device.componentMah.isNotEmpty() && COMPONENT_CPU !in device.componentMah
-        val order = compareByDescending<SystemReport> { it.sharePercent ?: 0.0 }.thenByDescending { it.activeMs ?: 0L }
-        return Lists(apps, values, system.sortedWith(order), pending, noCpu, noCpu && !pending && unattributed > 0)
+        // "Not attributed" is a gap, not a consumer: it stands last however large it is.
+        val order = compareBy<SystemReport> { it.part == SystemPart.UNATTRIBUTED }
+            .thenByDescending { it.sharePercent ?: 0.0 }.thenByDescending { it.activeMs ?: 0L }
+        return Lists(apps, values, system.sortedWith(order), pending, noCpu, noCpu && !pending && unattributed > 0, total)
     }
 
     /** What 100 % of the battery use is: every UID and part, or what the battery gave out if that is more. */

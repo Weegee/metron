@@ -48,6 +48,17 @@ class PowerTest {
         assertEquals(20.0, shares(r).getValue("org.example.sync"), 0.001)
         assertEquals(57.5, shares(r).getValue("UNATTRIBUTED"), 0.001)
         assertEquals(100.0, shares(r).values.sum(), 0.001)
+        // Far the largest, and still last: it is a gap, not a consumer.
+        assertEquals(SystemPart.UNATTRIBUTED, r.system.last().part)
+        assertEquals(RestSum(400, 170, 230), restSum(r.drainedMah, r.system))
+    }
+
+    @Test
+    fun theSumBehindTheRestAddsUpAfterRounding() {
+        val rest = listOf(SystemReport(SystemPart.UNATTRIBUTED, 40.0, 90.6, null))
+        assertEquals(RestSum(300, 209, 91), restSum(300.4, rest))
+        assertNull(restSum(null, rest))
+        assertNull(restSum(300.0, emptyList()))
     }
 
     @Test

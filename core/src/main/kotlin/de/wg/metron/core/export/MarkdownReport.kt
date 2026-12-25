@@ -5,6 +5,7 @@ import de.wg.metron.core.analysis.AppReport
 import de.wg.metron.core.analysis.Finding
 import de.wg.metron.core.analysis.FindingKind
 import de.wg.metron.core.analysis.Report
+import de.wg.metron.core.analysis.restSum
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -50,6 +51,10 @@ object MarkdownReport {
                 listOf(text.systemPart(s.part), s.sharePercent?.let(f::share) ?: noShare(report, text),
                     s.activeMs?.let(f::duration) ?: "")
             })
+            restSum(report.drainedMah, report.system)?.let {
+                fun mah(value: Long) = f.number(value.toDouble(), 0)
+                out.append('\n').append(text.unattributed(mah(it.drainedMah), mah(it.estimatedMah), mah(it.restMah))).append('\n')
+            }
         }
 
         out.append("\n## ").append(text.batteryHeading()).append("\n\n")

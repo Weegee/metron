@@ -245,4 +245,6 @@ data class SystemDetailUi(
     val sharesPending: Boolean = false,
     val noCpu: Boolean = false,
     val cpuUnattributed: Boolean = false,
+    /** What the battery gave out in the period, for the sum behind "Not attributed". */
+    val drainedMah: Double? = null,
 )

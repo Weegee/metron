@@ -113,9 +113,9 @@ object UiFixtures {
         SystemReport(SystemPart.SCREEN, 15.0, 450.0, 125 * MIN),
         SystemReport(SystemPart.CELL, 6.0, 180.0, 610 * MIN),
         SystemReport(SystemPart.ANDROID_SYSTEM, 4.0, 120.0, null, mapOf("cpu" to 120.0, "wakelock" to 60.0, "wifi" to 30.0)),
-        SystemReport(SystemPart.UNATTRIBUTED, 3.0, 90.0, null),
         SystemReport(SystemPart.IDLE, 1.0, 30.0, 925 * MIN),
         SystemReport(SystemPart.WIFI, 1.0, 30.0, 120 * MIN),
+        SystemReport(SystemPart.UNATTRIBUTED, 3.0, 90.0, null),
     )
 
     private fun report(level: Level, apps: List<AppReport>, sys: List<SystemReport>) = Report(
@@ -370,6 +370,33 @@ object UiFixtures {
         apps = deep.apps.map { it.copy(report = it.report.copy(components = it.report.components - "cpu")) },
         system = deep.system.map { it.copy(components = it.components - "cpu") },
         report = deep.report!!.copy(noCpu = true, cpuUnattributed = true),
+    )
+
+    /** A phone whose "Not attributed" is by far the largest value: every estimate is half as large. */
+    private val restSystem = system.map {
+        if (it.part == SystemPart.UNATTRIBUTED) it.copy(sharePercent = 47.0, powerMah = 1410.0)
+        else if (it.part == SystemPart.SCREEN) it.copy(sharePercent = 9.0, powerMah = 270.0)
+        else if (it.part == SystemPart.CELL) it.copy(sharePercent = 4.0, powerMah = 120.0)
+        else if (it.part == SystemPart.ANDROID_SYSTEM) it.copy(sharePercent = 3.0, powerMah = 90.0, components = mapOf("cpu" to 60.0, "wifi" to 30.0))
+        else it
+    }
+
+    val deepRest = deep.copy(
+        findings = emptyList(),
+        apps = deep.apps.map { it.copy(report = it.report.copy(sharePercent = it.report.sharePercent?.div(2), powerMah = it.report.powerMah?.div(2))) },
+        system = restSystem,
+        report = deep.report!!.copy(system = restSystem, drainedMah = 3000.0),
+    )
+
+    val deepRestSystem = deepRest.copy(tab = ListTab.SYSTEM)
+
+    val systemRest get() = systemDeep.copy(
+        part = SystemPart.UNATTRIBUTED, parts = restSystem, drainedMah = 3000.0,
+        kernelWakelocks = emptyList(), wakeupReasons = emptyList(),
+    )
+
+    val systemRestNoCpu get() = systemRest.copy(
+        noCpu = true, cpuUnattributed = true, parts = restSystem.map { it.copy(components = it.components - "cpu") },
     )
 
     val appEarly = appDeep.copy(

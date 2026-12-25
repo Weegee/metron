@@ -63,6 +63,8 @@ class AndroidExportText(private val context: Context) : ExportText {
     })
     override fun notAvailable() = s(R.string.export_not_available)
     override fun sharesPending() = s(R.string.shares_pending)
+    override fun unattributed(drained: String, estimated: String, rest: String) =
+        s(R.string.export_unattributed_sum, drained, estimated, rest)
     override fun noCpu(unattributed: Boolean) =
         s(R.string.no_cpu) + if (unattributed) " " + s(R.string.no_cpu_unattributed) else ""
     override fun notYet() = s(R.string.export_not_yet)
