@@ -3,11 +3,7 @@
 <!-- The store icon, 512 x 512: same paths as app/src/main/res/drawable/ic_launcher_foreground.xml, cut to the 72 dp a launcher shows. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="18 18 72 72">
   <rect x="18" y="18" width="72" height="72" fill="#1C1B1F"/>
-  <g transform="translate(0 3) translate(54 51) scale(0.88) translate(-54 -51)" fill="none" stroke="#FF91AF" stroke-linejoin="round">
-    <path d="M29,33 C39,17 69,17 79,33 C69,49 39,49 29,33 Z" stroke-width="6.4"/>
-    <circle cx="54" cy="34.6" r="7" fill="#FF91AF" stroke="none"/>
-    <rect x="49" y="53.5" width="10" height="6" rx="1.5" fill="#FF91AF" stroke="none"/>
-    <rect x="42.25" y="58.25" width="23.5" height="25.5" rx="5" stroke-width="5"/>
-    <rect x="46.75" y="66.25" width="14.5" height="12.75" rx="1.5" fill="#FF91AF" stroke="none"/>
-  </g>
+  <path d="M48.5,25H59.5A2.5,2.5 0 0 1 62,27.5V33H46V27.5A2.5,2.5 0 0 1 48.5,25Z" fill="#FF91AF"/>
+  <path d="M45,34.2H63A7.8,7.8 0 0 1 70.8,42V72A7.8,7.8 0 0 1 63,79.8H45A7.8,7.8 0 0 1 37.2,72V42A7.8,7.8 0 0 1 45,34.2Z" fill="none" stroke="#FF91AF" stroke-width="6.4"/>
+  <path d="M47,51H61A2.5,2.5 0 0 1 63.5,53.5V70A2.5,2.5 0 0 1 61,72.5H47A2.5,2.5 0 0 1 44.5,70V53.5A2.5,2.5 0 0 1 47,51Z" fill="#FF91AF"/>
 </svg>
