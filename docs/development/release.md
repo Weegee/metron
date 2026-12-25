@@ -64,6 +64,29 @@ and enter the tag; it replaces the assets.
 A tag is not reused: after a failed release use a new version. To promote a pre-release that went well, run
 `gh release edit vX.Y.Z --prerelease=false`; the workflow does not run again.
 
+## Without GitHub's machines
+
+The same workflow can run on a machine of the owner with `p94-runner` (package `p94-client`), each job in a throwaway
+VM; the keys stay repository secrets. The repository is public, so `p94-runner` refuses a run unless all of this holds:
+
+- the owner started it, by publishing the release or by starting **release** by hand;
+- its workflow is `release.yml` and its commit is on `master`;
+- every workflow of outside contributors waits for approval. Set this once:
+
+```sh
+gh api -X PUT repos/Weegee/metron/actions/permissions/fork-pr-contributor-approval -f approval_policy=all_external_contributors
+```
+
+A start by hand builds the tag you enter, which `p94-runner` does not see: enter only a tag of a commit on `master`.
+
+Set the variable before step 3, then work on the run; delete the variable to go back.
+
+```sh
+gh variable set P94_RUNNER -R Weegee/metron --body on
+p94-runner run Weegee/metron RUN
+gh variable delete P94_RUNNER -R Weegee/metron
+```
+
 ## Obtainium
 
 The badge in the README adds Metron with these settings through an Obtainium app link
