@@ -59,6 +59,11 @@ also covers the way with a computer.
 
 The app is in English and German. It follows the phone's language; **Language** in the settings picks the other one.
 
+## Made with an LLM
+
+Claude, a large language model (LLM) from Anthropic, wrote the code, tests and documentation of this project. The maintainer
+set the direction and made the decisions.
+
 ## Licence
 
 GPL-3.0-or-later, see [LICENSE](LICENSE).
