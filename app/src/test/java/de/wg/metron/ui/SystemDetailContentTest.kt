@@ -65,12 +65,23 @@ class SystemDetailContentTest {
     @Test
     fun androidShowsSharesOfItselfAndWhatWokeThePhone() {
         show(UiFixtures.systemAndroid)
-        // 120 of 210 mAh.
-        compose.onNodeWithText("57\u00A0% of it", substring = true).assertExists()
+        // 70 of 120 mAh.
+        compose.onNodeWithText("58\u00A0% of it", substring = true).assertExists()
         compose.onNodeWithText(text(R.string.system_components_note, text(R.string.export_part_android_system))).assertExists()
         compose.onNodeWithText(text(R.string.system_kernel_wakelocks)).assertExists()
-        compose.onNode(hasText(text(R.string.component_wifi)) and hasText("14\u00A0% of it", substring = true)).performScrollTo().performClick()
+        compose.onNode(hasText(text(R.string.component_wifi)) and hasText("17\u00A0% of it", substring = true)).performScrollTo().performClick()
         assertEquals(listOf(SystemPlace(SystemPart.WIFI)), places)
+    }
+
+    /** A page shows a charge and the components it is made of: invented figures have to add up as real ones do. */
+    @Test
+    fun theComponentsOfTheInventedPhoneAddUp() {
+        for (part in UiFixtures.deepOthers.system.filter { it.components.isNotEmpty() }) {
+            assertEquals(part.part.name, part.powerMah!!, part.components.values.sum(), 1e-6)
+        }
+        for (app in UiFixtures.deep.apps.map { it.report }.filter { it.components.isNotEmpty() }) {
+            assertEquals(app.key, app.powerMah!!, app.components.values.sum(), 1e-6)
+        }
     }
 
     @Test

@@ -896,7 +896,8 @@ class MainViewModelTest {
         kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Unconfined) {
             vm.appDetail("org.example.sync").collect { page = it }
         }
-        settle { page?.advice?.rows?.isNotEmpty() == true }
+        // Whether Shizuku can change something is read beside the advice and may arrive after it.
+        settle { page?.advice?.let { it.rows.isNotEmpty() && it.canChange } == true }
         val row = page!!.advice.rows.single()
         assertEquals(state().advice.single(), row)
         assertTrue(page!!.advice.canChange)

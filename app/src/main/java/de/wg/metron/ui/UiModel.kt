@@ -64,7 +64,7 @@ data class FindingUi(
 /** Something called fine: an app, or with [rule] a rule that is about no app. */
 data class FineUi(val id: String, val rule: FindingKind?, val name: String = "", val packageName: String? = null)
 
-/** [androidService]: part of Android with an app ID, listed under System. */
+/** [androidService]: part of Android with an app ID, listed under Android. */
 data class AppRow(
     val report: AppReport,
     val name: String,

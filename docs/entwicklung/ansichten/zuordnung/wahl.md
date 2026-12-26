@@ -53,3 +53,4 @@ Je Teil sind die Anteile auf den eigenen Verbrauch bezogen (geprüft in `Format.
 Bezug in jeder Zeile mit.
 
 Gebaut: `gebaut.png` (Übersicht, App, Hardware, Android, neuer Schritt der Einführung), erfundene Zahlen.
+Das Bild der Einführung nutzt einen zweiten Beispielstand, darum stehen dort 22 % statt 21 % bei Hardware.

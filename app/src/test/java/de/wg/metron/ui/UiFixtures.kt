@@ -96,13 +96,13 @@ object UiFixtures {
     private val deepApps = listOf(
         app("org.example.pods", 24.0, 0, 1030 * MIN).copy(components = mapOf("cpu" to 410.0, "bluetooth" to 220.0, "wakelock" to 90.0)),
         app("org.example.music", 13.0, 12 * MIN, 100 * MIN, fgs = 100 * MIN, mobileBg = 283_000_000)
-            .copy(components = mapOf("mobile_radio" to 210.0, "audio" to 80.0, "cpu" to 40.0)),
+            .copy(components = mapOf("mobile_radio" to 250.0, "audio" to 100.0, "cpu" to 40.0)),
         app("org.example.browser", 11.0, 48 * MIN, 5 * MIN),
         app("org.example.chat", 6.0, 9 * MIN, 20 * MIN),
         app("org.example.push", 4.0, 0, 40 * MIN),
         app("org.example.maps", 4.0, 22 * MIN, 2 * MIN),
         app("org.example.store", 1.0, 0, 3 * MIN),
-        app("org.example.systemui", 7.0, 0, 30 * MIN).copy(components = mapOf("cpu" to 150.0, "wakelock" to 30.0)),
+        app("org.example.systemui", 7.0, 0, 30 * MIN).copy(components = mapOf("cpu" to 170.0, "wakelock" to 40.0)),
     )
 
     val names = mapOf(
@@ -114,7 +114,7 @@ object UiFixtures {
     private val system = listOf(
         SystemReport(SystemPart.SCREEN, 15.0, 450.0, 125 * MIN),
         SystemReport(SystemPart.CELL, 6.0, 180.0, 610 * MIN),
-        SystemReport(SystemPart.ANDROID_SYSTEM, 4.0, 120.0, null, mapOf("cpu" to 120.0, "wakelock" to 60.0, "wifi" to 30.0)),
+        SystemReport(SystemPart.ANDROID_SYSTEM, 4.0, 120.0, null, mapOf("cpu" to 70.0, "wakelock" to 30.0, "wifi" to 20.0)),
         SystemReport(SystemPart.IDLE, 1.0, 30.0, 925 * MIN),
         SystemReport(SystemPart.WIFI, 1.0, 30.0, 120 * MIN),
         SystemReport(SystemPart.UNATTRIBUTED, 3.0, 90.0, null),
