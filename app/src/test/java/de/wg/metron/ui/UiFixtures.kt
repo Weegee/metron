@@ -22,7 +22,9 @@ import de.wg.metron.core.analysis.PowerSource
 import de.wg.metron.core.analysis.Range
 import de.wg.metron.core.analysis.Report
 import de.wg.metron.core.analysis.SystemPart
+import de.wg.metron.core.analysis.SystemPlace
 import de.wg.metron.core.analysis.SystemReport
+import de.wg.metron.core.analysis.systemRows
 import de.wg.metron.core.analysis.WakeNames
 import de.wg.metron.data.AccessState
 import de.wg.metron.data.ServiceState
@@ -201,6 +203,27 @@ object UiFixtures {
             "wlan_rx_wake" to 17 * MIN, "wlan_wake" to 5 * MIN)),
         wakeupReasons = WakeNames.reasons(mapOf("Abort: Pending Wakeup Sources: wlan_rx_wake" to 212L, "unknown" to 88L, "rtc0" to 40L)),
     )
+
+    val systemAndroid = systemDeep.copy(part = SystemPart.ANDROID_SYSTEM)
+
+    /** Parts Android has no row of its own for: calls and the processor, one too small to list, and one nobody knows. */
+    private val systemWithOthers = system.map {
+        if (it.part == SystemPart.SCREEN) it.copy(sharePercent = 5.0, powerMah = 150.0, components = mapOf("screen" to 120.0, "ambient_display" to 30.0))
+        else it
+    } + SystemReport(SystemPart.OTHER, 10.0, 300.0, null, mapOf("phone" to 210.0, "cpu" to 59.0, "camera" to 1.0, "vendor_rail" to 30.0))
+
+    val deepOthers get() = deep.copy(system = systemWithOthers, report = deep.report!!.copy(system = systemWithOthers))
+
+    private fun page(part: SystemPart, component: String? = null) = SystemPlace(part, component).let {
+        systemDeep.copy(part = part, component = component, parts = systemRows(systemWithOthers),
+            users = partUsers(it, deepOthers.apps, systemWithOthers))
+    }
+
+    val systemCell get() = page(SystemPart.CELL)
+    val systemScreen get() = page(SystemPart.SCREEN)
+    val systemCalls get() = page(SystemPart.OTHER, "phone")
+    /** All of it is billed to apps, so that it has no share of its own. */
+    val systemAudio get() = page(SystemPart.OTHER, "audio")
 
     val systemUsage = systemDeep.copy(level = Level.USAGE, parts = emptyList(), kernelWakelocks = emptyList(), wakeupReasons = emptyList())
 

@@ -20,13 +20,28 @@ class RingTest {
     }
 
     @Test
-    fun androidItsServicesAndStandbyAreOnePartAndTheRestAnother() {
+    fun androidTheHardwareAndTheRestAreOnePartEach() {
         val segments = ringSegments(apps, system)!!.associate { it.kind to it.percent }
         val android = apps.filter { it.androidService }.sumOf { it.report.sharePercent ?: 0.0 } +
             system.filter { it.part == SystemPart.ANDROID_SYSTEM || it.part == SystemPart.IDLE }.sumOf { it.sharePercent ?: 0.0 }
         assertEquals(android, segments.getValue(RingKind.ANDROID).toDouble(), 1.0)
-        assertEquals(15, segments[RingKind.SCREEN])
-        assertEquals(6, segments[RingKind.CELL])
+        assertEquals(22, segments[RingKind.HARDWARE])
+        assertEquals(3, segments[RingKind.UNATTRIBUTED])
+    }
+
+    @Test
+    fun theOtherPartsStandInTheirGroupsAndAddUpToTheRing() {
+        val state = UiFixtures.deepOthers
+        val sections = systemSections(state.apps, state.system).associateBy { it.kind }
+        assertEquals(listOf("SCREEN", "CELL", "phone", "cpu", "WIFI").sorted(),
+            sections.getValue(RingKind.HARDWARE).parts.map { it.component ?: it.part.name }.sorted())
+        assertEquals(listOf("vendor_rail", null), sections.getValue(RingKind.UNATTRIBUTED).parts.map { it.component })
+        val segments = ringSegments(state.apps, state.system)!!.associate { it.kind to it.percent }
+        for ((kind, section) in sections) {
+            val listed = (section.parts.mapNotNull { it.sharePercent } + section.services.mapNotNull { it.report.sharePercent }).sum()
+            assertEquals(listed, segments.getValue(kind).toDouble(), 1.0)
+        }
+        assertEquals(100, segments.values.sum())
     }
 
     @Test

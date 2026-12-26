@@ -20,6 +20,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.wg.metron.R
@@ -27,7 +30,11 @@ import de.wg.metron.core.analysis.AppReport
 import de.wg.metron.core.analysis.Level
 import de.wg.metron.core.analysis.Report
 import de.wg.metron.core.analysis.SystemPart
+import de.wg.metron.core.analysis.SystemGroup
+import de.wg.metron.core.analysis.SystemPlace
 import de.wg.metron.core.analysis.SystemReport
+import de.wg.metron.core.analysis.group
+import de.wg.metron.core.analysis.place
 import de.wg.metron.data.ServiceState
 import kotlin.math.roundToInt
 
@@ -124,7 +131,7 @@ fun AppListRow(
         else -> stringResource(R.string.row_no_reason)
     }
     val trailing = r.sharePercent?.let { format.percent(it) } ?: format.duration(r.onScreenMs)
-    ListRow({ AppIcon(row.iconPackage, row.name) }, row.name, secondary, trailing, modifier, bar, barColor, onClick)
+    ListRow({ AppIcon(row.iconPackage, row.name) }, row.name, secondary, trailing, modifier, bar, barColor, spokenShare(r.sharePercent, format), onClick)
 }
 
 /** For Android versions that split no charge: processor time, being kept awake, location or data. */
@@ -146,11 +153,19 @@ fun SystemListRow(
     barColor: Color? = LocalChartColors.current.of(part.part), onClick: () -> Unit,
 ) {
     val secondary = part.activeMs?.let { stringResource(R.string.row_active, format.duration(it)) }
-        ?: part.sharePercent?.let { format.mainCause(part.components) }
-        ?: if (part.part == SystemPart.UNATTRIBUTED) stringResource(R.string.row_unattributed) else ""
-    ListRow({ PartSymbol(part.part) }, stringResource(part.part.label), secondary, part.sharePercent?.let { format.percent(it) } ?: "",
-        modifier, bar, barColor, onClick)
+        ?: part.sharePercent?.let { format.mainCause(part.components) }?.let { stringResource(R.string.row_mainly, it) }
+        ?: when {
+            part.part == SystemPart.UNATTRIBUTED -> stringResource(R.string.row_unattributed)
+            part.place.group == SystemGroup.UNATTRIBUTED -> stringResource(R.string.row_unknown_component)
+            else -> ""
+        }
+    ListRow({ PartSymbol(part.part) }, part.title(format), secondary, part.sharePercent?.let { format.percent(it) } ?: "",
+        modifier, bar, barColor, spokenShare(part.sharePercent, format), onClick)
 }
+
+@Composable
+private fun spokenShare(share: Double?, format: Format): String? =
+    share?.let { stringResource(R.string.row_share_spoken, format.percent(it)) }
 
 /** The length of a row's bar: its share against the largest one in the list. */
 fun shareBar(share: Double?, largest: Double): Float? =
@@ -169,11 +184,18 @@ val SystemPart.label: Int
         SystemPart.UNATTRIBUTED -> R.string.export_part_unattributed
     }
 
-/** One line per app or part: its icon or symbol, name, one secondary line, value on the right. */
+/** The name of a row: of its component, else of its part. */
+@Composable
+fun SystemReport.title(format: Format): String = place.title(format)
+
+@Composable
+fun SystemPlace.title(format: Format): String = component?.let(format::component) ?: stringResource(part.label)
+
+/** One line per app or part: its icon or symbol, name, one secondary line, value on the right, read out as [spoken]. */
 @Composable
 fun ListRow(
     leading: @Composable () -> Unit, title: String, secondary: String, trailing: String, modifier: Modifier,
-    bar: Float? = null, barColor: Color? = null, onClick: () -> Unit,
+    bar: Float? = null, barColor: Color? = null, spoken: String? = null, onClick: () -> Unit,
 ) {
     Row(
         modifier.clickable(onClick = onClick).heightIn(min = 64.dp).padding(vertical = 8.dp),
@@ -192,6 +214,8 @@ fun ListRow(
                     .background(barColor ?: MaterialTheme.colorScheme.primary, RoundedCornerShape(2.dp)))
             }
         }
-        Text(trailing, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(trailing, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            // A row is heard alone, without the caption that says what the percentage is of.
+            modifier = if (spoken == null) Modifier else Modifier.clearAndSetSemantics { text = AnnotatedString(spoken) })
     }
 }

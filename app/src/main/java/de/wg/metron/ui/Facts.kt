@@ -6,6 +6,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,6 +25,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -30,12 +34,15 @@ import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import de.wg.metron.R
 
 /** One line of a [Facts] table. */
 data class Fact(
     val label: String, val value: String, val info: Explanation? = null, val color: Color? = null,
     /** Offered in place of the value, which is then unused. */
     val action: Action? = null,
+    /** Opens the page behind the row, which then ends in an arrow. */
+    val open: (() -> Unit)? = null,
 )
 
 /** Something a row or a sheet offers to do. */
@@ -50,11 +57,15 @@ data class Action(val label: String, val run: () -> Unit)
 fun Facts(rows: List<Fact>, modifier: Modifier = Modifier) {
     val explained = rows.any { it.info != null }
     val coloured = rows.any { it.color != null }
+    val leading = rows.any { it.open != null }
     val stacked = LocalDensity.current.fontScale >= STACK_FONT_SCALE
     Column(modifier.fillMaxWidth()) {
         rows.forEachIndexed { i, fact ->
             if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            val open = fact.open?.let { Modifier.clickable(role = Role.Button, onClick = it) } ?: Modifier
+            // Read out as one: the name and its value. A row that opens a page is one already.
+            val whole = if (fact.open != null) Modifier else Modifier.semantics(mergeDescendants = true) {}
+            Row(open.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 // The meaning colour of the lanes; the label beside it says the same.
                 if (coloured) Box(Modifier.padding(end = 8.dp).size(10.dp).background(fact.color ?: Color.Transparent, CircleShape))
                 if (fact.action != null) {
@@ -65,13 +76,12 @@ fun Facts(rows: List<Fact>, modifier: Modifier = Modifier) {
                         }
                     }
                 } else if (stacked) {
-                    Column(Modifier.weight(1f).padding(end = 8.dp, top = 10.dp, bottom = 10.dp).semantics(mergeDescendants = true) {}) {
+                    Column(Modifier.weight(1f).padding(end = 8.dp, top = 10.dp, bottom = 10.dp).then(whole)) {
                         Label(fact.label)
                         Text(fact.value, style = MaterialTheme.typography.bodyLarge)
                     }
                 } else {
-                    // Read out as one: the name and its value.
-                    Row(Modifier.weight(1f).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.weight(1f).then(whole), verticalAlignment = Alignment.CenterVertically) {
                         Label(fact.label, Modifier.weight(1f).padding(end = 16.dp, top = 10.dp, bottom = 10.dp))
                         Text(fact.value, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.End,
                             modifier = Modifier.weight(1f).padding(vertical = 10.dp))
@@ -80,6 +90,9 @@ fun Facts(rows: List<Fact>, modifier: Modifier = Modifier) {
                 when {
                     fact.info != null -> InfoButton(fact.info)
                     explained && !stacked -> Spacer(Modifier.width(48.dp))
+                    fact.open != null -> Icon(painterResource(R.drawable.ic_chevron), contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp).size(20.dp))
+                    leading && !stacked -> Spacer(Modifier.width(24.dp))
                 }
             }
         }

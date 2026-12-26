@@ -32,7 +32,8 @@ import de.wg.metron.core.analysis.Level
 import de.wg.metron.core.analysis.Range
 import de.wg.metron.core.analysis.Report
 import de.wg.metron.core.analysis.SnapshotData
-import de.wg.metron.core.analysis.SystemPart
+import de.wg.metron.core.analysis.SystemPlace
+import de.wg.metron.core.analysis.systemRows
 import de.wg.metron.core.analysis.SYSTEM_PACKAGE
 import de.wg.metron.core.analysis.WakeGroup
 import de.wg.metron.core.analysis.WakeNames
@@ -799,11 +800,12 @@ class MainViewModel(
         ids.forEach(::endReaction)
     }
 
-    /** All system parts since the charge with the largest kernel wakelocks and wakeup reasons. */
-    fun systemDetail(part: SystemPart): Flow<SystemDetailUi> = settled.map { s ->
+    /** One system part since the charge: who used it, or for Android the largest kernel wakelocks and wakeup reasons. */
+    fun systemDetail(place: SystemPlace): Flow<SystemDetailUi> = settled.map { s ->
         val device = data.lastOrNull()?.device
         SystemDetailUi(
-            part = part, level = s.level, parts = s.report?.system.orEmpty(),
+            part = place.part, component = place.component, level = s.level, parts = systemRows(s.report?.system.orEmpty()),
+            users = partUsers(place, s.apps, s.report?.system.orEmpty()),
             radioActiveMs = device?.mobileRadioActiveMs, unpluggedMs = device?.unpluggedMs,
             kernelWakelocks = largestKernelWakelocks(device?.kernelWakelockMs.orEmpty()),
             wakeupReasons = WakeNames.reasons(device?.wakeupReasonCounts.orEmpty()).take(10),

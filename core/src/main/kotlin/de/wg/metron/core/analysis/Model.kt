@@ -35,8 +35,10 @@ data class AppReport(
 enum class SystemPart { SCREEN, CELL, WIFI, BLUETOOTH, GNSS, IDLE, ANDROID_SYSTEM, OTHER, UNATTRIBUTED }
 data class SystemReport(
     val part: SystemPart, val sharePercent: Double?, val powerMah: Double?, val activeMs: Long?,
-    /** The components the part is made of, for OTHER and ANDROID_SYSTEM. */
+    /** The components the part is made of, for OTHER and ANDROID_SYSTEM, else only if there are several. */
     val components: Map<String, Double> = emptyMap(),
+    /** Set by [systemRows]: the one component of OTHER this row is about. */
+    val component: String? = null,
 )
 
 enum class FindingKind { BACKGROUND_CPU, STUCK_WAKELOCK, LONG_WAKELOCKS, FREQUENT_WAKEUPS, WIFI_SCANS,

@@ -4,6 +4,17 @@ All notable changes to Metron are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- The Overview separates **Apps**, **Android**, **Hardware** and **Cannot be attributed**, each with its sum; together they are
+  100 %. "Other hardware" is gone: calls, processor, camera and others have rows of their own. History shows the same groups.
+- The page of a part shows only that part, no longer the shares of other parts, which looked like shares of it.
+- Hardware pages show which apps used the part, such as the screen or the mobile network. Tap an app to open it, or a
+  part on an app's page to get back (needs Android 16 or newer, except for the screen).
+- Every percentage says what it is of, also with TalkBack.
+- What kept the phone awake and what woke it stand on the Android pages only.
+- "Not attributed" is now called **Not captured by Android**.
+
 ## 0.6.1 - 2026-12-25
 
 - New icon: only the battery, larger and without the eye.

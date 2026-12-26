@@ -3,7 +3,12 @@ package de.wg.metron.ui
 
 import android.content.Context
 import android.text.format.DateFormat
+import androidx.annotation.StringRes
 import de.wg.metron.R
+import de.wg.metron.core.analysis.SystemGroup
+import de.wg.metron.core.analysis.SystemPlace
+import de.wg.metron.core.analysis.group
+import de.wg.metron.core.analysis.placeOf
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -24,6 +29,10 @@ class Format(private val context: Context, private val zone: ZoneId = ZoneId.sys
     /** Percent with one decimal below 10, else whole. */
     fun percent(value: Double): String =
         context.getString(R.string.format_percent, number(value, if (value < 10) 1 else 0))
+
+    /** A share with its charge, so that it compares with the values in mAh below it. */
+    fun share(percent: Double, mah: Double?): String =
+        if (mah == null) percent(percent) else context.getString(R.string.share_value, percent(percent), milliampHours(mah))
 
     fun wholePercent(value: Int): String = context.getString(R.string.format_percent, number(value.toDouble(), 0))
 
@@ -94,12 +103,20 @@ class Format(private val context: Context, private val zone: ZoneId = ZoneId.sys
 
     fun milliampHours(mah: Double): String = number(mah, if (mah < 10) 1 else 0)
 
-    /** The largest components with their share of the sum and their charge; those below one percent are left out. */
-    fun components(components: Map<String, Double>, colors: ChartColors): List<Fact> {
+    /**
+     * The largest components with their share of the sum and their charge; those below one percent are left out.
+     * [value] is the text for both, which also names what the share is of.
+     */
+    fun components(
+        components: Map<String, Double>, colors: ChartColors, @StringRes value: Int, onOpen: ((SystemPlace) -> Unit)? = null,
+    ): List<Fact> {
         val total = components.values.sum()
         return components.entries.sortedByDescending { it.value }.filter { total > 0 && it.value * 100 / total >= 1.0 }.take(5).map {
-            Fact(component(it.key), context.getString(R.string.component_value, percent(it.value * 100 / total), milliampHours(it.value)),
-                color = colors.ofComponent(it.key))
+            Fact(component(it.key), context.getString(value, percent(it.value * 100 / total), milliampHours(it.value)),
+                color = colors.ofComponent(it.key),
+                // Only a piece of the phone has a page that says who else used it.
+                open = placeOf(it.key).takeIf { place -> onOpen != null && place.group == SystemGroup.HARDWARE }
+                    ?.let { place -> { onOpen?.invoke(place) } })
         }
     }
 

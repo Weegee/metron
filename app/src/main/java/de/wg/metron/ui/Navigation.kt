@@ -64,12 +64,14 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import de.wg.metron.R
 import de.wg.metron.core.advice.FixPage
 import de.wg.metron.core.analysis.FindingKind
 import de.wg.metron.core.analysis.SystemPart
+import de.wg.metron.core.analysis.SystemPlace
 import de.wg.metron.data.AccessDetector
 import de.wg.metron.data.AccessState
 import de.wg.metron.export.ExportFormat
@@ -95,7 +97,7 @@ private val SlideSpec = tween<IntOffset>(durationMillis = 300)
 object Routes {
     const val SETTINGS = "settings"
     const val APP = "app/{key}"
-    const val SYSTEM = "system/{part}"
+    const val SYSTEM = "system/{part}?component={component}"
     const val SETUP = "setup"
     const val SETUP_STEPS = "setup/steps/{goal}"
     const val SETUP_COMPUTER = "setup/computer"
@@ -103,7 +105,8 @@ object Routes {
     const val SETUP_COMPUTER_STEPS = "setup/computer/steps"
     const val SETUP_DONE = "setup/done/{goal}"
     fun app(key: String) = "app/${Uri.encode(key)}"
-    fun system(part: SystemPart) = "system/${part.name}"
+    fun system(place: SystemPlace) =
+        "system/${place.part.name}" + place.component?.let { "?component=${Uri.encode(it)}" }.orEmpty()
     fun setupSteps(goal: SetupGoal) = "setup/steps/${goal.name}"
     fun setupDone(goal: SetupGoal) = "setup/done/${goal.name}"
 }
@@ -231,7 +234,7 @@ fun MetronNavHost(
     }
     val openAccess = { nav.navigate(Routes.SETUP) { launchSingleTop = true } }
     val openApp = { key: String -> nav.navigate(Routes.app(key)) }
-    val openSystem = { part: SystemPart -> nav.navigate(Routes.system(part)) }
+    val openSystem = { place: SystemPlace -> nav.navigate(Routes.system(place)) }
     // What the person can do with a finding and a recommendation, on the Findings page and on an app's page.
     fun hideFinding(finding: FindingUi) {
         viewModel.hide(finding)
@@ -256,7 +259,7 @@ fun MetronNavHost(
             viewModel.endReaction(it.id)
             offerUndo(stopped) { viewModel.resumeReaction(it.id) }
         },
-        more = { if (it != SYSTEM_SUBJECT) openApp(it) else openSystem(SystemPart.CELL) },
+        more = { if (it != SYSTEM_SUBJECT) openApp(it) else openSystem(SystemPlace(SystemPart.CELL)) },
         change = { a, setting -> viewModel.askChange(a, setting, ::changed) },
         takeBack = { viewModel.askTakeBack(it, ::changed) },
     )
@@ -328,7 +331,7 @@ fun MetronNavHost(
             }
             FindingsPage(
                 state, actions, openAccess,
-                onOpen = { if (it.kind != FindingKind.MODEM_ACTIVE) openApp(it.key) else openSystem(SystemPart.CELL) },
+                onOpen = { if (it.kind != FindingKind.MODEM_ACTIVE) openApp(it.key) else openSystem(SystemPlace(SystemPart.CELL)) },
                 onHide = ::hideFinding,
                 onFine = ::fineFinding,
                 onShowHidden = { state.hiddenFindings.forEach(viewModel::unhide) },
@@ -374,13 +377,15 @@ fun MetronNavHost(
                     problem = change?.step == ChangeStep.PROBLEM,
                     closeSheet = sheetDone,
                     onSheetClosed = { sheetDone = false },
+                    onOpenSystem = openSystem,
                 )
             }
         }
-        composable(Routes.SYSTEM) { entry ->
+        composable(Routes.SYSTEM, arguments = listOf(navArgument("component") { nullable = true })) { entry ->
             val part = runCatching { SystemPart.valueOf(entry.arguments?.getString("part").orEmpty()) }.getOrDefault(SystemPart.OTHER)
-            val detail by remember(part) { viewModel.systemDetail(part) }.collectAsStateWithLifecycle(null)
-            detail?.let { SystemDetailScreen(it, { nav.navigateUp() }, openAccess) }
+            val place = SystemPlace(part, entry.arguments?.getString("component").takeIf { part == SystemPart.OTHER })
+            val detail by remember(place) { viewModel.systemDetail(place) }.collectAsStateWithLifecycle(null)
+            detail?.let { SystemDetailScreen(it, { nav.navigateUp() }, openAccess, openApp, openSystem) }
         }
         setupScreens(nav, setupModel, viewModel, actions, snackbar)
     } }

@@ -50,6 +50,19 @@ class TourRenderTest(private val look: Look) {
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/tour-1-apps-basic-${look.name}.png")
     }
 
+    @Test
+    fun hardwareStep() {
+        RuntimeEnvironment.setQualifiers("${look.lang}-w${look.widthDp}dp-h${look.heightDp}dp-${if (look.dark) "night" else "notnight"}")
+        RuntimeEnvironment.setFontScale(look.fontScale)
+        val shown = TourSteps.shown(UiFixtures.deep)
+        val tour = Tour(null)
+        tour.again(shown)
+        compose.setContent { MetronTheme(dark = look.dark) { Toured(tour, UiFixtures.deep) } }
+        compose.runOnUiThread { tour.move(shown.indexOf(TourSteps.HARDWARE), shown) }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/tour-hardware-${look.name}.png")
+    }
+
     companion object {
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")

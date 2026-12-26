@@ -25,6 +25,8 @@ class PagesRenderTest(private val look: Look) {
     @Test fun overviewBasic() = compose.render("overview-basic", look) { Overview(UiFixtures.basic) }
     @Test fun overviewUsage() = compose.render("overview-usage", look) { Overview(UiFixtures.usage) }
     @Test fun overviewDeep() = compose.render("overview-deep", look) { Overview(UiFixtures.deep) }
+    @Test fun overviewOthers() = compose.render("overview-others", look) { Overview(UiFixtures.deepOthers) }
+    @Test fun historyOthers() = compose.render("history-others", look) { History(UiFixtures.deepOthers.copy(tab = ListTab.SYSTEM)) }
     @Test fun overviewCharging() = compose.render("overview-charging", look) { Overview(UiFixtures.charging) }
     @Test fun overviewDumpError() = compose.render("overview-dump-error", look) { Overview(UiFixtures.dumpError) }
     @Test fun overviewSharesPending() = compose.render("overview-early", look) { Overview(UiFixtures.deepEarly) }

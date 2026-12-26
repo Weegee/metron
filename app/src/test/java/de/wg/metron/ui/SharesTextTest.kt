@@ -59,7 +59,7 @@ class SharesTextTest {
     @Test
     fun withoutProcessorChargeTheListSaysWhereItIs() {
         overview(UiFixtures.deepNoCpu)
-        val text = context.getString(R.string.no_cpu) + " " + context.getString(R.string.no_cpu_ring)
+        val text = context.getString(R.string.no_cpu) + " " + context.getString(R.string.no_cpu_unattributed)
         compose.onNodeWithText(text).assertExists()
         assert(count(R.string.shares_pending) == 0)
     }

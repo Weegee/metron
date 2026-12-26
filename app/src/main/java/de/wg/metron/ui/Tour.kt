@@ -112,6 +112,8 @@ data class TourStep(
 object TourSteps {
     val APPS = TourStep("apps", 1, R.string.tour_apps_title, R.string.tour_apps_text, setOf(Page.OVERVIEW), Routes.APP,
         basicText = R.string.tour_apps_basic_text)
+    val HARDWARE = TourStep("hardware", 2, R.string.group_hardware, R.string.tour_hardware_text, setOf(Page.OVERVIEW),
+        Routes.SYSTEM)
     val HISTORY = TourStep("history", 1, R.string.page_history, R.string.tour_history_text, Page.entries.toSet(),
         Page.HISTORY.route)
     val FINDINGS = TourStep("findings", 1, R.string.page_findings, R.string.tour_findings_text, Page.entries.toSet(),
@@ -120,16 +122,18 @@ object TourSteps {
         setOf(Page.OVERVIEW, Page.FINDINGS), Routes.SETUP)
     val SETTINGS = TourStep("settings", 1, R.string.settings_title, R.string.tour_settings_step_text, Page.entries.toSet(),
         Routes.SETTINGS)
-    val all = listOf(APPS, HISTORY, FINDINGS, ACCESS, SETTINGS)
+    val all = listOf(APPS, HARDWARE, HISTORY, FINDINGS, ACCESS, SETTINGS)
 
     /**
      * The steps this phone has an element for: the row to the setup is gone once everything is set up, and where the
-     * deep values are granted but cannot be read, the row reports that instead.
+     * deep values are granted but cannot be read, the row reports that instead. The hardware is listed only with deep
+     * values that name some.
      */
-    fun shown(level: Level, dumpFailed: Boolean = false) =
-        all.filter { it != ACCESS || level != Level.DEEP && !dumpFailed }
+    fun shown(level: Level, dumpFailed: Boolean = false, hardware: Boolean = level == Level.DEEP) =
+        all.filter { (it != ACCESS || level != Level.DEEP && !dumpFailed) && (it != HARDWARE || hardware) }
 
-    fun shown(state: StartUiState) = shown(state.level, dumpFailed(state))
+    fun shown(state: StartUiState) = shown(state.level, dumpFailed(state), state.level == Level.DEEP &&
+        systemSections(state.apps, state.system).any { it.kind == RingKind.HARDWARE })
 }
 
 /** A running tour: its steps, the one it stands at, and whether it shows only what is new. */
