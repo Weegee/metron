@@ -21,6 +21,10 @@ class SystemDetailRenderTest(private val look: Look) {
     fun zone() = TimeZone.setDefault(TimeZone.getTimeZone(UiFixtures.zone))
 
     @Test fun systemDeep() = compose.render("system-deep", look) { SystemDetailScreen(UiFixtures.systemDeep, {}, {}) }
+    @Test fun systemAndroid() = compose.render("system-android", look) { SystemDetailScreen(UiFixtures.systemAndroid, {}, {}) }
+    @Test fun systemCell() = compose.render("system-cell", look) { SystemDetailScreen(UiFixtures.systemCell, {}, {}) }
+    @Test fun systemScreen() = compose.render("system-screen", look) { SystemDetailScreen(UiFixtures.systemScreen, {}, {}) }
+    @Test fun systemAudio() = compose.render("system-audio", look) { SystemDetailScreen(UiFixtures.systemAudio, {}, {}) }
     @Test fun systemBasic() = compose.render("system-basic", look) { SystemDetailScreen(UiFixtures.systemUsage, {}, {}) }
 
     @Test fun systemRest() = compose.render("system-rest", look) { SystemDetailScreen(UiFixtures.systemRest, {}, {}) }

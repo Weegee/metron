@@ -42,6 +42,7 @@ import de.wg.metron.core.advice.page
 import de.wg.metron.core.analysis.SYSTEM_PACKAGE
 import de.wg.metron.core.analysis.AppReport
 import de.wg.metron.core.analysis.Level
+import de.wg.metron.core.analysis.SystemPlace
 import de.wg.metron.data.ServiceState
 
 /**
@@ -64,6 +65,7 @@ fun AppDetailScreen(
     /** A change was made or found made: the open sheet goes. */
     closeSheet: Boolean = false,
     onSheetClosed: () -> Unit = {},
+    onOpenSystem: (SystemPlace) -> Unit = {},
 ) {
     val sheetState = rememberOpenSheet(problem, closeSheet, onSheetClosed)
     Scaffold(snackbarHost = { SnackbarHost(snackbar) }, topBar = {
@@ -89,6 +91,11 @@ fun AppDetailScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 NameNote(detail.nameKind)
+                // Every detail page begins with this figure; all others below are parts of it or no shares at all.
+                detail.app?.sharePercent?.let {
+                    Facts(listOf(Fact(stringResource(R.string.fact_share), format.share(it, detail.app.powerMah),
+                        Explanations.share(detail.powerSource, noCpu = detail.noCpu, cpuUnattributed = detail.cpuUnattributed))))
+                }
                 AppRecommendations(detail, format, actions, onOpenAccess) { sheetState.opened = it }
                 findingsWithoutRow(detail).forEach { FindingBox(it, format, detail.nowMs) }
                 if (detail.sharesPending) Text(stringResource(R.string.shares_pending), style = MaterialTheme.typography.bodyLarge)
@@ -104,14 +111,12 @@ fun AppDetailScreen(
                 if (app == null) {
                     Text(stringResource(R.string.detail_no_values), style = MaterialTheme.typography.bodyLarge)
                 } else {
-                    ComponentsSection(app, format)
-                    val share = Explanations.share(detail.powerSource, noCpu = detail.noCpu, cpuUnattributed = detail.cpuUnattributed)
+                    ComponentsSection(app, format, onOpenSystem)
                     val chart = LocalChartColors.current
                     val context = LocalContext.current
                     val explain = FactExplanations(context, detail.level)
                     Facts(buildList {
-                        app.sharePercent?.let { add(Fact(stringResource(R.string.fact_share), format.percent(it), share)) }
-                        // Rows that would only say "0 min" are left out; the share and the data always stay.
+                        // Rows that would only say "0 min" are left out; the data always stay.
                         fun time(label: String, ms: Long?, info: Explanation, color: Color? = null) {
                             if (ms != null && ms >= 60_000) add(Fact(label, format.duration(ms), info, color))
                         }
@@ -211,8 +216,8 @@ private fun SettingsButtons(detail: AppDetailUi, pages: List<FixPage>, onOpen: (
 
 /** What the app's own use was made of: the answer to "why does it use so much when I hardly used it". */
 @Composable
-private fun ComponentsSection(app: AppReport, format: Format) {
-    val rows = format.components(app.components, LocalChartColors.current)
+private fun ComponentsSection(app: AppReport, format: Format, onOpen: (SystemPlace) -> Unit) {
+    val rows = format.components(app.components, LocalChartColors.current, R.string.component_value_app, onOpen)
     if (rows.isEmpty() || (app.sharePercent ?: 0.0) < LISTED_SHARE) return
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SectionTitle(stringResource(R.string.detail_components))

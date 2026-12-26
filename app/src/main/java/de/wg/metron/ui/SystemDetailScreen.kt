@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -33,24 +34,36 @@ import androidx.compose.ui.unit.dp
 import de.wg.metron.R
 import de.wg.metron.core.analysis.Level
 import de.wg.metron.core.analysis.RestSum
+import de.wg.metron.core.analysis.SystemGroup
 import de.wg.metron.core.analysis.SystemPart
+import de.wg.metron.core.analysis.SystemPlace
+import de.wg.metron.core.analysis.SystemReport
 import de.wg.metron.core.analysis.WakeCause
 import de.wg.metron.core.analysis.WakeGroup
+import de.wg.metron.core.analysis.group
+import de.wg.metron.core.analysis.place
 import de.wg.metron.core.analysis.restSum
+import de.wg.metron.core.analysis.usedOn
 
 /**
- * The system since the charge: the tapped part first, then the other parts, and the largest kernel wakelocks and
- * wakeup reasons as Android names them (raw text, not translated).
+ * One part of the system since the charge, built like the page of an app: its share of the whole, then only what that
+ * share is made of. A piece of the phone also names who used it; Android what kept the phone awake and woke it.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SystemDetailScreen(detail: SystemDetailUi, onBack: () -> Unit, onOpenAccess: () -> Unit) {
+fun SystemDetailScreen(
+    detail: SystemDetailUi, onBack: () -> Unit, onOpenAccess: () -> Unit, onOpenApp: (String) -> Unit = {},
+    onOpenSystem: (SystemPlace) -> Unit = {},
+) {
+    val context = LocalContext.current
+    val format = remember(context) { Format(context) }
+    val name = detail.place.title(format)
     Scaffold(topBar = {
         TopAppBar(
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     PartSymbol(detail.part, 32.dp)
-                    Text(stringResource(detail.part.label))
+                    Text(name)
                 }
             },
             navigationIcon = {
@@ -58,8 +71,6 @@ fun SystemDetailScreen(detail: SystemDetailUi, onBack: () -> Unit, onOpenAccess:
             },
         )
     }) { inner ->
-        val context = LocalContext.current
-        val format = remember(context) { Format(context) }
         Box(Modifier.fillMaxSize().padding(inner), contentAlignment = Alignment.TopCenter) {
             Column(
                 Modifier.widthIn(max = MaxContentWidth).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)
@@ -70,15 +81,20 @@ fun SystemDetailScreen(detail: SystemDetailUi, onBack: () -> Unit, onOpenAccess:
                     LockedRow(stringResource(R.string.locked_system), onOpenAccess)
                     return@Column
                 }
-                val own = detail.parts.firstOrNull { it.part == detail.part }
+                val own = detail.parts.firstOrNull { it.place == detail.place }
+                val group = detail.place.group
                 val share = if (detail.part == SystemPart.UNATTRIBUTED) Explanations.unattributed(detail.noCpu)
                 else Explanations.share(detail.powerSource, noCpu = detail.noCpu, cpuUnattributed = detail.cpuUnattributed)
                 if (detail.sharesPending) Text(stringResource(R.string.shares_pending), style = MaterialTheme.typography.bodyLarge)
                 val chart = LocalChartColors.current
-                val context = LocalContext.current
                 val explain = FactExplanations(context, detail.level)
-                Facts(buildList {
-                    own?.sharePercent?.let { add(Fact(stringResource(R.string.fact_share), format.percent(it), share)) }
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    own?.sharePercent?.let { Facts(listOf(Fact(stringResource(R.string.fact_share), format.share(it, own.powerMah), share))) }
+                    shareNote(detail, own, name)?.let {
+                        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                val facts = buildList {
                     own?.activeMs?.let { add(Fact(stringResource(R.string.fact_active), format.duration(it),
                         explain.of(R.string.fact_active, if (detail.part == SystemPart.CELL) R.string.info_cell_active else R.string.info_active,
                             R.string.term_active), chart.of(detail.part))) }
@@ -90,29 +106,82 @@ fun SystemDetailScreen(detail: SystemDetailUi, onBack: () -> Unit, onOpenAccess:
                                 explain.of(R.string.fact_radio_share, R.string.info_radio_share, R.string.term_radio)))
                         }
                     }
-                })
+                }
+                if (facts.isNotEmpty()) Facts(facts)
                 if (detail.part == SystemPart.UNATTRIBUTED) {
                     restSum(detail.drainedMah, detail.parts)?.let { RestExplained(it, detail.cpuUnattributed, format) }
                 }
-                // The parts of a part are shares too.
-                val components = format.components(own?.takeIf { it.sharePercent != null }?.components.orEmpty(), LocalChartColors.current)
-                if (components.isNotEmpty()) {
-                    SectionTitle(stringResource(R.string.system_components))
+                // The components of a part are shares of that part, never of the whole.
+                val components = format.components(own?.takeIf { it.sharePercent != null }?.components.orEmpty(), chart,
+                    R.string.component_value_part, onOpenSystem.takeIf { group == SystemGroup.ANDROID })
+                if (components.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    SectionTitle(stringResource(R.string.detail_components))
                     Facts(components)
+                    Text(stringResource(R.string.system_components_note, name), style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                val others = detail.parts.filter { it.part != detail.part }
-                if (others.isNotEmpty()) {
-                    SectionTitle(stringResource(R.string.system_other_parts))
-                    Facts(others.map { Fact(stringResource(it.part.label), it.sharePercent?.let(format::percent) ?: "") })
-                }
-                WakeList(stringResource(R.string.system_kernel_wakelocks), detail.kernelWakelocks, stringResource(R.string.info_wake_overlap),
-                    format::duration)
-                val resources = LocalResources.current
-                WakeList(stringResource(R.string.system_wakeup_reasons), detail.wakeupReasons, null) {
-                    resources.getQuantityString(R.plurals.system_wakeup_count, it.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), format.number(it.toDouble(), 0))
+                if (detail.users.isNotEmpty()) UsersSection(detail, name, format, onOpenApp, onOpenSystem)
+                if (group == SystemGroup.ANDROID) {
+                    WakeList(stringResource(R.string.system_kernel_wakelocks), detail.kernelWakelocks,
+                        stringResource(R.string.info_wake_overlap), format::duration)
+                    val resources = LocalResources.current
+                    WakeList(stringResource(R.string.system_wakeup_reasons), detail.wakeupReasons, null) {
+                        resources.getQuantityString(R.plurals.system_wakeup_count, it.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), format.number(it.toDouble(), 0))
+                    }
                 }
             }
         }
+    }
+}
+
+/** What the share leaves out, or why there is none. */
+@Composable
+private fun shareNote(detail: SystemDetailUi, own: SystemReport?, name: String): String? = when {
+    detail.part == SystemPart.ANDROID_SYSTEM -> stringResource(R.string.android_system_note)
+    detail.place.group != SystemGroup.HARDWARE || detail.part == SystemPart.SCREEN -> null
+    own?.sharePercent != null -> stringResource(R.string.hardware_share_note)
+    own == null && detail.powerSource != null -> stringResource(R.string.hardware_no_share, name)
+    else -> null
+}
+
+private const val LISTED_USERS = 10
+
+/**
+ * Who used a piece of the phone, the most first: the screen by time on it, everything else by the charge Android billed.
+ * No percentages, because this charge is part of the share of the users and not of the one above.
+ */
+fun partUsers(place: SystemPlace, apps: List<AppRow>, system: List<SystemReport>): List<PartUser> {
+    if (place.group != SystemGroup.HARDWARE) return emptyList()
+    if (place.part == SystemPart.SCREEN) {
+        return apps.filter { it.report.onScreenMs >= 60_000 }.sortedByDescending { it.report.onScreenMs }
+            .map { PartUser(it.report.key, it.name, it.iconPackage, null, it.report.onScreenMs) }
+    }
+    val users = apps.map { PartUser(it.report.key, it.name, it.iconPackage, usedOn(place, it.report.components)) } +
+        system.filter { it.part == SystemPart.ANDROID_SYSTEM }.map { PartUser(null, "", null, usedOn(place, it.components)) }
+    return users.filter { (it.mah ?: 0.0) >= LISTED_MAH }.sortedByDescending { it.mah }
+}
+
+/** Less would show as "0.0 mAh". */
+private const val LISTED_MAH = 0.05
+
+@Composable
+private fun UsersSection(
+    detail: SystemDetailUi, name: String, format: Format, onOpenApp: (String) -> Unit, onOpenSystem: (SystemPlace) -> Unit,
+) {
+    val screen = detail.part == SystemPart.SCREEN
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        SectionTitle(stringResource(R.string.hardware_users, name))
+        Text(stringResource(if (screen) R.string.hardware_users_screen_note else R.string.hardware_users_note),
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val android = stringResource(SystemPart.ANDROID_SYSTEM.label)
+        Facts(detail.users.take(LISTED_USERS).map { user ->
+            val value = user.ms?.let(format::duration) ?: stringResource(R.string.format_mah, format.milliampHours(user.mah ?: 0.0))
+            Fact(if (user.key == null) android else user.name, value, open = {
+                if (user.key == null) onOpenSystem(SystemPlace(SystemPart.ANDROID_SYSTEM)) else onOpenApp(user.key)
+            })
+        })
+        val rest = detail.users.size - LISTED_USERS
+        if (rest > 0) Note(pluralStringResource(R.plurals.list_more, rest, rest))
     }
 }
 

@@ -4,7 +4,7 @@ package de.wg.metron.core.analysis
 /** Builds the report of one range: lists per app and system part, drain and findings. */
 object Analysis {
     /** Components of `--usage` that have a row of their own; all others are OTHER. */
-    private val USAGE_PARTS = mapOf(
+    internal val USAGE_PARTS = mapOf(
         COMPONENT_SCREEN to SystemPart.SCREEN, "ambient_display" to SystemPart.SCREEN, "mobile_radio" to SystemPart.CELL,
         "wifi" to SystemPart.WIFI, "bluetooth" to SystemPart.BLUETOOTH, "gnss" to SystemPart.GNSS, "idle" to SystemPart.IDLE,
     )
@@ -101,7 +101,7 @@ object Analysis {
                 else -> null
             }
             val mah = components.values.sum()
-            SystemReport(part, share(mah), mah, active, if (part == SystemPart.OTHER) components else emptyMap())
+            SystemReport(part, share(mah), mah, active, if (part == SystemPart.OTHER || components.size > 1) components else emptyMap())
         }.toMutableList()
         if (systemMah > 0) {
             val own = HashMap<String, Double>()

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,23 +26,24 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import de.wg.metron.R
 import de.wg.metron.core.analysis.Level
-import de.wg.metron.core.analysis.SystemPart
-import de.wg.metron.core.analysis.SystemReport
+import de.wg.metron.core.analysis.SystemPlace
+import de.wg.metron.core.analysis.place
 
-/** Where the power went since the charge: the ring, then the apps, then the phone and Android. */
+/** Where the power went since the charge: the ring, then a card per group of the ring. */
 @Composable
 fun OverviewPage(
     state: StartUiState,
     actions: PageActions,
     onOpenAccess: () -> Unit,
     onOpenApp: (String) -> Unit,
-    onOpenSystem: (SystemPart) -> Unit,
+    onOpenSystem: (SystemPlace) -> Unit,
 ) {
     val context = LocalContext.current
     val format = remember(context) { Format(context) }
     // Without deep values the system has no shares, and shares of the apps alone would not be the whole.
     val ring = if (state.level != Level.DEEP) null else ringSegments(state.apps, state.system)
-    // One scale for both cards, so that any bar compares with any other.
+    val sections = systemSections(state.apps, state.system)
+    // One scale for all cards, so that any bar compares with any other.
     val largest = maxOf(state.apps.maxOfOrNull { it.report.sharePercent ?: 0.0 } ?: 0.0,
         state.system.maxOfOrNull { it.sharePercent ?: 0.0 } ?: 0.0)
     // Where the items stand that hold an element of the tour.
@@ -49,7 +51,8 @@ fun OverviewPage(
     val appsCard = locked + (if (hasAccessNotice(state)) 1 else 0) + 1
     val list = rememberLazyListState()
     TabPage(Page.OVERVIEW, state, actions) {
-        val tourItems = mapOf(TourSteps.ACCESS to locked, TourSteps.APPS to appsCard)
+        val tourItems = mapOf(TourSteps.ACCESS to locked, TourSteps.APPS to appsCard,
+            TourSteps.HARDWARE to appsCard + 1 + sections.indexOfFirst { it.kind == RingKind.HARDWARE }.coerceAtLeast(0))
         LazyColumn(Modifier.fillMaxSize().tourScroll(list, tourItems), list, contentPadding = PaddingValues(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             item(key = "updated") { UpdatedLine(state, format, actions.onRefresh, PageWidth) }
@@ -57,7 +60,8 @@ fun OverviewPage(
             if (hasAccessNotice(state)) item(key = "locked") { AccessNotice(state, onOpenAccess, PageWidth) }
             item(key = "ring") { RingCard(state, ring, format, PageWidth) }
             item(key = "apps") { AppsCard(state, ring, largest, format, onOpenAccess, onOpenApp, PageWidth) }
-            item(key = "system") { SystemCard(state, ring, largest, format, onOpenAccess, onOpenApp, onOpenSystem, PageWidth) }
+            if (state.level != Level.DEEP) item(key = "system") { LockedSystemCard(state, format, onOpenAccess, onOpenApp, PageWidth) }
+            else items(sections, key = { it.kind }) { SectionCard(it, state, ring, largest, format, onOpenApp, onOpenSystem, PageWidth) }
         }
     }
 }
@@ -111,6 +115,7 @@ private fun RingCard(state: StartUiState, ring: List<RingSegment>?, format: Form
             )
         }
         PowerRing(ring, state.levelPercent ?: 0, format, Modifier.padding(top = 4.dp))
+        if (ring != null) Note(stringResource(R.string.ring_base))
         if (state.level != Level.DEEP) Note(stringResource(R.string.ring_locked))
         if (state.report?.sharesPending == true) Note(stringResource(R.string.shares_pending))
     }
@@ -133,7 +138,7 @@ private fun AppsCard(
             return@PageCard
         }
         Note(stringResource(listCaption(state.report)))
-        if (state.report?.noCpu == true) Note(Explanations.noCpuText(state.report.cpuUnattributed, ring = ring != null))
+        if (state.report?.noCpu == true) Note(Explanations.noCpuText(state.report.cpuUnattributed))
         if (apps.isEmpty()) {
             Text(stringResource(R.string.list_empty), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -144,50 +149,55 @@ private fun AppsCard(
     }
 }
 
-/**
- * The parts of the phone and the Android services. With a ring they stand in its groups, each under the name and share
- * the legend gives it, so that the list adds up to the ring; the screen and the mobile network are a row each already.
- */
+/** One group beside the apps under the name and share the legend gives it, so that the cards add up to the ring. */
 @Composable
-private fun SystemCard(
-    state: StartUiState, ring: List<RingSegment>?, largest: Double, format: Format, onOpenAccess: () -> Unit,
-    onOpenApp: (String) -> Unit, onOpenSystem: (SystemPart) -> Unit, modifier: Modifier,
+private fun SectionCard(
+    section: SystemSection, state: StartUiState, ring: List<RingSegment>?, largest: Double, format: Format,
+    onOpenApp: (String) -> Unit, onOpenSystem: (SystemPlace) -> Unit, modifier: Modifier,
 ) {
+    val color = LocalChartColors.current.of(section.kind)
     PageCard(modifier) {
-        CardTitle(stringResource(R.string.overview_system), listShares(state.report))
-        if (state.level != Level.DEEP) LockedRow(stringResource(R.string.locked_system), onOpenAccess)
-        val services = state.apps.filter { it.androidService }
-        val colors = LocalChartColors.current
-        @Composable
-        fun systemRow(part: SystemReport, color: Color?) =
-            SystemListRow(part, format, Modifier, shareBar(part.sharePercent, largest), color) { onOpenSystem(part.part) }
-        if (ring == null) {
-            state.system.forEach { systemRow(it, colors.of(it.part)) }
-            if (services.isNotEmpty()) {
-                SectionTitle(stringResource(R.string.list_android_services), Modifier.padding(top = 8.dp))
-                Rows(services, largest, null, state, format, onOpenApp)
-            }
-            return@PageCard
+        CardTitle(groupTitle(section.kind, ring, format), listShares(state.report))
+        groupNote(section.kind)?.let { Note(it) }
+        section.parts.forEachIndexed { index, part ->
+            val open = { onOpenSystem(part.place) }
+            val row = if (index == 0 && section.kind == RingKind.HARDWARE) {
+                Modifier.tourTarget(TourSteps.HARDWARE, part.title(format), open)
+            } else Modifier
+            SystemListRow(part, format, row, shareBar(part.sharePercent, largest), color, open)
         }
-        for (kind in RingKind.entries - RingKind.APPS) {
-            val parts = state.system.filter { ringKind(it.part) == kind }
-            val own = if (kind == RingKind.ANDROID) services else emptyList()
-            val group = kind == RingKind.ANDROID || kind == RingKind.OTHER
-            if (group && (parts.isNotEmpty() || own.isNotEmpty())) {
-                SectionTitle(groupTitle(kind, ring, format), Modifier.padding(top = 8.dp))
-            }
-            parts.forEach { systemRow(it, colors.of(kind)) }
-            if (own.isNotEmpty()) Rows(own, largest, colors.of(kind), state, format, onOpenApp)
+        if (section.services.isNotEmpty()) Rows(section.services, largest, color, state, format, onOpenApp)
+    }
+}
+
+/** Without deep values there is nothing to group: the way to them, and the Android services with their times. */
+@Composable
+private fun LockedSystemCard(state: StartUiState, format: Format, onOpenAccess: () -> Unit, onOpenApp: (String) -> Unit, modifier: Modifier) {
+    PageCard(modifier) {
+        CardTitle(stringResource(R.string.overview_system), null)
+        LockedRow(stringResource(R.string.locked_system), onOpenAccess)
+        val services = state.apps.filter { it.androidService }
+        if (services.isNotEmpty()) {
+            SectionTitle(stringResource(R.string.list_android_services), Modifier.padding(top = 8.dp))
+            Rows(services, 0.0, null, state, format, onOpenApp)
         }
     }
 }
 
 /** The name of a group of the ring, with its share as the legend names it. */
 @Composable
-private fun groupTitle(kind: RingKind, ring: List<RingSegment>?, format: Format): String {
+internal fun groupTitle(kind: RingKind, ring: List<RingSegment>?, format: Format): String {
     val name = stringResource(kind.label)
     val percent = ring?.firstOrNull { it.kind == kind }?.percent ?: return name
     return stringResource(R.string.tab_with_share, name, format.wholePercent(percent))
+}
+
+/** What the figures of a group count, where its name does not say it. */
+@Composable
+internal fun groupNote(kind: RingKind): String? = when (kind) {
+    RingKind.HARDWARE -> stringResource(R.string.group_hardware_note)
+    RingKind.UNATTRIBUTED -> stringResource(R.string.group_unattributed_note)
+    else -> null
 }
 
 @Composable

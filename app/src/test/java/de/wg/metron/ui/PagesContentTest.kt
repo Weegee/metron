@@ -11,6 +11,8 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.onAllNodesWithText
@@ -294,11 +296,21 @@ class PagesContentTest {
     }
 
     @Test
+    @Config(qualifiers = "w411dp-h3000dp")
     fun theListAddsUpToTheRing() {
         show { Overview(UiFixtures.deep) }
         // Once in the legend of the ring, once over the rows that make it up.
-        for ((name, percent) in listOf(R.string.ring_android to 12, R.string.export_part_other to 4)) {
+        for ((name, percent) in listOf(R.string.group_android to 12, R.string.group_hardware to 22, R.string.group_unattributed to 3)) {
             exists(context.getString(R.string.tab_with_share, context.getString(name), format.wholePercent(percent)), 2)
+        }
+    }
+
+    @Test
+    fun everyRowSaysWhatItsPercentageIsOf() {
+        show { Overview(UiFixtures.deep) }
+        for (row in listOf("LibrePods", context.getString(R.string.export_part_screen))) {
+            compose.onAllNodes(hasText(row, substring = true) and hasText("of the total battery use", substring = true) and hasClickAction())
+                .assertCountEquals(1)
         }
     }
 

@@ -22,7 +22,9 @@ import de.wg.metron.core.analysis.PowerSource
 import de.wg.metron.core.analysis.Range
 import de.wg.metron.core.analysis.Report
 import de.wg.metron.core.analysis.SystemPart
+import de.wg.metron.core.analysis.SystemPlace
 import de.wg.metron.core.analysis.SystemReport
+import de.wg.metron.core.analysis.systemRows
 import de.wg.metron.core.analysis.WakeNames
 import de.wg.metron.data.AccessState
 import de.wg.metron.data.ServiceState
@@ -94,13 +96,13 @@ object UiFixtures {
     private val deepApps = listOf(
         app("org.example.pods", 24.0, 0, 1030 * MIN).copy(components = mapOf("cpu" to 410.0, "bluetooth" to 220.0, "wakelock" to 90.0)),
         app("org.example.music", 13.0, 12 * MIN, 100 * MIN, fgs = 100 * MIN, mobileBg = 283_000_000)
-            .copy(components = mapOf("mobile_radio" to 210.0, "audio" to 80.0, "cpu" to 40.0)),
+            .copy(components = mapOf("mobile_radio" to 250.0, "audio" to 100.0, "cpu" to 40.0)),
         app("org.example.browser", 11.0, 48 * MIN, 5 * MIN),
         app("org.example.chat", 6.0, 9 * MIN, 20 * MIN),
         app("org.example.push", 4.0, 0, 40 * MIN),
         app("org.example.maps", 4.0, 22 * MIN, 2 * MIN),
         app("org.example.store", 1.0, 0, 3 * MIN),
-        app("org.example.systemui", 7.0, 0, 30 * MIN).copy(components = mapOf("cpu" to 150.0, "wakelock" to 30.0)),
+        app("org.example.systemui", 7.0, 0, 30 * MIN).copy(components = mapOf("cpu" to 170.0, "wakelock" to 40.0)),
     )
 
     val names = mapOf(
@@ -112,7 +114,7 @@ object UiFixtures {
     private val system = listOf(
         SystemReport(SystemPart.SCREEN, 15.0, 450.0, 125 * MIN),
         SystemReport(SystemPart.CELL, 6.0, 180.0, 610 * MIN),
-        SystemReport(SystemPart.ANDROID_SYSTEM, 4.0, 120.0, null, mapOf("cpu" to 120.0, "wakelock" to 60.0, "wifi" to 30.0)),
+        SystemReport(SystemPart.ANDROID_SYSTEM, 4.0, 120.0, null, mapOf("cpu" to 70.0, "wakelock" to 30.0, "wifi" to 20.0)),
         SystemReport(SystemPart.IDLE, 1.0, 30.0, 925 * MIN),
         SystemReport(SystemPart.WIFI, 1.0, 30.0, 120 * MIN),
         SystemReport(SystemPart.UNATTRIBUTED, 3.0, 90.0, null),
@@ -201,6 +203,27 @@ object UiFixtures {
             "wlan_rx_wake" to 17 * MIN, "wlan_wake" to 5 * MIN)),
         wakeupReasons = WakeNames.reasons(mapOf("Abort: Pending Wakeup Sources: wlan_rx_wake" to 212L, "unknown" to 88L, "rtc0" to 40L)),
     )
+
+    val systemAndroid = systemDeep.copy(part = SystemPart.ANDROID_SYSTEM)
+
+    /** Parts Android has no row of its own for: calls and the processor, one too small to list, and one nobody knows. */
+    private val systemWithOthers = system.map {
+        if (it.part == SystemPart.SCREEN) it.copy(sharePercent = 5.0, powerMah = 150.0, components = mapOf("screen" to 120.0, "ambient_display" to 30.0))
+        else it
+    } + SystemReport(SystemPart.OTHER, 10.0, 300.0, null, mapOf("phone" to 210.0, "cpu" to 59.0, "camera" to 1.0, "vendor_rail" to 30.0))
+
+    val deepOthers get() = deep.copy(system = systemWithOthers, report = deep.report!!.copy(system = systemWithOthers))
+
+    private fun page(part: SystemPart, component: String? = null) = SystemPlace(part, component).let {
+        systemDeep.copy(part = part, component = component, parts = systemRows(systemWithOthers),
+            users = partUsers(it, deepOthers.apps, systemWithOthers))
+    }
+
+    val systemCell get() = page(SystemPart.CELL)
+    val systemScreen get() = page(SystemPart.SCREEN)
+    val systemCalls get() = page(SystemPart.OTHER, "phone")
+    /** All of it is billed to apps, so that it has no share of its own. */
+    val systemAudio get() = page(SystemPart.OTHER, "audio")
 
     val systemUsage = systemDeep.copy(level = Level.USAGE, parts = emptyList(), kernelWakelocks = emptyList(), wakeupReasons = emptyList())
 

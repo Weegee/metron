@@ -27,24 +27,27 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.wg.metron.R
-import de.wg.metron.core.analysis.SystemPart
+import de.wg.metron.core.analysis.SystemGroup
+import de.wg.metron.core.analysis.SystemPlace
 import de.wg.metron.core.analysis.SystemReport
+import de.wg.metron.core.analysis.group
+import de.wg.metron.core.analysis.place
+import de.wg.metron.core.analysis.systemRows
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
 enum class RingKind(@StringRes val label: Int) {
     APPS(R.string.tab_apps),
-    SCREEN(R.string.export_part_screen),
-    CELL(R.string.export_part_cell),
-    ANDROID(R.string.ring_android),
-    OTHER(R.string.export_part_other),
+    ANDROID(R.string.group_android),
+    HARDWARE(R.string.group_hardware),
+    UNATTRIBUTED(R.string.group_unattributed),
 }
 
 data class RingSegment(val kind: RingKind, val percent: Int)
 
 /**
- * Where the power went, in whole percent of the battery use: the apps, the screen, the mobile network, Android with
- * its services and standby, and the rest. The apps are rounded as on the switch of the history; the others share what
+ * Where the power went, in whole percent of the battery use: the apps, Android with its services and standby,
+ * the hardware, and what cannot be attributed. The apps are rounded as on the switch of the history; the others share what
  * is left of the rounded sum by the largest remainders, so that the parts add up. Null without shares.
  */
 fun ringSegments(apps: List<AppRow>, system: List<SystemReport>): List<RingSegment>? {
@@ -53,9 +56,7 @@ fun ringSegments(apps: List<AppRow>, system: List<SystemReport>): List<RingSegme
         exact[kind.ordinal] += share ?: 0.0
     }
     apps.forEach { add(if (it.androidService) RingKind.ANDROID else RingKind.APPS, it.report.sharePercent) }
-    system.forEach {
-        add(ringKind(it.part), it.sharePercent)
-    }
+    systemRows(system).forEach { add(ringKind(it.place), it.sharePercent) }
     val sum = exact.sum()
     if (sum <= 0) return null
     val whole = IntArray(exact.size) { floor(exact[it]).toInt() }
@@ -72,19 +73,30 @@ fun ringSegments(apps: List<AppRow>, system: List<SystemReport>): List<RingSegme
 }
 
 /** The group of the ring a part of the system counts in. */
-fun ringKind(part: SystemPart) = when (part) {
-    SystemPart.SCREEN -> RingKind.SCREEN
-    SystemPart.CELL -> RingKind.CELL
-    SystemPart.ANDROID_SYSTEM, SystemPart.IDLE -> RingKind.ANDROID
-    else -> RingKind.OTHER
+fun ringKind(place: SystemPlace) = when (place.group) {
+    SystemGroup.ANDROID -> RingKind.ANDROID
+    SystemGroup.HARDWARE -> RingKind.HARDWARE
+    SystemGroup.UNATTRIBUTED -> RingKind.UNATTRIBUTED
+}
+
+/** One group beside the apps: its parts and, for Android, its services. */
+data class SystemSection(val kind: RingKind, val parts: List<SystemReport>, val services: List<AppRow>)
+
+/** The groups that have something to list, in the order of the ring. */
+fun systemSections(apps: List<AppRow>, system: List<SystemReport>): List<SystemSection> {
+    // A component is listed like an app: not without a share, and not below the smallest one.
+    val rows = systemRows(system).filter { it.component == null || (it.sharePercent ?: 0.0) >= LISTED_SHARE }
+    val services = apps.filter { it.androidService }
+    return (RingKind.entries - RingKind.APPS).map { kind ->
+        SystemSection(kind, rows.filter { ringKind(it.place) == kind }, if (kind == RingKind.ANDROID) services else emptyList())
+    }.filter { it.parts.isNotEmpty() || it.services.isNotEmpty() }
 }
 
 fun ChartColors.of(kind: RingKind) = when (kind) {
     RingKind.APPS -> apps
-    RingKind.SCREEN -> screen
-    RingKind.CELL -> data
     RingKind.ANDROID -> android
-    RingKind.OTHER -> other
+    RingKind.HARDWARE -> data
+    RingKind.UNATTRIBUTED -> other
 }
 
 /** Degrees left free between two parts, so that they are apart without their colours too. */

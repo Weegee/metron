@@ -53,8 +53,8 @@ class TourScreenTest(private val look: Look) {
 
     @Test fun basicAccess() = walk(UiFixtures.basic, 5)
     @Test fun usageAccess() = walk(UiFixtures.usage, 5)
-    @Test fun fullAccess() = walk(UiFixtures.deep, 4)
-    @Test fun noAppYet() = walk(UiFixtures.deep.copy(apps = emptyList()), 4)
+    @Test fun fullAccess() = walk(UiFixtures.deep, 5)
+    @Test fun noAppYet() = walk(UiFixtures.deep.copy(apps = emptyList()), 5)
     @Test fun chargingAndNotSaved() = walk(UiFixtures.usage.copy(plugged = true, saveFailed = true), 5)
 
     @Test

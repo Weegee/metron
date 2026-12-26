@@ -25,7 +25,7 @@ class WakeListTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     @Before
-    fun show() = compose.setContent { MetronTheme { SystemDetailScreen(UiFixtures.systemDeep, {}, {}) } }
+    fun show() = compose.setContent { MetronTheme { SystemDetailScreen(UiFixtures.systemAndroid, {}, {}) } }
 
     @Test
     fun aCauseIsExplainedWithTheNamesBehindIt() {

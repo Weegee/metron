@@ -15,6 +15,7 @@ import de.wg.metron.core.analysis.Level
 import de.wg.metron.core.analysis.PowerSource
 import de.wg.metron.core.analysis.LevelPoint
 import de.wg.metron.core.analysis.Report
+import de.wg.metron.core.analysis.SystemPlace
 import de.wg.metron.core.analysis.SystemReport
 import de.wg.metron.data.AccessState
 import de.wg.metron.data.ServiceState
@@ -63,7 +64,7 @@ data class FindingUi(
 /** Something called fine: an app, or with [rule] a rule that is about no app. */
 data class FineUi(val id: String, val rule: FindingKind?, val name: String = "", val packageName: String? = null)
 
-/** [androidService]: part of Android with an app ID, listed under System. */
+/** [androidService]: part of Android with an app ID, listed under Android. */
 data class AppRow(
     val report: AppReport,
     val name: String,
@@ -233,6 +234,9 @@ data class AppDetailUi(
     val advice: AppAdviceUi = AppAdviceUi(),
 )
 
+/** Who used a piece of the phone: an app under its [key], or Android itself without one. */
+data class PartUser(val key: String?, val name: String, val iconPackage: String?, val mah: Double?, val ms: Long? = null)
+
 data class SystemDetailUi(
     val part: de.wg.metron.core.analysis.SystemPart,
     val level: de.wg.metron.core.analysis.Level,
@@ -247,4 +251,10 @@ data class SystemDetailUi(
     val cpuUnattributed: Boolean = false,
     /** What the battery gave out in the period, for the sum behind "Not attributed". */
     val drainedMah: Double? = null,
-)
+    /** With [part] OTHER, which one of the others. */
+    val component: String? = null,
+    /** For a piece of the phone: who used it, the most first. */
+    val users: List<PartUser> = emptyList(),
+) {
+    val place: SystemPlace get() = SystemPlace(part, component)
+}

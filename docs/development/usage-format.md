@@ -39,7 +39,9 @@ were taken, no code. The test dump in `core/src/test/resources/usage/` is invent
 - An app: its components without `screen`.
 - The screen: a part of its own with all of its charge on battery.
 - Every other part of the system: `total - apps`.
-- "Not attributed": what the battery gave out minus all of the above, when positive. The base is the larger of the two, so the
+- `systemRows` gives each component without a part of its own a row, `SystemPlace.group` puts every row under Android,
+  Hardware or "Cannot be attributed" (a name Metron does not know). The export keeps `OTHER` as one part.
+- "Not captured by Android" (`UNATTRIBUTED`): what the battery gave out minus all of the above, when positive. The base is the larger of the two, so the
   shares add up to 100 % and nothing is scaled up. It stands last in the system parts however large it is, in grey, and
   its page shows the sum in whole mAh (`restSum`).
 

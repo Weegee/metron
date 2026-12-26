@@ -48,7 +48,8 @@ import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.dp
 import de.wg.metron.R
 import de.wg.metron.core.analysis.Level
-import de.wg.metron.core.analysis.SystemPart
+import de.wg.metron.core.analysis.SystemPlace
+import de.wg.metron.core.analysis.place
 
 /** The sheet of the battery level has no lane. */
 private const val LEVEL_SHEET = "LEVEL"
@@ -66,7 +67,7 @@ fun HistoryPage(
     onTab: (ListTab) -> Unit,
     onOpenAccess: () -> Unit,
     onOpenApp: (String) -> Unit,
-    onOpenSystem: (SystemPart) -> Unit,
+    onOpenSystem: (SystemPlace) -> Unit,
     onExport: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -88,11 +89,12 @@ fun HistoryPage(
             }
             item(key = "listhead") { ListHead(state, format, onTab, PageWidth.padding(top = 16.dp)) }
             val (services, apps) = state.listApps.partition { it.androidService }
-            fun appRows(rows: List<AppRow>, largest: Double) {
+            fun appRows(rows: List<AppRow>, largest: Double, kind: RingKind? = null) {
                 val listed = listedApps(rows)
                 items(listed.rows, key = { "a:${it.report.key}" }) { row ->
                     val bar = shareBar(row.report.sharePercent, largest)
-                    AppListRow(row, state.services[row.report.key], state.nowMs, format, PageWidth, bar) { onOpenApp(row.report.key) }
+                    AppListRow(row, state.services[row.report.key], state.nowMs, format, PageWidth, bar,
+                        kind?.let { LocalChartColors.current.of(it) }) { onOpenApp(row.report.key) }
                 }
                 if (listed.rest > 0) {
                     item(key = "rest:${rows.firstOrNull()?.androidService}") { RestLine(listed, format, PageWidth) }
@@ -114,18 +116,24 @@ fun HistoryPage(
                     if (state.level != Level.DEEP) {
                         item(key = "syslocked") { LockedRow(stringResource(R.string.locked_system), onOpenAccess, PageWidth.padding(top = 8.dp)) }
                     }
-                    // One scale for the parts and the services, so that their bars compare.
+                    // One scale for all groups, so that their bars compare.
                     val system = state.listSystem
                     val largest = maxOf(system.maxOfOrNull { it.sharePercent ?: 0.0 } ?: 0.0,
                         services.maxOfOrNull { it.report.sharePercent ?: 0.0 } ?: 0.0)
-                    items(system, key = { "s:${it.part}" }) { part ->
-                        SystemListRow(part, format, PageWidth, shareBar(part.sharePercent, largest)) { onOpenSystem(part.part) }
-                    }
-                    if (services.isNotEmpty()) {
-                        item(key = "services") {
-                            SectionTitle(stringResource(R.string.list_android_services), PageWidth.padding(top = 16.dp, bottom = 4.dp))
+                    val ring = if (state.level == Level.DEEP) ringSegments(state.listApps, system) else null
+                    for (section in systemSections(state.listApps, system)) {
+                        item(key = "g:${section.kind}") {
+                            Column(PageWidth.padding(top = 16.dp, bottom = 4.dp)) {
+                                SectionTitle(groupTitle(section.kind, ring, format))
+                                groupNote(section.kind)?.let { Note(it) }
+                            }
                         }
-                        appRows(services, largest)
+                        items(section.parts, key = { "s:${it.part}:${it.component}" }) { part ->
+                            SystemListRow(part, format, PageWidth, shareBar(part.sharePercent, largest), LocalChartColors.current.of(section.kind)) {
+                                onOpenSystem(part.place)
+                            }
+                        }
+                        if (section.services.isNotEmpty()) appRows(section.services, largest, section.kind)
                     }
                 }
             }
