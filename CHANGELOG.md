@@ -4,6 +4,10 @@ All notable changes to Metron are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- The app icon follows light and dark, if your launcher does: dark mark on pink, or pink mark on dark.
+
 ## 0.6.1 - 2026-12-25
 
 - New icon: only the battery, larger and without the eye.
