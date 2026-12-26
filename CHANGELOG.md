@@ -4,7 +4,7 @@ All notable changes to Metron are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.7.0 - 2026-12-26
 
 - The Overview separates **Apps**, **Android**, **Hardware** and **Cannot be attributed**, each with its sum; together they are
   100 %. "Other hardware" is gone: calls, processor, camera and others have rows of their own. History shows the same groups.
@@ -14,6 +14,7 @@ All notable changes to Metron are listed here. The format follows
 - Every percentage says what it is of, also with TalkBack.
 - What kept the phone awake and what woke it stand on the Android pages only.
 - "Not attributed" is now called **Not captured by Android**.
+- The app icon follows light and dark, if your launcher does: dark mark on pink, or pink mark on dark.
 
 ## 0.6.1 - 2026-12-25
 
