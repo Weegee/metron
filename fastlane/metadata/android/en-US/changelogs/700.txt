@@ -1,0 +1,4 @@
+• The Overview separates apps, Android, hardware and what cannot be attributed
+• Hardware pages show which apps used the part
+• Every percentage says what it is of
+• The app icon follows light and dark

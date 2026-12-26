@@ -1,0 +1,4 @@
+• Der Überblick trennt Apps, Android, Hardware und nicht Zuzuordnendes
+• Bauteil-Seiten zeigen, welche Apps das Teil genutzt haben
+• Jede Prozentzahl sagt, worauf sie sich bezieht
+• Das App-Icon folgt Hell und Dunkel
