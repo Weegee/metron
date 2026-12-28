@@ -114,7 +114,7 @@ Health compares the capacity the battery has now with the capacity it had when n
 
 The list splits apps with an app ID: a package with a system image and no launcher icon is part of Android and stands
 under Android. Both tabs of the history show their sum; together they are 100 %. Overview and history group the rest alike
-(`systemSections`): Android, Hardware, "Cannot be attributed". A detail page begins with the share of the whole; percentages
+(`systemSections`): Android, Hardware, "Not assigned by Android". A detail page begins with the share of the whole; percentages
 below it are shares of that part only, and who used a piece of the phone stands there in mAh or time.
 
 ## Colours

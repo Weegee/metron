@@ -43,6 +43,8 @@ data class Fact(
     val action: Action? = null,
     /** Opens the page behind the row, which then ends in an arrow. */
     val open: (() -> Unit)? = null,
+    /** What the label means, written out under label and value. */
+    val note: String? = null,
 )
 
 /** Something a row or a sheet offers to do. */
@@ -79,12 +81,16 @@ fun Facts(rows: List<Fact>, modifier: Modifier = Modifier) {
                     Column(Modifier.weight(1f).padding(end = 8.dp, top = 10.dp, bottom = 10.dp).then(whole)) {
                         Label(fact.label)
                         Text(fact.value, style = MaterialTheme.typography.bodyLarge)
+                        fact.note?.let { Note(it) }
                     }
                 } else {
-                    Row(Modifier.weight(1f).then(whole), verticalAlignment = Alignment.CenterVertically) {
-                        Label(fact.label, Modifier.weight(1f).padding(end = 16.dp, top = 10.dp, bottom = 10.dp))
-                        Text(fact.value, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.End,
-                            modifier = Modifier.weight(1f).padding(vertical = 10.dp))
+                    Column(Modifier.weight(1f).then(whole).padding(vertical = 10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Label(fact.label, Modifier.weight(1f).padding(end = 16.dp))
+                            Text(fact.value, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.End,
+                                modifier = Modifier.weight(1f))
+                        }
+                        fact.note?.let { Note(it) }
                     }
                 }
                 when {
@@ -97,6 +103,12 @@ fun Facts(rows: List<Fact>, modifier: Modifier = Modifier) {
             }
         }
     }
+}
+
+@Composable
+private fun Note(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium.copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph),
+        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
 }
 
 @Composable

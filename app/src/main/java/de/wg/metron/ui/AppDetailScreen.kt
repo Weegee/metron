@@ -105,6 +105,9 @@ fun AppDetailScreen(
                             Explanations.timeline(it))
                         Timeline(it, selection, { selection = it }, description = stringResource(R.string.detail_activity_label, detail.name),
                             plotHeight = 72.dp)
+                        Explanations.wakeLanes(it).takeIf(String::isNotEmpty)?.let { meaning ->
+                            Text(meaning, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
                 val app = detail.app
@@ -137,13 +140,13 @@ fun AppDetailScreen(
                             add(Fact(stringResource(R.string.fact_wakelocks),
                                 if (count != null) stringResource(R.string.fact_wakelocks_value, count, format.duration(total)) else format.duration(total),
                                 explain.of(R.string.fact_wakelocks, R.string.info_wakelocks, R.string.term_wakelock, Counted.SCREEN_OFF),
-                                chart.wakelock))
+                                chart.wakelock, note = stringResource(R.string.fact_wakelocks_note)))
                         }
                         time(stringResource(R.string.fact_longest_wakelock), app.longestWakelockMs,
                             explain.of(R.string.fact_longest_wakelock, R.string.info_longest_wakelock, R.string.term_wakelock, Counted.SCREEN_OFF),
                             chart.wakelock)
                         app.wakeupAlarms?.takeIf { it > 0 }?.let { add(Fact(stringResource(R.string.fact_alarms), format.number(it.toDouble(), 0), explain.of(R.string.fact_alarms, R.string.info_alarms, R.string.term_alarms, Counted.SCREEN_OFF),
-                            chart.alarms)) }
+                            chart.alarms, note = stringResource(R.string.fact_alarms_note))) }
                         app.jobCount?.takeIf { it > 0 }?.let { add(Fact(stringResource(R.string.fact_jobs), format.number(it.toDouble(), 0),
                             explain.of(R.string.fact_jobs, R.string.info_jobs, R.string.term_jobs))) }
                         time(stringResource(R.string.fact_gps), app.gpsMs,

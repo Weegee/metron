@@ -206,7 +206,7 @@ private fun RestExplained(sum: RestSum, noCpu: Boolean, format: Format) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         listOf(
             if (noCpu) R.string.rest_why_no_cpu else R.string.rest_why,
-            R.string.rest_harmless,
+            if (noCpu) R.string.rest_harmless_no_cpu else R.string.rest_harmless,
             if (noCpu) R.string.rest_compare_no_cpu else R.string.rest_compare,
         ).forEach { Text(stringResource(it), style = MaterialTheme.typography.bodyLarge) }
     }

@@ -83,10 +83,10 @@ comparison, the access level does not allow it, or nothing stands out.
 | Today's finding | a finding below is open | your daily values of the last 28 days, at least 7 |
 | More battery use | an app needed twice its usual and more than in any week before, at least 5 % of the week's use more, not explained by longer screen time | 3 to 8 earlier weeks of at least 5 days and 48 hours |
 | More background data | the same for mobile data, at least 350 MB a week more | the same |
-| More in the background | an app without either of the two needed twice its usual and more than in any week before of processor time, awake time, location, wake-ups, Wi-Fi scans or jobs, at least the amount below more; processor time and location not explained by longer screen time. Named is the one with the largest ratio. An app that had none of it in more than half of the earlier weeks has no normal and is not named | the same |
+| More in the background | an app without either of the two needed twice its usual and more than in any week before of processor time, time kept active, location, wake-ups, Wi-Fi scans or jobs, at least the amount below more; processor time and location not explained by longer screen time. Named is the one with the largest ratio. An app that had none of it in more than half of the earlier weeks has no normal and is not named | the same |
 | Always in the background | 5 % of the use over 4 weeks, at least 3 % in each, screen time at most 10 minutes a day, processor or service time more than twice the screen time | the other apps |
 | Often above a limit | a [finding's limit](#finding-kinds) crossed on at least half of the days of 4 weeks and on at least 5, with at least 7 days; per app and action the limit with the most days. Today's finding starts over at every charge | the limit |
-| Not used | never on screen on the days of 4 weeks (at least 20), yet 1 % of their battery use, or in a week on average 100 MB of mobile data in the background, over 1 h of processor time or over 2 h awake. Only your own apps with an icon, installed for at least 4 weeks. It replaces "Always in the background" | none |
+| Not used | never on screen on the days of 4 weeks (at least 20), yet 1 % of their battery use, or in a week on average 100 MB of mobile data in the background, over 1 h of processor time or over 2 h kept active. Only your own apps with an icon, installed for at least 4 weeks. It replaces "Always in the background" | none |
 | Exempt from battery optimisation | an exempt app with 1 % of the battery use of 4 weeks (at least 7 days) and processor or service time above twice its screen time. Only your own apps | none |
 | Weak reception | weak or no signal for a quarter of the time on at least 20 days of 4 weeks, on workdays or weekends twice as much as on the others, or on all days | the other days; for all days the value that a quarter of the days stay below |
 
@@ -96,13 +96,13 @@ the median as the
 [NIST handbook](https://www.itl.nist.gov/div898/handbook/eda/section3/eda35h.htm) advises; the rest is derived by
 Metron.
 
-The amounts worth naming in a week are 1 h of processor time or location, 2 h awake, 500 wake-ups, 5000 jobs and
+The amounts worth naming in a week are 1 h of processor time or location, 2 h kept active, 500 wake-ups, 5000 jobs and
 300 Wi-Fi scans.
 
 A day's limit is scaled to the time the day's values cover, which with **Use per app** is the time on battery. A day is
 counted from the values Metron has kept, so these rules read nothing more in the background.
 
-- **Awake**: Android calls partial wakelocks
+- **Kept active**: Android calls partial wakelocks
   [excessive](https://developer.android.com/topic/performance/vitals/excessive-wakelock) from 2 hours in 24. It leaves
   out those of audio, of location and of jobs the user started; Metron cannot tell these apart and counts them all.
 - **Not used**: it may serve a widget, a watch, a car or another app. With **Use per app** the daily values count the
@@ -213,15 +213,15 @@ kept for longer comparisons, which Metron does not show yet.
 
 | Finding | Level | Shown when | Source of the limit |
 | --- | --- | --- | --- |
-| Background CPU | deep | CPU time is at least 30 min and 10 % of the period, and more than twice the screen time | derived from [LibrePods issue 911](https://github.com/librepods-org/librepods/issues/911): 142 min CPU in 330 min with the screen off |
-| Stuck wakelock | deep | one partial wakelock held for 60 min or more | [Android vitals, wake locks](https://developer.android.com/topic/performance/vitals/wakelock) |
-| Long wakelocks | deep | partial wakelocks add up to 2 h per day or more | [Android vitals, excessive wake locks](https://developer.android.com/topic/performance/vitals/excessive-wakelock) |
-| Frequent wake-ups | deep | more than 10 wake-up alarms per hour | [Android vitals, wake-ups](https://developer.android.com/topic/performance/vitals/wakeup) |
+| Processor active in the background | deep | processor time is at least 30 min and 10 % of the period, and more than twice the screen time | derived from [LibrePods issue 911](https://github.com/librepods-org/librepods/issues/911): 142 min CPU in 330 min with the screen off |
+| App keeps the phone active for a long stretch | deep | one partial wakelock held for 60 min or more | [Android vitals, wake locks](https://developer.android.com/topic/performance/vitals/wakelock) |
+| App often keeps the phone active | deep | partial wakelocks add up to 2 h per day or more | [Android vitals, excessive wake locks](https://developer.android.com/topic/performance/vitals/excessive-wakelock) |
+| Frequent scheduled wake-ups | deep | more than 10 scheduled wake-ups per hour | [Android vitals, wake-ups](https://developer.android.com/topic/performance/vitals/wakeup) |
 | Wi-Fi scans in the background | deep | more than 4 scans per hour | [Android vitals, background Wi-Fi scans](https://developer.android.com/topic/performance/vitals/bg-wifi) |
-| Frequent jobs | deep | 120 jobs and syncs per hour or more | [Battery Historian](https://developer.android.com/topic/performance/power/battery-historian) |
+| Frequent small tasks done on their own | deep | 120 jobs and syncs per hour or more | [Battery Historian](https://developer.android.com/topic/performance/power/battery-historian) |
 | GPS in the background | deep | GPS on for 30 min or more, and more than twice the screen time | derived by Metron |
-| Mobile radio active with the screen off | deep | the radio was active for at least 50 % of the screen-off time, after at least 60 min with the screen off. Android counts the radio as a whole, so between two readings Metron takes off all the time with the screen on and adds up what is left: the radio was active at least that long | derived from a documented case |
-| Long foreground service | usage | a foreground service ran for 2 h per day or more, more than twice the screen time, and it is not known to have ended | derived by Metron |
+| Mobile network busy with the screen off | deep | the radio was active for at least 50 % of the screen-off time, after at least 60 min with the screen off. Android counts the radio as a whole, so between two readings Metron takes off all the time with the screen on and adds up what is left: the radio was active at least that long | derived from a documented case |
+| Running all the time for long | usage | a foreground service ran for 2 h per day or more, more than twice the screen time, and it is not known to have ended | derived by Metron |
 | Mobile data in the background | usage | 200 MB per day or more of mobile data in the background | derived from a documented case: 283 MB in the background |
 
 "Derived" limits come from cases in which the drain was measured, not from a vendor rule. They are guesses with a
