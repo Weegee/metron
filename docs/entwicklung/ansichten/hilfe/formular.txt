@@ -1,0 +1,133 @@
+# Metron: Texte und Hilfe, die jeder versteht
+
+Etwa 8 Minuten: 12 Vergleiche zweier Texte, dann 3 Fragen zum Aufbau der Hilfe.
+Die App bleibt dabei unverändert.
+
+## Teil 1: Welcher Text ist verständlicher?
+
+Wähl nach dem ersten Lesen. Eine Anmerkung hilft besonders bei „Beide unverständlich“.
+
+### Welcher Hinweis bei schlechtem Empfang ist besser?
+Wo: Erscheint nur dann oben auf der Seite „Mobilfunk“.
+( ) A: Schwaches Netz: Das kostet gerade mehr Akku. Nutze WLAN, wenn eines da ist.
+( ) B: Gerade ist dein Empfang schwach. Das Handy muss stärker funken und braucht mehr Strom. WLAN hilft.
+( ) Kein Unterschied
+( ) Beide unverständlich
+
+### Welcher Name passt für den Teil, den Android keiner App und keinem Bauteil zurechnet?
+Wo: Steht im „Überblick“ als eigene Zeile und im Ring, zum Beispiel „21 %“.
+( ) A: Übriger Verbrauch
+( ) B: Nicht aufgeschlüsselt
+( ) Kein Unterschied
+( ) Beide unverständlich
+
+### Eine App holt das ruhende Handy zu einer geplanten Zeit aus dem Schlaf. Wie soll das heißen?
+Wo: Steht auf der Seite einer App neben einer Anzahl wie „31“.
+( ) A: Handy aufgeweckt
+( ) B: Geplantes Aufwecken
+( ) Kein Unterschied
+( ) Beide unverständlich
+
+### Welcher Name passt für den Teil, den Android keiner App und keinem Bauteil zurechnet?
+Wo: Steht im „Überblick“ als eigene Zeile und im Ring, zum Beispiel „21 %“.
+( ) A: Rest, den Android nicht zuordnet
+( ) B: Übriger Verbrauch
+( ) Kein Unterschied
+( ) Beide unverständlich
+
+### Eine App lässt das Handy nicht zur Ruhe kommen. Wie soll das heißen?
+Wo: Steht auf der Seite einer App und im Verlauf.
+( ) A: Handy wachgehalten
+( ) B: Handy am Ausruhen gehindert
+( ) Kein Unterschied
+( ) Beide unverständlich
+
+### Welche Erklärung zu diesem Rest verstehst du besser?
+Wo: Erscheint nach Tipp auf die Zeile oder ihr (i).
+( ) A: Dein Handy misst, wie viel der Akku insgesamt abgegeben hat. Wofür, schätzt Android nur. Was nach allen Schätzungen übrig bleibt, steht hier. Auf diesem Handy gehört auch die Arbeit des Prozessors dazu.
+( ) B: Wie eine Rechnung, auf der nicht alle Posten stehen: Die Summe ist gemessen, die Posten sind geschätzt. Das hier ist der Unterschied. Auf diesem Handy steckt darin auch, was der Prozessor für deine Apps tut.
+( ) Kein Unterschied
+( ) Beide unverständlich
+
+### Welcher Satz ist verständlicher? (Android nennt keinen Prozessor-Wert)
+Wo: Steht unter „Überblick“ beim Ring der Anteile.
+( ) A: Wie viel Akku es kostet, wenn der Prozessor für deine Apps arbeitet, sagt Android auf diesem Handy nicht.
+( ) B: Apps lassen den Chip im Handy arbeiten, auch wenn du sie nicht benutzt. Was das an Akku kostet, nennt Android hier nicht.
+( ) Kein Unterschied
+( ) Beide unverständlich
+
+### Seite „System UI“: Welche Erklärung oben ist besser?
+Wo: Steht oben auf der Seite „System UI“ (Bereich Android).
+( ) A: „System UI“ ist der Teil von Android, den du ständig siehst: Statusleiste, Benachrichtigungen, Sperrbildschirm. Metron kennt nur Androids Schätzung für alles zusammen.
+( ) B: Alles, was Android selbst rund um deine Apps zeigt: die Leiste oben, Mitteilungen und den Sperrbildschirm. Was davon wie viel Strom braucht, ist nicht bekannt.
+( ) Kein Unterschied
+( ) Beide unverständlich
+
+### Seite „Mobilfunk“: Welche Erklärung oben ist besser?
+Wo: Steht oben auf der Seite „Mobilfunk“ (Bereich Hardware).
+( ) A: Das ist die Verbindung zum Netz deines Anbieters, für Anrufe und für Internet ohne WLAN. Schlechter Empfang und viele kleine Übertragungen kosten zusätzlich Akku. WLAN zu nutzen hilft.
+( ) B: Über Mobilfunk laufen Anrufe und unterwegs das Internet. Dafür sendet und empfängt ein Funkchip (Modem). Bei schlechtem Empfang muss er sich mehr anstrengen und braucht mehr Strom.
+( ) Kein Unterschied
+( ) Beide unverständlich
+
+### Welcher Name passt für den Teil, den Android keiner App und keinem Bauteil zurechnet?
+Wo: Steht im „Überblick“ als eigene Zeile und im Ring, zum Beispiel „21 %“.
+( ) A: Rest, den Android nicht zuordnet
+( ) B: Nicht aufgeschlüsselt
+( ) Kein Unterschied
+( ) Beide unverständlich
+
+### Seite „Bildschirm“: Welche Erklärung oben ist besser?
+Wo: Steht oben auf der Seite „Bildschirm“ (Bereich Hardware).
+( ) A: Was: der Bildschirm, solange er leuchtet. Viel Strom: hohe Helligkeit und 120 Bilder pro Sekunde. Hilft: dunkler stellen, 60 Bilder pro Sekunde.
+( ) B: Das ist die leuchtende Anzeige. Je heller sie ist und je öfter sie sich pro Sekunde neu aufbaut, desto mehr Strom braucht sie. Es hilft, die Helligkeit zu senken.
+( ) Kein Unterschied
+( ) Beide unverständlich
+
+### Welche Bezeichnung für die Zeit, in der der Chip für eine App arbeitet?
+Wo: Steht auf der Seite einer App neben einer Zeitangabe wie „2 h 22 min“.
+( ) A: Arbeitszeit des Prozessors
+( ) B: Prozessor beschäftigt
+( ) Kein Unterschied
+( ) Beide unverständlich
+
+## Teil 2: Aufbau der Hilfe
+
+Jedes Bild zeigt zwei Zustände. Die Texte in den Bildern sind Platzhalter, sie kommen später aus Teil 1.
+
+### Hilfe-Knopf und Hilfe-Seite: welcher Aufbau?
+! variante-a-a.png: A
+! variante-a-b.png: B
+! variante-a-c.png: C
+**A, alles auf einer Seite:** Vorteil: Suche sofort da, Einführung und Anleitung mit einem Tipp. Nachteil: Mit vielen Begriffen wird die Seite lang.
+**B, drei Kacheln:** Vorteil: Sehr übersichtlich. Nachteil: Einen Begriff findest du erst nach einem Tipp mehr.
+**C, Reiter:** Vorteil: Jeder Bereich hat die volle Seite. Nachteil: Reiter oben werden leicht übersehen.
+( ) A: alles auf einer Seite (Vorschlag)
+( ) B: drei Kacheln
+( ) C: Reiter
+( ) Keine davon
+
+### Wie erkennst und öffnest du die Erklärung zu einem Wort?
+! variante-b-a.png: A
+! variante-b-b.png: B
+! variante-b-c.png: C
+**A, gepunktete Unterstreichung:** Vorteil: Jedes Wort erklärt sich dort, wo es steht. Nachteil: Kleines Ziel in Zeilen, die selbst antippbar sind; man öffnet leicht die App. Für TalkBack umständlich.
+**B, (i) wie bisher:** Vorteil: Kennst du aus Metron, gut zu treffen. Nachteil: In Listen bleiben Wörter ohne Erklärung, erst die nächste Seite hilft.
+**C, Wort-Knöpfe unter der Karte:** Vorteil: Große Ziele, auch für Listenwörter und TalkBack, Zeilen bleiben ungestört. Nachteil: Braucht Platz, und die Erklärung steht nicht direkt am Wort.
+( ) A: gepunktete Unterstreichung
+( ) B: (i) wie bisher
+( ) C: Wort-Knöpfe unter der Karte (Vorschlag)
+( ) Keine davon
+
+### Erklärung oben auf den Seiten von Android und Hardware: welcher Aufbau?
+! variante-c-a.png: A
+! variante-c-b.png: B
+! variante-c-c.png: C
+**A, ein Absatz:** Vorteil: Alles sichtbar, nichts zu tippen. Nachteil: Schiebt die Zahlen nach unten.
+**B, drei Überschriften:** Vorteil: Schnell zu überfliegen. Nachteil: Am längsten, die Zahlen rutschen weit nach unten.
+**C, kurz mit Aufklappen:** Vorteil: Zahl und Hinweis zuerst, Erklärung bleibt kurz. Nachteil: Die Tipps siehst du erst nach einem Tipp.
+( ) A: ein Absatz
+( ) B: drei Überschriften
+( ) C: kurz mit Aufklappen (Vorschlag)
+( ) Keine davon
+

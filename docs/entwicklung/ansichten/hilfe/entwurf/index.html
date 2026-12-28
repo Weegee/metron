@@ -1,0 +1,46 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="mock.css"><body><script>
+const bar = (title, back, help) => `<div class="bar">${back ? '<span class="ic">←</span>' : ''}<span class="t">${title}</span>${help ? '<span class="ic"><span class="ic q">?</span></span>' : ''}${back ? '' : '<span class="ic">⚙</span>'}</div>`;
+const nav = '<div class="nav"><span class="on">Überblick</span><span>Verlauf</span><span>Hinweise</span><span>Akku</span></div>';
+const phone = (cap, inner) => `<figure><figcaption>${cap}</figcaption><div class="phone">${inner}</div></figure>`;
+const row = (ic, name, sub, val, col) => `<div class="row"><span class="app" style="background:${col}">${ic}</span><div class="m">${name}<div class="sub">${sub}</div></div><span class="val">${val}</span></div>`;
+const overview = (mark = s => s, extra = '', head = '') => `${bar('Überblick', false, true)}<div class="body">
+ <div class="card"><h3>Wohin der Strom ging${head}</h3>
+ ${row('M','Musik','1 h 40 min im ' + mark('Hintergrund'),'24 %','#5b3fc8')}
+ ${row('K','Karten','22 min ' + mark('Standort'),'15 %','#1f7a36')}
+ ${row('N','Nachrichten','48 min ' + mark('wachgehalten'),'12 %','#1769aa')}
+ ${row('▯','Bildschirm','2 h 5 min an','19 %','#9a5b00')}
+ ${row('≡','Von Android nicht erfasst','Rest','21 %','#5c6470')}
+ ${extra}</div></div>${nav}`;
+const def = (w, t) => `<div class="fact" style="display:block"><b>${w}</b><div class="sub">${t}</div></div>`;
+const glossary = def('Hintergrund','Die App arbeitet, ohne dass du sie siehst.') + def('Kern','Ein Teil des Prozessors, der für sich arbeiten kann.') + def('Mobilfunk','Anrufe und Daten über das Netz deines Anbieters.') + def('Prozessor','Der Chip, der die Arbeit im Handy erledigt.') + def('Standort','Wo sich das Handy gerade befindet.') + def('Wachhalten','Eine App lässt das Handy nicht ruhen.');
+const link = (t, s) => `<div class="fact" style="display:block"><b>${t}</b><div class="sub">${s}</div></div>`;
+const sheet = (under) => `${under}<div class="scrim"></div><div class="sheet"><h2>Wachhalten</h2><p>Eine App bittet das Handy, nicht einzuschlafen. So lange braucht es auch bei dunklem Bildschirm mehr Strom.</p><p class="sub">Fachbegriff: Partial Wakelock</p><div class="link">Alle Begriffe ansehen</div></div>`;
+
+const cellHint = '<div class="hint"><h3>Gerade schwacher Empfang</h3><p>Das kostet zurzeit mehr Strom. WLAN nutzen hilft.</p></div>';
+const share = '<div class="card"><div class="big">11 %</div><p class="sub">vom Verbrauch in diesem Zeitraum</p></div>';
+const facts = '<div class="card"><div class="fact"><span>Aktiv</span><span class="val">1 h 12 min</span></div><div class="fact"><span>Mobile Daten</span><span class="val">84 MB</span></div><h3>Wer Mobilfunk genutzt hat</h3>' + row('M','Musik','52 MB','','#5b3fc8') + row('N','Nachrichten','9 MB','','#1769aa') + '</div>';
+const page = (hint, explain, order) => `${bar('Mobilfunk', true)}<div class="body">${order === 'value-first' ? share + (hint ? cellHint : '') + explain : (hint ? cellHint : '') + explain + share}${facts}</div>`;
+const cText = '<div class="card"><p>Über den Mobilfunk laufen Anrufe und, ohne WLAN, auch das Internet. Strom braucht vor allem das Senden und Empfangen. Schlechter Empfang und viele kleine Übertragungen kosten mehr. Du kannst zu Hause WLAN nutzen.</p></div>';
+const cParts = '<div class="card"><h3>Was ist das?</h3><p>Anrufe und Internet über das Netz deines Anbieters.</p><h3>Was viel braucht</h3><p>Schlechter Empfang, häufiges Senden.</p><h3>Was du tun kannst</h3><p>WLAN nutzen, wo es eines gibt.</p></div>';
+const cShort = (open) => `<div class="card"><p>Anrufe und Internet über das Netz deines Anbieters. Schlechter Empfang kostet mehr Strom.</p><div class="link">${open ? 'Weniger ▴' : 'Was viel braucht und was hilft ▾'}</div></div>`;
+
+const help = {
+ a1: `${bar('Hilfe', true)}<div class="body"><div class="search">🔍 Begriff suchen</div><div class="card">${link('Einführung ansehen','Die wichtigsten Stellen in 5 Schritten')}${link('Anleitung lesen','Alles ausführlich erklärt')}</div><div class="card"><h3>Begriffe</h3>${glossary}</div></div>`,
+ a2: `${bar('Hilfe', true)}<div class="body"><div class="card"><h3>Einführung</h3><p>Die wichtigsten Stellen in 5 Schritten.</p></div><div class="card"><h3>Anleitung</h3><p>Akku, Verlauf, Hinweise und Einrichten ausführlich erklärt.</p></div><div class="card"><h3>Begriffe nachschlagen</h3><p>Alle Fachwörter mit Suche.</p></div></div>`,
+ a3: `${bar('Hilfe', true)}<div class="tabs"><span class="on">Begriffe</span><span>Anleitung</span><span>Einführung</span></div><div class="body" style="padding-top:12px"><div class="search">🔍 Begriff suchen</div><div class="card">${glossary}</div></div>`,
+};
+const term = s => `<span class="term">${s}</span>`;
+const id = location.hash.slice(1);
+let out = '';
+if (id[0] === 'a') out = phone('Startseite: Hilfe-Knopf oben', overview()) + phone('Nach Tipp auf ?', help[id]);
+if (id === 'b1') { const o = overview(term); out = phone('Begriff gepunktet unterstrichen', o) + phone('Nach Tipp auf das Wort', sheet(o)); }
+if (id === 'b2') { const o = overview(s => s, '', '<span class="i">i</span>');
+  const d = `${bar('Nachrichten', true)}<div class="body"><div class="card"><div class="fact"><span>Wachhalten<span class="i">i</span></span><span class="val">48 min</span></div><div class="fact"><span>Weckalarme<span class="i">i</span></span><span class="val">31</span></div><div class="fact"><span>Hintergrundaufgaben<span class="i">i</span></span><span class="val">12</span></div></div></div>`;
+  out = phone('Liste ohne Marken, App antippen', o) + phone('Auf der App-Seite ein (i) je Begriff', d); }
+if (id === 'b3') { const chips = '<div class="sub">Wörter hier erklärt:</div><div class="chips"><span class="chip">Hintergrund ?</span><span class="chip">Standort ?</span><span class="chip">Wachhalten ?</span></div>';
+  const o = overview(s => s, chips); out = phone('Wort-Knöpfe unter jeder Karte', o) + phone('Nach Tipp auf „Wachhalten ?“', sheet(o)); }
+if (id === 'c1') out = phone('Jetzt schwacher Empfang', page(true, cText)) + phone('Ohne Hinweis', page(false, cText));
+if (id === 'c2') out = phone('Jetzt schwacher Empfang', page(true, cParts)) + phone('Ohne Hinweis', page(false, cParts));
+if (id === 'c3') out = phone('Jetzt schwacher Empfang', page(true, cShort(false), 'value-first')) + phone('Ohne Hinweis', page(false, cShort(false), 'value-first'));
+document.body.innerHTML = out;
+</script>
