@@ -69,9 +69,9 @@ Android's values are from a power meter.
 ### Can Metron shrink or split it honestly?
 
 **By screen on and screen off: yes, recommended first** (assumed, not tried). Android counts the charge given out
-with the screen off (checkin `dc`), and `--usage` gives its values apart for screen on and off
-([usage-format.md](usage-format.md)). Metron could show how much of the rest arose with the screen off. No new
-estimate and no new permission is needed. It says when, not who.
+with the screen off (checkin `dc`; Metron parses it but does not use it yet), and `--usage` gives its values apart
+for screen on and off ([usage-format.md](usage-format.md)). Metron could show how much of the rest arose with the
+screen off. No new estimate and no new permission is needed. It says when, not who.
 
 **Processor share from each app's computing time: possible, but very rough.**
 
@@ -164,7 +164,7 @@ where Android gives one; the table lists what Metron can use to explain it.
 | Processor | computing time per app (no current load found) | checkin `cpu` | none | yes | 30 minutes and a tenth of the period, more than twice the time on screen (Metron's own, `Thresholds`) |
 | Graphics, AI chip, memory, video | current load | nothing found | | no | unknown |
 | Phone calls | time in calls | checkin `m` | none | parsed, not used | unknown |
-| Standby | drain with the screen off | checkin `dc`, `bt` | none | yes | more than 10 % in a night with the phone left alone [43] |
+| Standby | drain with the screen off, per hour | battery level between runs; checkin `bt` for the screen-off time (`drainScreenOffPerHour`) | none | yes | more than 10 % in a night with the phone left alone [43] |
 | System UI | its charge and computing time, like an app's (assumed: it has an app's ID) | `--usage`, checkin | none | yes | unknown |
 | Android services | charge per system service | `--usage`, checkin (system IDs) | none | yes | unknown |
 | Android working for apps | charge per app, where Android gives it | `--usage` | none | yes | unknown |
