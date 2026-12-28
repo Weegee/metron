@@ -110,7 +110,7 @@ or says unknown. No source gave a measured figure for a single part of the Pixel
 | Processor (`component_cpu`) | the chip doing the computing | cores running, faster costs more [9] | apps that keep computing with the screen off [40] | keep apps on "Optimized", keep Adaptive Battery on [26] |
 | Graphics (`component_gpu`) | the chip that draws pictures | unknown | games with heavy graphics (assumed) [28] | play them less when the battery is low [28] |
 | AI chip (`component_tpu`) | the chip for AI features | unknown | unknown | unknown |
-| Mobile network (`component_mobile_radio`) | calls and data over the phone network | the radio; more with weak reception (no size found) | 5G more than LTE: 31 % against 25 % battery use, weak evidence [36] | use Wi-Fi where possible [27]; LTE for light use [36]; airplane mode when not needed [27] |
+| Mobile network (`component_mobile_radio`) | calls and data over the phone network | the radio; more with weak reception (no size found) | 5G more than LTE: 31 % against 25 % battery use on phones with a Snapdragon 8 Gen 2 chip, not the Pixel 8 Pro's Tensor; weak evidence [36] | use Wi-Fi where possible [27]; LTE for light use [36]; airplane mode when not needed [27] |
 | Wi-Fi (`component_wifi`) | internet over a home or public network | sending, receiving, searching for networks [38] | weak signal, frequent searching [38] | stay near the router; turn off when unused (assumed) |
 | Bluetooth (`component_bluetooth`) | headphones, watch, car | the radio | little: 1.8 points more in 26 hours when on without a device [37] | nothing needed for the battery [37] |
 | GPS (`component_gnss`) | finding where you are | accuracy and how often the place is updated [32] | navigation and other precise tracking [32]; indoors more in a 2019 test [49] | turn off location or restrict it per app [33] |
@@ -133,7 +133,8 @@ to a problem [43].
 ## 3. What Metron can read now to give a hint
 
 "None" means no permission beyond what Metron already declares. A `dumpsys` route uses the existing DUMP grant;
-none of the routes marked "not yet" was tried on the phone.
+none of the routes marked "not yet" was tried on the phone. Android's estimated charge is read for every part and app
+where Android gives one; the table lists what Metron can use to explain it.
 
 | Part | What | How | Permission | Read today | A hint is right when |
 | --- | --- | --- | --- | --- | --- |
@@ -142,7 +143,8 @@ none of the routes marked "not yet" was tried on the phone.
 | Screen | timeout, dark theme | `Settings.System`, `UiModeManager` [53, 72] | none | yes | timeout over 2 minutes (Metron's own); dark theme off |
 | Always-on display | on or off | `doze_always_on` [53] | none | yes | on [25] |
 | Mobile network | signal strength now | `TelephonyManager.getSignalStrength()` [55, 56] | none listed | not yet | level 0 or 1 of 4; LTE below -118 dBm [57]. Level 0 can also mean no signal. The battery effect has no measured size |
-| Mobile network | time with weak signal | checkin `sgt` ([checkin-format.md](checkin-format.md)) | none | parsed | most of the time "poor" or worse (assumed, no official limit) |
+| Mobile network | time with weak signal | checkin `sgt` ([checkin-format.md](checkin-format.md)) | none | yes | "none" or "poor" for a quarter of the time or more (Metron's own, `AdviceLimits`) |
+| Mobile network | radio busy with the screen off | checkin `m` | none | yes | half of the screen-off time, counted after 60 minutes of it (Metron's own, `Thresholds`) |
 | Mobile network | 5G or LTE | `dumpsys telephony.registry` [58, 59], or `getDataNetworkType()` [55] | DUMP; the call needs `READ_BASIC_PHONE_STATE`, new [70] | not yet | 5G in light use, weak evidence [36] |
 | Wi-Fi | signal strength | `WifiInfo.getRssi()` [60] | `ACCESS_WIFI_STATE`, new; `dumpsys wifi` not checked | not yet | below -77 dBm (Android's level 1 or lower) [62] |
 | Wi-Fi, mobile | which one carries data | `NetworkCapabilities` [61] | `ACCESS_NETWORK_STATE`, new; works without internet permission (assumed) | bytes per app only | no limit needed |
@@ -159,7 +161,13 @@ none of the routes marked "not yet" was tried on the phone.
 | Sound | playing now | `AudioManager` [68] | none seen | not yet | unknown |
 | Battery saver | on or off | `PowerManager.isPowerSaveMode()` [63] | none | not yet | off while the battery is low (assumed) |
 | Heat | thermal status, temperature | `PowerManager` [63], battery broadcast | none | temperature only | thermal status "severe" (3) or higher [63] |
-| Processor, graphics, AI chip, memory, video, calls, system | current load | nothing found | | no | unknown |
+| Processor | computing time per app (no current load found) | checkin `cpu` | none | yes | 30 minutes and a tenth of the period, more than twice the time on screen (Metron's own, `Thresholds`) |
+| Graphics, AI chip, memory, video | current load | nothing found | | no | unknown |
+| Phone calls | time in calls | checkin `m` | none | parsed, not used | unknown |
+| Standby | drain with the screen off | checkin `dc`, `bt` | none | yes | more than 10 % in a night with the phone left alone [43] |
+| System UI | its charge and computing time, like an app's (assumed: it has an app's ID) | `--usage`, checkin | none | yes | unknown |
+| Android services | charge per system service | `--usage`, checkin (system IDs) | none | yes | unknown |
+| Android working for apps | charge per app, where Android gives it | `--usage` | none | yes | unknown |
 
 Whether an app process may reach each of these `dumpsys` services on GrapheneOS is assumed [59, 71], not tried.
 Metron gets no internet permission; none of the routes needs it.
