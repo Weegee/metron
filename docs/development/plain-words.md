@@ -114,7 +114,8 @@ These are decided in a form with A/B duels; the list below marks them **(duel)**
 | `list_empty` | "aktiv" | In diesem Zeitraum hat keine App etwas getan. | No app did anything in this period. |
 | `advice_unused` | "aktiv" | %1$s war 4 Wochen nicht auf dem Bildschirm, hat aber trotzdem gearbeitet | %1$s was not on screen for 4 weeks, but still did work |
 | `advice_more_background` | "so aktiv" | %1$s arbeitet %2$s-mal so viel wie sonst | %1$s works %2$s times as much as usual |
-| `info_timeline_bars`, `info_timeline_not_power` | "aktiv" | Die Balken zeigen, wie lange etwas in jedem Abschnitt lief. Ein hoher Balken heißt lange, nicht viel Strom. | The bars show how long something ran in each section. A tall bar means long, not much power. |
+| `info_timeline_bars` | "aktiv"; the two scale sentences stay | Die Balken zeigen, wie lange etwas in jedem Abschnitt lief. Halbe Höhe heißt: die Hälfte dieser Zeit. Ein Abschnitt reicht von einer Auslesung zur nächsten. | The bars show how long something ran in each section. Half the height means half of that time. A section reaches from one reading to the next. |
+| `info_timeline_not_power` | "aktiv"; stands below `info_timeline_bars` in the same explanation (`ui/Explain.kt`) | Ein hoher Balken heißt: lief lange. Er heißt nicht: viel Strom. | A tall bar means it ran for long. It does not mean much power. |
 | `row_awake`, `fact_longest_wakelock`, `info_longest_wakelock` | "wachgehalten" | folgt dem Duell "Kept awake" | follows the "Kept awake" duel |
 | `info_timeline_relative` | "Weckalarme" | folgt dem Duell "Wake-up alarms" | follows the "Wake-up alarms" duel |
 | `hardware_no_share` | "rechnet … zu" | Android zählt diesen Verbrauch ganz bei den Apps und bei sich selbst. Darum hat „%1$s“ im Überblick keine eigene Zeile. | Android counts all of this use with the apps and itself. That is why “%1$s” has no row of its own in the overview. |
