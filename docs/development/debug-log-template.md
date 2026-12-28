@@ -5,9 +5,11 @@ permission, no library, nothing sent. It works without the internet permission a
 
 ## Copy
 
-1. Copy these two files **unchanged**, and name Metron and the commit in your commit message:
+1. Copy these two files and change nothing in them:
    - `app/src/main/java/de/wg/debuglog/DebugLog.kt`
    - `app/src/test/java/de/wg/debuglog/DebugLogTest.kt` (JUnit 4 only)
+2. In the header of each copy add the one line `// Copied from Metron, commit <hash>`, with the hash of
+   `git log -1 --format=%h -- app/src/main/java/de/wg/debuglog` in Metron.
 
 A fault in either file is fixed in Metron, then copied again.
 
@@ -21,6 +23,7 @@ A fault in either file is fixed in Metron, then copied again.
    `debug` lines reach the file only together with an error or a crash.
 4. Add to the settings you have: two switches (`log.enabled`, `log.redact`), save, share, delete (ask first). See
    `ui/DebugLogRows.kt`. Saving uses `ActivityResultContracts.CreateDocument`; sharing needs a `FileProvider`.
+   Delete the copy made for sharing after a day, and together with the log (`MetronApp.kt`).
 5. With R8, add `-keepattributes SourceFile,LineNumberTable`. Names in stack traces stay renamed: build the released
    tag again and feed the trace and its `app/build/outputs/mapping/release/mapping.txt` to `retrace` of the SDK.
 6. Say in the privacy policy what is recorded.

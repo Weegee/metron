@@ -112,15 +112,14 @@ class TourNavigationTest {
 
     private fun text(id: Int) = context.getString(id)
 
-    private fun step(number: Int, title: Int, count: Int = 6) =
+    private fun step(number: Int, title: Int, count: Int = 5) =
         context.getString(R.string.tour_name, number, count, text(title))
 
     private val first get() = step(1, R.string.tour_apps_title)
     private val history get() = step(2, R.string.page_history)
     private val findings get() = step(3, R.string.page_findings)
     private val access get() = step(4, R.string.tour_access_title)
-    private val debugLog get() = step(5, R.string.tour_debug_log_title)
-    private val settings get() = step(6, R.string.settings_title)
+    private val settings get() = step(5, R.string.settings_title)
 
     private fun waitFor(name: String) = compose.waitUntil(5_000) {
         compose.onAllNodes(hasContentDescription(name)).fetchSemanticsNodes().isNotEmpty()
@@ -161,7 +160,7 @@ class TourNavigationTest {
     fun itStartsByItselfAndNotAgainOnceDone() {
         show()
         waitFor(first)
-        repeat(5) { press(R.string.tour_next) }
+        repeat(4) { press(R.string.tour_next) }
         compose.onNodeWithContentDescription(settings).assertIsDisplayed()
         press(R.string.tour_done)
         noCard()
@@ -276,8 +275,6 @@ class TourNavigationTest {
         useElement()
         waitForNo()
         Espresso.pressBack()
-        waitFor(debugLog)
-        press(R.string.tour_next)
         waitFor(settings)
         useElement()
         waitForNo()
@@ -321,9 +318,9 @@ class TourNavigationTest {
             repository.takeSnapshot()
         }
         show()
-        waitFor(step(1, R.string.tour_apps_title, 5))
-        repeat(4) { press(R.string.tour_next) }
-        compose.onNodeWithContentDescription(step(5, R.string.settings_title, 5)).assertIsDisplayed()
+        waitFor(step(1, R.string.tour_apps_title, 4))
+        repeat(3) { press(R.string.tour_next) }
+        compose.onNodeWithContentDescription(step(4, R.string.settings_title, 4)).assertIsDisplayed()
         press(R.string.tour_done)
         noCard()
     }

@@ -51,11 +51,11 @@ class TourScreenTest(private val look: Look) {
         RuntimeEnvironment.setFontScale(look.fontScale)
     }
 
-    @Test fun basicAccess() = walk(UiFixtures.basic, 6)
-    @Test fun usageAccess() = walk(UiFixtures.usage, 6)
-    @Test fun fullAccess() = walk(UiFixtures.deep, 6)
-    @Test fun noAppYet() = walk(UiFixtures.deep.copy(apps = emptyList()), 6)
-    @Test fun chargingAndNotSaved() = walk(UiFixtures.usage.copy(plugged = true, saveFailed = true), 6)
+    @Test fun basicAccess() = walk(UiFixtures.basic, 5)
+    @Test fun usageAccess() = walk(UiFixtures.usage, 5)
+    @Test fun fullAccess() = walk(UiFixtures.deep, 5)
+    @Test fun noAppYet() = walk(UiFixtures.deep.copy(apps = emptyList()), 5)
+    @Test fun chargingAndNotSaved() = walk(UiFixtures.usage.copy(plugged = true, saveFailed = true), 5)
 
     @Test
     fun withoutAccessTheFirstStepAsksForNoTap() {
@@ -71,7 +71,7 @@ class TourScreenTest(private val look: Look) {
 
     private fun walk(state: StartUiState, count: Int) {
         val tour = Tour(null)
-        val shown = TourSteps.shown(state.level)
+        val shown = TourSteps.shown(state.level).filterNot { it.newsOnly }
         tour.again(shown)
         compose.setContent { MetronTheme { Toured(tour, state) } }
         assertEquals(count, shown.size)
@@ -132,6 +132,17 @@ class TourScreenTest(private val look: Look) {
         compose.onNodeWithText(context.getString(R.string.action_back)).assertDoesNotExist()
         compose.onNodeWithText(context.getString(R.string.tour_got_it)).performClick()
         compose.onNodeWithTag(TOUR_CARD).assertDoesNotExist()
+    }
+
+    @Test
+    fun anUpdateTellsAboutTheDebugLog() {
+        val preferences = context.getSharedPreferences("tour", Context.MODE_PRIVATE)
+        preferences.edit().putStringSet("seen", setOf("apps", "history", "findings", "access", "settings")).commit()
+        val tour = Tour(de.wg.metron.store.TourMemory(context))
+        tour.offer(TourSteps.shown(UiFixtures.usage.level))
+        compose.setContent { MetronTheme { Toured(tour, UiFixtures.usage) } }
+        val title = context.getString(R.string.tour_new, context.getString(R.string.tour_debug_log_title))
+        compose.onNodeWithContentDescription(context.getString(R.string.tour_name, 1, 1, title)).assertIsDisplayed()
     }
 
     companion object {

@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.store
 
+import de.wg.metron.Debug
+import kotlin.coroutines.cancellation.CancellationException
+import de.wg.metron.data.InstalledApps
+import de.wg.metron.data.InstalledApp
 import android.content.Context
 import android.os.SystemClock
-import de.wg.metron.Debug
-import de.wg.metron.core.analysis.Capacity
-import de.wg.metron.core.analysis.ChargeReading
 import de.wg.metron.core.analysis.DeviceTotals
 import de.wg.metron.core.analysis.Level
 import de.wg.metron.core.analysis.SYSTEM_PACKAGE
@@ -25,10 +26,10 @@ import de.wg.metron.data.AppUsage
 import de.wg.metron.data.BatteryReader
 import de.wg.metron.data.BatteryReading
 import de.wg.metron.data.DefaultDumpsysRunner
+import de.wg.metron.core.analysis.Capacity
+import de.wg.metron.core.analysis.ChargeReading
 import de.wg.metron.data.DumpResult
 import de.wg.metron.data.DumpsysRunner
-import de.wg.metron.data.InstalledApp
-import de.wg.metron.data.InstalledApps
 import de.wg.metron.data.NetworkReader
 import de.wg.metron.data.PhoneStateReader
 import de.wg.metron.data.UidTraffic
@@ -37,12 +38,11 @@ import de.wg.metron.data.shell.ShizukuBridge
 import de.wg.metron.export.ExportFormat
 import de.wg.metron.export.ExportWriter
 import de.wg.metron.ui.SnapshotMapping
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
-import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.math.abs
 
 sealed interface SnapshotOutcome {

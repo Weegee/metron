@@ -8,6 +8,7 @@ import android.os.SystemClock
 import android.util.Log
 import de.wg.metron.Debug
 import de.wg.metron.MetronApp
+import de.wg.metron.dropOldSharedDebugLog
 import de.wg.metron.store.DayRetention
 import de.wg.metron.store.SnapshotRepository
 import kotlinx.coroutines.CancellationException
@@ -65,6 +66,7 @@ class SnapshotJob : JobService() {
          * access is no error.
          */
         suspend fun run(context: Context) {
+            dropOldSharedDebugLog(context.cacheDir)
             val repository = repositoryFor(context)
             repository.takeSnapshot(background = true)
             repository.keepDays(DayRetention(context).days.value)

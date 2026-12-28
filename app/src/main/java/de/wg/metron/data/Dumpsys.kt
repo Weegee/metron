@@ -7,10 +7,10 @@ import de.wg.metron.core.checkin.CheckinParser
 import de.wg.metron.data.shell.CommandId
 import de.wg.metron.data.shell.DumpOutput
 import de.wg.metron.data.shell.ShizukuBridge
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 sealed interface DumpResult {
     data class Success(val text: String, val source: DeepSource, val durationMs: Long) : DumpResult

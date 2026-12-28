@@ -22,7 +22,8 @@ crash reports.
 
 Metron records what it does, so that errors can be found: starts, background runs, how long the statistics took to
 read, failures, and how an earlier run ended. It stays on the phone, takes at most 10 MB and keeps nothing longer
-than 14 days. It names no app.
+than 14 days. It names no app. The copy made for sharing is deleted a day later, when Metron next starts or runs in
+the background.
 
 In the settings you can turn it off, save, share or delete it. **Hide private data** is on from the start: error
 messages are left out and private details are replaced. With it off, error messages are written as they are and may

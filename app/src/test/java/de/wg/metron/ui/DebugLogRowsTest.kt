@@ -11,6 +11,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import de.wg.debuglog.DebugLog
 import de.wg.metron.R
+import de.wg.metron.dropOldSharedDebugLog
+import de.wg.metron.sharedDebugLog
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -47,6 +49,18 @@ class DebugLogRowsTest {
         row(R.string.debug_log_redact_title).performScrollTo().assertIsOn().performClick().assertIsOff()
         assertFalse(log.enabled)
         assertFalse(log.redact)
+    }
+
+    @Test
+    fun theCopyForSharingGoesAfterADay() {
+        val copy = sharedDebugLog(temp.root)
+        copy.parentFile!!.mkdirs()
+        copy.writeText("lines")
+        val written = copy.lastModified()
+        dropOldSharedDebugLog(temp.root, written + 60_000)
+        assertTrue(copy.exists())
+        dropOldSharedDebugLog(temp.root, written + 25L * 60 * 60 * 1000)
+        assertFalse(copy.exists())
     }
 
     @Test

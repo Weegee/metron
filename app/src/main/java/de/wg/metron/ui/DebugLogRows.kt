@@ -35,17 +35,14 @@ import androidx.core.content.FileProvider
 import de.wg.debuglog.DebugLog
 import de.wg.metron.R
 import de.wg.metron.export.ExportWriter
+import de.wg.metron.sharedDebugLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 import java.time.LocalDate
 
-/** Lies next to the exports, which the FileProvider may hand out. */
-private fun sharedCopy(context: Context) = File(File(context.cacheDir, ExportWriter.DIRECTORY), "metron-debug.jsonl")
-
 private fun copyToShare(context: Context, log: DebugLog): Uri {
-    val file = sharedCopy(context)
+    val file = sharedDebugLog(context.cacheDir)
     file.parentFile?.mkdirs()
     file.outputStream().use(log::writeTo)
     return FileProvider.getUriForFile(context, context.packageName + ExportWriter.AUTHORITY_SUFFIX, file)
@@ -85,7 +82,7 @@ internal fun DebugLogRows(log: DebugLog, snackbar: SnackbarHostState?) {
         log.redact = it
         redact = it
         // A copy made for sharing may hold the private lines the log just dropped.
-        if (it) sharedCopy(context).delete()
+        if (it) sharedDebugLog(context.cacheDir).delete()
     }
     SettingRow(stringResource(R.string.debug_log_save_title), stringResource(R.string.debug_log_save_text)) {
         runCatching { save.launch("metron-debug-${LocalDate.now()}.jsonl") }.onFailure { say(saveFailed) }
@@ -110,7 +107,7 @@ internal fun DebugLogRows(log: DebugLog, snackbar: SnackbarHostState?) {
                 TextButton(onClick = {
                     asking = false
                     log.clear()
-                    sharedCopy(context).delete()
+                    sharedDebugLog(context.cacheDir).delete()
                     say(deleted)
                 }) { Text(stringResource(R.string.debug_log_delete_confirm)) }
             },

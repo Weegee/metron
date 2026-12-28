@@ -992,7 +992,7 @@
     <string name="tour_findings_text">Says what stands out and what could save battery on this phone.</string>
     <string name="tour_access_title">More detail</string>
     <string name="tour_access_text">A guide leads you through giving access. After that Metron shows more about your apps.</string>
-    <string name="tour_settings_step_text">You can find this tour again under Settings &gt; Tour.</string>
+    <string name="tour_settings_step_text">The settings have the debug log, which is on, and this tour again under Tour.</string>
     <string name="tour_position">%1$d of %2$d</string>
     <string name="tour_name">%1$d of %2$d: %3$s</string>
     <string name="tour_new">New: %1$s</string>

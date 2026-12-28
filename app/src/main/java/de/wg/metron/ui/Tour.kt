@@ -94,6 +94,7 @@ import kotlin.math.max
  * @property pages the pages of the bar on which the element of the step stands.
  * @property leadsTo the route the element opens: getting there counts as "Next".
  * @property basicText stands in for [text] without any access, where the element is still locked.
+ * @property newsOnly left out of the whole tour, which has at most five steps; shown to those who update.
  */
 data class TourStep(
     val id: String,
@@ -103,6 +104,7 @@ data class TourStep(
     val pages: Set<Page>,
     val leadsTo: String,
     @param:StringRes val basicText: Int = text,
+    val newsOnly: Boolean = false,
 )
 
 /**
@@ -121,7 +123,7 @@ object TourSteps {
     val ACCESS = TourStep("access", 1, R.string.tour_access_title, R.string.tour_access_text,
         setOf(Page.OVERVIEW, Page.FINDINGS), Routes.SETUP)
     val DEBUG_LOG = TourStep("debug_log", 3, R.string.tour_debug_log_title, R.string.tour_debug_log_text,
-        Page.entries.toSet(), Routes.SETTINGS)
+        Page.entries.toSet(), Routes.SETTINGS, newsOnly = true)
     val SETTINGS = TourStep("settings", 1, R.string.settings_title, R.string.tour_settings_step_text, Page.entries.toSet(),
         Routes.SETTINGS)
     val all = listOf(APPS, HARDWARE, HISTORY, FINDINGS, ACCESS, DEBUG_LOG, SETTINGS)
@@ -151,11 +153,12 @@ private const val NEWS_AT_MOST = 3
 fun dueTour(seen: TourSeen, shown: List<TourStep>, all: List<TourStep> = TourSteps.all): TourRun? {
     val ids = seen.seen
     if (ids == null) {
-        if (shown.isEmpty()) return null
+        val whole = shown.filterNot { it.newsOnly }
+        if (whole.isEmpty()) return null
         val left = all.indexOfFirst { it.id == seen.at }
         // The step left may be gone by now: then the one after it.
-        val at = if (left < 0) shown.first() else shown.firstOrNull { all.indexOf(it) >= left } ?: shown.last()
-        return TourRun(shown, at, news = false)
+        val at = if (left < 0) whole.first() else whole.firstOrNull { all.indexOf(it) >= left } ?: whole.last()
+        return TourRun(whole, at, news = false)
     }
     val youngest = shown.filter { it.id !in ids }.sortedByDescending { it.added }.take(NEWS_AT_MOST)
     val steps = shown.filter { it in youngest }
@@ -189,7 +192,8 @@ class Tour(private val memory: TourMemory?, private val all: List<TourStep> = To
     /** The whole tour from the start, asked for in the settings. */
     fun again(shown: List<TourStep>) {
         decided = true
-        run = shown.firstOrNull()?.let { TourRun(shown, it, news = false) }
+        val whole = shown.filterNot { it.newsOnly }
+        run = whole.firstOrNull()?.let { TourRun(whole, it, news = false) }
     }
 
     /** The steps of the running tour that have an element now. */

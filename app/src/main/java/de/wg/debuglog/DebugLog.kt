@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Debug log template for Android apps: copy this file and DebugLogTest.kt unchanged.
 // Origin: Metron, app/src/main/java/de/wg/debuglog/DebugLog.kt. Guide: docs/development/debug-log-template.md.
+// A copy adds one line here and changes nothing else: "Copied from Metron, commit <hash>".
 package de.wg.debuglog
 
 import android.app.ActivityManager

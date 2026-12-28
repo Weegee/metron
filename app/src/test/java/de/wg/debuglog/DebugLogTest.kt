@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Belongs to DebugLog.kt and is copied with it unchanged; needs JUnit 4 only.
+// A copy adds one line here and changes nothing else: "Copied from Metron, commit <hash>".
 package de.wg.debuglog
 
 import org.junit.Assert.assertEquals
@@ -200,7 +201,12 @@ class DebugLogTest {
     /** The test that must never go: invented secrets through the real ways, with and without redaction. */
     @Test
     fun secretsNeverReachTheLog() {
-        val secrets = listOf("hunter2-Invented+pw", "ghp_Invented0123456789abcdef", "s3cr3t/Invented=key")
+        // Put together here: a secret scanner would take a finished one for a leak, in every app that copies this file.
+        val secrets = listOf(
+            listOf("hunter2", "-Invented+pw").joinToString(""),
+            "gh" + "p_" + "Invented" + "a".repeat(28),
+            listOf("s3cr3t/", "Invented=key").joinToString(""),
+        )
         val forms = secrets.flatMap {
             listOf(it, Base64.getEncoder().encodeToString(it.toByteArray()), URLEncoder.encode(it, "UTF-8"))
         }

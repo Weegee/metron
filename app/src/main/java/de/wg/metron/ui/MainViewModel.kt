@@ -1,35 +1,30 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.ui
 
+import de.wg.metron.Debug
+import kotlin.math.roundToInt
 import android.app.Application
 import android.content.pm.PackageManager
-import android.database.sqlite.SQLiteException
 import android.os.Process
+import android.database.sqlite.SQLiteException
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import de.wg.metron.Debug
 import de.wg.metron.MetronApp
-import de.wg.metron.R
 import de.wg.metron.change.ChangeResult
 import de.wg.metron.change.SettingChanges
-import de.wg.metron.core.advice.Advice
-import de.wg.metron.core.advice.AdviceLimits
-import de.wg.metron.core.advice.AdviceRules
-import de.wg.metron.core.advice.FollowResult
-import de.wg.metron.core.advice.FollowUp
-import de.wg.metron.core.advice.Metric
-import de.wg.metron.core.advice.Rule
 import de.wg.metron.core.advice.Setting
 import de.wg.metron.core.advice.SettingState
-import de.wg.metron.core.advice.Span
-import de.wg.metron.core.advice.action
-import de.wg.metron.core.advice.kind
-import de.wg.metron.core.advice.kindOf
 import de.wg.metron.core.advice.setting
+import de.wg.metron.data.ChangeProblem
+import de.wg.metron.data.SettingControl
+import de.wg.metron.data.SettingReading
+import de.wg.metron.data.shell.ShizukuBridge
+import de.wg.metron.store.SettingChangeEntity
+import de.wg.metron.R
 import de.wg.metron.core.analysis.Analysis
 import de.wg.metron.core.analysis.Capacity
 import de.wg.metron.core.analysis.Finding
@@ -37,70 +32,75 @@ import de.wg.metron.core.analysis.FindingKind
 import de.wg.metron.core.analysis.Level
 import de.wg.metron.core.analysis.Range
 import de.wg.metron.core.analysis.Report
-import de.wg.metron.core.analysis.SYSTEM_PACKAGE
 import de.wg.metron.core.analysis.SnapshotData
 import de.wg.metron.core.analysis.SystemPlace
+import de.wg.metron.core.analysis.systemRows
+import de.wg.metron.core.analysis.SYSTEM_PACKAGE
 import de.wg.metron.core.analysis.WakeGroup
 import de.wg.metron.core.analysis.WakeNames
 import de.wg.metron.core.analysis.chargedUnseen
 import de.wg.metron.core.analysis.periodStart
 import de.wg.metron.core.analysis.startsNewStatistics
-import de.wg.metron.core.analysis.systemRows
-import de.wg.metron.core.tips.PhoneState
-import de.wg.metron.core.tips.TipKind
+import de.wg.metron.data.PackageMemory
 import de.wg.metron.data.AccessDetector
 import de.wg.metron.data.AccessState
 import de.wg.metron.data.AndroidLiveReader
-import de.wg.metron.data.ChangeProblem
 import de.wg.metron.data.LiveReader
-import de.wg.metron.data.PackageMemory
-import de.wg.metron.data.PhoneStateReader
 import de.wg.metron.data.ServiceState
-import de.wg.metron.data.SettingControl
-import de.wg.metron.data.SettingReading
-import de.wg.metron.data.shell.ShizukuBridge
-import de.wg.metron.store.AdviceSource
-import de.wg.metron.store.DayRetention
-import de.wg.metron.store.ReactionEntity
-import de.wg.metron.store.SettingChangeEntity
 import de.wg.metron.store.SnapshotEntity
 import de.wg.metron.store.SnapshotOutcome
 import de.wg.metron.store.SnapshotRepository
+import de.wg.metron.store.upToLastDeep
+import de.wg.metron.store.withoutWrongTimes
+import de.wg.metron.core.advice.Advice
+import de.wg.metron.core.advice.AdviceLimits
+import de.wg.metron.core.advice.AdviceRules
+import de.wg.metron.core.advice.FollowResult
+import de.wg.metron.core.advice.FollowUp
+import de.wg.metron.core.advice.Metric
+import de.wg.metron.core.advice.action
+import de.wg.metron.core.advice.kind
+import de.wg.metron.core.advice.kindOf
+import de.wg.metron.core.advice.Rule
+import de.wg.metron.core.advice.Span
+import de.wg.metron.store.AdviceSource
 import de.wg.metron.store.TipMemory
 import de.wg.metron.store.TipSource
-import de.wg.metron.store.bytesPerDay
+import de.wg.metron.data.PhoneStateReader
+import de.wg.metron.core.tips.PhoneState
+import de.wg.metron.core.tips.TipKind
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import de.wg.metron.store.chargeCapacityMah
 import de.wg.metron.store.learnedCapacityMah
 import de.wg.metron.store.newestRuns
-import de.wg.metron.store.upToLastDeep
-import de.wg.metron.store.withoutWrongTimes
+import de.wg.metron.store.ReactionEntity
+import kotlinx.coroutines.flow.distinctUntilChanged
+import java.io.IOException
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
+import java.time.ZoneId
+import java.util.concurrent.TimeUnit
+import java.time.LocalDate
+import java.time.Instant
+import de.wg.metron.store.bytesPerDay
+import de.wg.metron.store.DayRetention
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNot
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.io.IOException
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.TimeUnit
-import kotlin.math.roundToInt
 
 /** The ten longest, without those under a minute: their rows would read "0 min". */
 internal fun largestKernelWakelocks(all: Map<String, Long>): List<WakeGroup> =
@@ -235,8 +235,9 @@ class MainViewModel(
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 if (repository.dropDaysBefore(oldest) > 0) dropped.update { it + 1 }
-            } catch (_: SQLiteException) {
+            } catch (e: SQLiteException) {
                 // The background run drops them on its next day.
+                Debug.log.warn("ui", "days.drop_failed", error = e)
             }
         }
     }
@@ -484,8 +485,9 @@ class MainViewModel(
                     // A pull on a page that shows the tips reads them anew as well.
                     if (byHand && tips.value != null) readTips()
                 }
-            } catch (_: SQLiteException) {
+            } catch (e: SQLiteException) {
                 // Most likely full storage: the screen says so instead of the app ending.
+                Debug.log.error("ui", "save.failed", error = e)
                 saveFailed.value = true
             } catch (e: IOException) {
                 Debug.log.error("ui", "save.failed", error = e)
