@@ -44,6 +44,7 @@ were taken, no code. The test dump in `core/src/test/resources/usage/` is invent
 - "Not captured by Android" (`UNATTRIBUTED`): what the battery gave out minus all of the above, when positive. The base is the larger of the two, so the
   shares add up to 100 % and nothing is scaled up. It stands last in the system parts however large it is, in grey, and
   its page shows the sum in whole mAh (`restSum`).
+  It also splits it by screen on and off ([unattributed.md](unattributed.md)).
 
 An output without any `on battery` section (Android 14 and 15) makes Metron use the checkin's `pwi` values: an app
 without its screen part, plus `scrn` and `idle`. `cell`, `wifi`, `blue` and `gnss` are left out, because their charge

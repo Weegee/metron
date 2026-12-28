@@ -6,6 +6,8 @@ All notable changes to Metron are listed here. The format follows
 
 ## Unreleased
 
+- The page of **Not captured by Android** also says how much of it arose with the screen on and with the screen off.
+  It appears for periods read with this version or later.
 - **Debug log**, on from the start and only on your phone: what Metron did, for finding errors. In the settings you can
   turn it off, hide or keep private data, and save, share or delete it.
 

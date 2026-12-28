@@ -820,6 +820,7 @@ class MainViewModel(
             wakeupReasons = WakeNames.reasons(device?.wakeupReasonCounts.orEmpty()).take(10),
             powerSource = s.report?.powerSource,
             drainedMah = s.report?.drainedMah,
+            restScreenOffMah = s.report?.restScreenOffMah,
             sharesPending = s.report?.sharesPending == true,
             noCpu = s.report?.noCpu == true,
             cpuUnattributed = s.report?.cpuUnattributed == true,

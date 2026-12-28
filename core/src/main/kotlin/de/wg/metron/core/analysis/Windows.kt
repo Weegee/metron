@@ -238,6 +238,10 @@ internal object Windows {
             dischargeMah = if (b.dischargeMah != null && a.dischargeMah != null) (b.dischargeMah - a.dischargeMah).coerceAtLeast(0L) else null,
             powerSource = b.powerSource,
             appsMah = minus(b.appsMah, a.appsMah),
+            dischargeScreenOffMah = if (b.dischargeScreenOffMah != null && a.dischargeScreenOffMah != null)
+                (b.dischargeScreenOffMah - a.dischargeScreenOffMah).coerceAtLeast(0L) else null,
+            screenOffEstimatedMah = if (b.screenOffEstimatedMah != null && a.screenOffEstimatedMah != null)
+                (b.screenOffEstimatedMah - a.screenOffEstimatedMah).coerceAtLeast(0.0) else null,
             drainMah = if (b.drainMah != null && a.drainMah != null) (b.drainMah - a.drainMah).coerceAtLeast(0.0) else null,
             signal = if (b.signal != null && a.signal != null) SignalTimes(
                 (b.signal.noneMs - a.signal.noneMs).coerceAtLeast(0L), (b.signal.poorMs - a.signal.poorMs).coerceAtLeast(0L),
@@ -259,6 +263,10 @@ internal object Windows {
         dischargeMah = if (a.dischargeMah != null && b.dischargeMah != null) a.dischargeMah + b.dischargeMah else null,
         powerSource = b.powerSource,
         appsMah = merge(a.appsMah, b.appsMah, Double::plus),
+        dischargeScreenOffMah = if (a.dischargeScreenOffMah != null && b.dischargeScreenOffMah != null)
+            a.dischargeScreenOffMah + b.dischargeScreenOffMah else null,
+        screenOffEstimatedMah = if (a.screenOffEstimatedMah != null && b.screenOffEstimatedMah != null)
+            a.screenOffEstimatedMah + b.screenOffEstimatedMah else null,
         drainMah = if (a.drainMah != null && b.drainMah != null) a.drainMah + b.drainMah else null,
         // A step without them lacks its total time too, so the share of the others stays right.
         signal = if (a.signal != null && b.signal != null) SignalTimes(

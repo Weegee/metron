@@ -67,6 +67,10 @@ data class DeviceTotals(
     val signal: SignalTimes? = null,
     /** The counters are of this reading, but the charge and [dischargeMah] of an earlier one: see [carryCharge]. */
     val chargeCarried: Boolean = false,
+    /** `dc` dischargeScreenOffMah: the part of [dischargeMah] given out with the screen off or dozing. */
+    val dischargeScreenOffMah: Long? = null,
+    /** With USAGE, Android's estimates for that time, apps and parts together. */
+    val screenOffEstimatedMah: Double? = null,
 )
 
 /** Package name used for every UID below 10000: those belong to the system, never to one app (BatStats issue #36). */
@@ -122,6 +126,7 @@ fun CheckinBlock.deviceTotals(): DeviceTotals? {
         kernelWakelockMs = kernelWakelocks.groupingBy { it.name }.fold(0L) { acc, k -> acc + k.totalMs },
         wakeupReasonCounts = wakeupReasons.groupingBy { it.name }.fold(0L) { acc, w -> acc + w.count },
         dischargeMah = discharge?.plausibleMah(bt.referenceMah()),
+        dischargeScreenOffMah = discharge?.screenOffMah(bt.referenceMah()),
         statsAgeMs = bt.totalRealtimeMs,
         signal = signal,
     )
@@ -143,6 +148,12 @@ private fun DischargeLine.plausibleMah(capacityMah: Long): Long? {
     // A percent more, because the counter runs on between two steps of the level.
     val expected = lowPercent * capacityMah / 100.0..(highPercent + 1) * capacityMah / 100.0
     return counted.takeIf { it >= expected.start / 2 && it <= expected.endInclusive * 2 }
+}
+
+/** The screen-off counter; null without a plausible total or when it is larger than that total. */
+private fun DischargeLine.screenOffMah(capacityMah: Long): Long? {
+    val total = plausibleMah(capacityMah) ?: return null
+    return dischargeScreenOffMah?.takeIf { it in 0..total }
 }
 
 /** Components of `--usage` that hold the screen, and the one that only moves charge between consumers. */
@@ -171,6 +182,7 @@ fun CheckinBlock.powerTotals(usage: UsageDump): Pair<DeviceTotals, List<UidTotal
     return device.copy(
         powerSource = PowerSource.USAGE, componentMah = usage.deviceMah - COMPONENT_REATTRIBUTED,
         appsMah = usage.appsMah - COMPONENT_REATTRIBUTED, drainMah = usage.actualDrainMah,
+        screenOffEstimatedMah = usage.screenOffMah,
     ) to uids
 }
 

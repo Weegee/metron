@@ -414,7 +414,7 @@ object UiFixtures {
     val deepRestSystem = deepRest.copy(tab = ListTab.SYSTEM)
 
     val systemRest get() = systemDeep.copy(
-        part = SystemPart.UNATTRIBUTED, parts = restSystem, drainedMah = 3000.0,
+        part = SystemPart.UNATTRIBUTED, parts = restSystem, drainedMah = 3000.0, restScreenOffMah = 900.0,
         kernelWakelocks = emptyList(), wakeupReasons = emptyList(),
     )
 

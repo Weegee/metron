@@ -43,6 +43,8 @@ object SnapshotMapping {
                     null
                 },
                 chargeCarried = s.chargeElapsedMs != null,
+                dischargeScreenOffMah = system.screenOff(SystemTotalEntity.DRAIN)?.toLong(),
+                screenOffEstimatedMah = system.screenOff(SystemTotalEntity.ESTIMATED),
             )
         } else {
             null
@@ -59,6 +61,9 @@ object SnapshotMapping {
             },
         )
     }
+
+    private fun List<SystemTotalEntity>.screenOff(name: String) =
+        firstOrNull { it.kind == SystemTotalEntity.SCREEN_OFF && it.name == name }?.value
 
     private fun UidTotalEntity.toTotals() = UidTotals(
         uid = uid, packages = packages.split('\n').filter { it.isNotEmpty() }, powerMah = powerMah, screenMah = screenMah,

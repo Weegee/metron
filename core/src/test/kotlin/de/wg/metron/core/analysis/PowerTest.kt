@@ -61,6 +61,50 @@ class PowerTest {
         assertNull(restSum(300.0, emptyList()))
     }
 
+    private fun counted(total: Long?, off: Long?) = snapshot(usage).let {
+        it.copy(device = it.device!!.copy(dischargeMah = total, dischargeScreenOffMah = off))
+    }
+
+    @Test
+    fun theRestIsSplitByWhatTheCounterSawWithTheScreenOff() {
+        // Android estimates 100 mAh for the time with the screen off; the counter saw 120 then, of 200 in all.
+        val r = report(counted(200, 120))
+        assertEquals(20.0, r.restScreenOffMah!!, 0.001)
+        val sum = restSum(r.drainedMah, r.system, r.restScreenOffMah)!!
+        assertEquals(RestSum(200, 170, 30, 20), sum)
+        assertEquals(10L, sum.screenOnMah)
+    }
+
+    @Test
+    fun noSplitWhereAStateWasEstimatedHigherThanMeasured() {
+        // Screen off: 90 measured, 100 estimated. Screen on: 140 measured off leaves 60 for 70 estimated.
+        assertNull(report(counted(200, 90)).restScreenOffMah)
+        assertNull(report(counted(200, 140)).restScreenOffMah)
+    }
+
+    @Test
+    fun noSplitWithoutTheCounterOrTheEstimates() {
+        assertNull(report(counted(200, null)).restScreenOffMah)
+        assertNull(report(counted(null, 120)).restScreenOffMah)
+        val old = counted(200, 120).let { it.copy(device = it.device!!.copy(screenOffEstimatedMah = null)) }
+        assertNull(report(old).restScreenOffMah)
+        assertNull(restSum(200.0, report(old).system)!!.screenOnMah)
+    }
+
+    @Test
+    fun theScreenOffValuesAreSubtractedAndAddedAlongAWindow() {
+        val first = counted(100, 60)
+        val later = counted(200, 120).let {
+            it.copy(timeMs = first.timeMs + 3_600_000, device = it.device!!.copy(screenOffEstimatedMah = 130.0))
+        }
+        val difference = Windows.deviceStep(first, later, Change.NONE)!!
+        assertEquals(60L, difference.dischargeScreenOffMah)
+        assertEquals(30.0, difference.screenOffEstimatedMah!!, 0.001)
+        val sum = Windows.plus(first.device!!, difference)
+        assertEquals(120L, sum.dischargeScreenOffMah)
+        assertEquals(130.0, sum.screenOffEstimatedMah!!, 0.001)
+    }
+
     @Test
     fun aPhoneWithoutADischargeCounterUsesTheDrain() {
         val plain = snapshot(usage)

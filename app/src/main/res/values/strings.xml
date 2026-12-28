@@ -271,6 +271,10 @@
     <string name="rest_harmless">It is not a hidden app, and there is nothing you need to fix.</string>
     <string name="rest_compare">To find what drains the battery, compare the apps with each other: this value does not change their order.</string>
     <string name="rest_compare_no_cpu">You can still compare the apps, but only by what Android does estimate: an app that computes a lot can stand too low. Its page shows its CPU time.</string>
+    <string name="rest_split_title">When this rest arose</string>
+    <string name="rest_screen_on">With the screen on</string>
+    <string name="rest_screen_off">With the screen off</string>
+    <string name="rest_split_note">With the screen off (the faint always-on display counts as off), Android measures the battery separately. This shows when the rest arose, not which app or part used it.</string>
     <string name="export_unattributed_sum">Not captured by Android: %1$s mAh the battery gave out (measured) − %2$s mAh Android’s estimates for apps and parts = %3$s mAh. It is not a hidden app, only what the estimates do not cover.</string>
     <string name="timeline_charging">Shaded: on the charger</string>
     <string name="timeline_unmeasured">No measurement there yet.</string>
