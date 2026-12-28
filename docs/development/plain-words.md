@@ -117,6 +117,7 @@ These are decided in a form with A/B duels; the list below marks them **(duel)**
 | `info_timeline_bars`, `info_timeline_not_power` | "aktiv" | Die Balken zeigen, wie lange etwas in jedem Abschnitt lief. Ein hoher Balken heißt lange, nicht viel Strom. | The bars show how long something ran in each section. A tall bar means long, not much power. |
 | `row_awake`, `fact_longest_wakelock`, `info_longest_wakelock` | "wachgehalten" | folgt dem Duell "Kept awake" | follows the "Kept awake" duel |
 | `info_timeline_relative` | "Weckalarme" | folgt dem Duell "Wake-up alarms" | follows the "Wake-up alarms" duel |
+| `hardware_no_share` | "rechnet … zu" | Android zählt diesen Verbrauch ganz bei den Apps und bei sich selbst. Darum hat „%1$s“ im Überblick keine eigene Zeile. | Android counts all of this use with the apps and itself. That is why “%1$s” has no row of its own in the overview. |
 | `no_cpu_unattributed` | quotes the name of the rest | folgt dem Namens-Duell | follows the name duels |
 | `export_unattributed_sum` | quotes the name; "keine versteckte App" is too strong without a processor value, as in `rest_harmless` | name from the duels, then the `rest_harmless` wording | name from the duels, then the `rest_harmless` wording |
 
