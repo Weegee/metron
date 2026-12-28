@@ -102,6 +102,24 @@ These are decided in a form with A/B duels; the list below marks them **(duel)**
 | `export_sheet_json_text` | "Skripte" | Zum Weiterverarbeiten in anderen Programmen | For further processing in other programs |
 | `setup_keep_title`, `setup_keep_text`, `setup_keep_give` | "Leserechte", "feste Rechte" | Dauerhaft lesen erlauben? | Allow reading for good? |
 
+## Further places with the same words
+
+| Key | Problem | New German | New English |
+| --- | --- | --- | --- |
+| `sheet_radio_active`, `advice_cause_radio` | "Mobilfunk aktiv": busy with what? | Mobilfunk war beschäftigt | Mobile network was busy |
+| `sheet_cell_height` | "Mobilfunk war aktiv" | Je höher ein Balken, desto länger hat das Handy in diesem Abschnitt das Mobilfunknetz genutzt. Das ist die Zeit, nicht der Verbrauch. | The taller a bar, the longer the phone used the mobile network in that section. This is time, not power used. |
+| `android_system_note` | "Ruhezustand" | Auch Android selbst braucht Strom. Was seine Dienste und das ruhende Handy verbrauchen, steht im Überblick einzeln. | Android itself needs power too. What its services and the resting phone use has rows of its own in the overview. |
+| `app_sandbox` | "(Sandbox)" | %1$s (abgeschotteter Teil) | %1$s (walled-off part) |
+| `row_active` | "aktiv" | %1$s in Betrieb | %1$s in use |
+| `list_empty` | "aktiv" | In diesem Zeitraum hat keine App etwas getan. | No app did anything in this period. |
+| `advice_unused` | "aktiv" | %1$s war 4 Wochen nicht auf dem Bildschirm, hat aber trotzdem gearbeitet | %1$s was not on screen for 4 weeks, but still did work |
+| `advice_more_background` | "so aktiv" | %1$s arbeitet %2$s-mal so viel wie sonst | %1$s works %2$s times as much as usual |
+| `info_timeline_bars`, `info_timeline_not_power` | "aktiv" | Die Balken zeigen, wie lange etwas in jedem Abschnitt lief. Ein hoher Balken heißt lange, nicht viel Strom. | The bars show how long something ran in each section. A tall bar means long, not much power. |
+| `row_awake`, `fact_longest_wakelock`, `info_longest_wakelock` | "wachgehalten" | folgt dem Duell "Kept awake" | follows the "Kept awake" duel |
+| `info_timeline_relative` | "Weckalarme" | folgt dem Duell "Wake-up alarms" | follows the "Wake-up alarms" duel |
+| `no_cpu_unattributed` | quotes the name of the rest | folgt dem Namens-Duell | follows the name duels |
+| `export_unattributed_sum` | quotes the name; "keine versteckte App" is too strong without a processor value, as in `rest_harmless` | name from the duels, then the `rest_harmless` wording | name from the duels, then the `rest_harmless` wording |
+
 ## Kept on purpose
 
 - Words that Android or Shizuku show on screen (`fix_label_*`, `setup_name_*`, `tip_label_*`): the person has to
