@@ -2,14 +2,15 @@
 package de.wg.metron.data
 
 import android.content.Context
+import de.wg.metron.Debug
 import de.wg.metron.core.checkin.CheckinParser
 import de.wg.metron.data.shell.CommandId
 import de.wg.metron.data.shell.DumpOutput
 import de.wg.metron.data.shell.ShizukuBridge
-import java.io.IOException
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.IOException
+import java.util.concurrent.TimeUnit
 
 sealed interface DumpResult {
     data class Success(val text: String, val source: DeepSource, val durationMs: Long) : DumpResult
@@ -99,8 +100,30 @@ class DefaultDumpsysRunner(
     override suspend fun batterystatsUsage(): DumpResult = dump(CommandId.BATTERYSTATS_USAGE, USAGE_ARGV)
 
     private suspend fun dump(command: CommandId, argv: List<String>): DumpResult = withContext(Dispatchers.IO) {
+        val start = clock()
+        fetch(command, argv).also { note(command, it, clock() - start) }
+    }
+
+    /** The outcome of one command, never its output. */
+    private fun note(command: CommandId, result: DumpResult, durationMs: Long) = when (result) {
+        is DumpResult.Success -> Debug.log.info(
+            "dumpsys", "cmd.end", "cmd" to command.name, "via" to result.source.name, "dur_ms" to durationMs,
+            "result" to "ok", "chars" to result.text.length,
+        )
+        // Without access there is nothing that failed.
+        is DumpResult.Failure -> if (result.reason == DumpFailure.NO_ACCESS) {
+            Debug.log.debug("dumpsys", "cmd.skipped", "cmd" to command.name)
+        } else {
+            Debug.log.warn(
+                "dumpsys", "cmd.failed", "cmd" to command.name, "dur_ms" to durationMs, "result" to result.reason.name,
+                "detail" to result.detail,
+            )
+        }
+    }
+
+    private suspend fun fetch(command: CommandId, argv: List<String>): DumpResult {
         val state = access.current()
-        when {
+        return when {
             state.dumpGranted && state.batteryStatsGranted && state.crossUserGranted -> viaAdbGrant(argv)
             state.shizukuRunning && state.shizukuPermitted -> viaShizuku(command)
             else -> DumpResult.Failure(DumpFailure.NO_ACCESS, "no adb grant and no Shizuku")

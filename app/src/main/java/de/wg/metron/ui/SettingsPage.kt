@@ -34,10 +34,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import de.wg.debuglog.DebugLog
 import de.wg.metron.R
 import de.wg.metron.data.DeepSource
 
-/** What can be set or taken along: the access, the capacity when new, the daily values, the export, the language and the tour. */
+/** What can be set or taken along: the access, the capacity when new, the daily values, the export, the language, the debug log and the tour. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsPage(
@@ -48,6 +49,7 @@ fun SettingsPage(
     onKeepDays: () -> Unit,
     onExport: () -> Unit,
     snackbar: SnackbarHostState? = null,
+    debugLog: DebugLog? = null,
     onTour: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -94,6 +96,7 @@ fun SettingsPage(
                     SettingRow(stringResource(R.string.export_sheet_title), stringResource(R.string.settings_export_text), onExport)
                 }
                 LanguageRow()
+                debugLog?.let { DebugLogRows(it, snackbar) }
                 SettingRow(stringResource(R.string.tour_title), stringResource(R.string.tour_settings_text), onTour)
             }
         }
@@ -135,7 +138,7 @@ private fun LanguageRow() {
 }
 
 @Composable
-private fun SettingRow(title: String, value: String, onClick: () -> Unit) {
+internal fun SettingRow(title: String, value: String, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 72.dp).clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),

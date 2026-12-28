@@ -1,6 +1,6 @@
 # Privacy policy
 
-This is the privacy policy of the Android app Metron (`de.wg.metron`). Last changed: 2026-12-23.
+This is the privacy policy of the Android app Metron (`de.wg.metron`). Last changed: 2026-12-28.
 
 **Metron collects no data and sends none. Everything it reads stays on your phone.**
 
@@ -17,6 +17,16 @@ crash reports.
 | Settings of the phone: always-on display, refresh rate, brightness, dark theme, screen timeout, Wi-Fi and Bluetooth scanning | tips and what changing them saved | always |
 | Which apps have a role on the phone (phone, SMS, home screen, keyboard, alarm clock, device administrator, accessibility service, notification access, VPN, delivering messages) and whether an app is exempt from battery optimisation | apps that must keep running get no recommendation; one rule names exempt apps | always, not stored |
 | Android's battery statistics | share of the battery use per app, time with weak reception | only after you unlock them with adb or Shizuku |
+
+## Debug log
+
+Metron records what it does, so that errors can be found: starts, background runs, how long the statistics took to
+read, failures, and how an earlier run ended. It stays on the phone, takes at most 10 MB and keeps nothing longer
+than 14 days. It names no app.
+
+In the settings you can turn it off, save, share or delete it. **Hide private data** is on from the start: error
+messages are left out and private details are replaced. With it off, error messages are written as they are and may
+name apps or files; turning it on again deletes the log. Passwords and keys are removed either way.
 
 ## Where it is kept
 
@@ -41,10 +51,11 @@ value, and disappears after 15 minutes at the latest.
 
 ## When data leaves the phone
 
-Only in three cases, and only when you tap:
+Only in these cases, and only when you tap:
 
 - You export a report and share it. It contains the names of your apps. The app you share it with then handles it by its
   own rules.
+- You save or share the debug log. It goes where you put it.
 - You tap **Search in browser** to find the capacity of your battery when new. Your browser then opens a search at
   DuckDuckGo with the maker and model of your phone.
 - You tap the link of a source in a tip. Your browser then opens that page.

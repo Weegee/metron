@@ -52,6 +52,7 @@ also covers the way with a computer.
 ## Read on
 
 - [Findings](docs/findings.md): each finding, its limit and the source of the limit.
+- Debug log: on from the start, stays on the phone; turn it off, save, share or delete it in the settings.
 - [Export](docs/export.md): report (Markdown), data (JSON) and raw data, and what they contain.
 - [Roadmap](ROADMAP.md): what comes next.
 - [Privacy policy](PRIVACY.md): Metron collects no data and sends none.

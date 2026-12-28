@@ -4,7 +4,9 @@ package de.wg.metron.work
 import android.app.job.JobParameters
 import android.app.job.JobService
 import android.content.Context
+import android.os.SystemClock
 import android.util.Log
+import de.wg.metron.Debug
 import de.wg.metron.MetronApp
 import de.wg.metron.store.DayRetention
 import de.wg.metron.store.SnapshotRepository
@@ -22,14 +24,18 @@ class SnapshotJob : JobService() {
     private var running: Job? = null
 
     override fun onStartJob(params: JobParameters): Boolean {
+        Debug.log.info("job", "job.start")
         running = scope.launch {
+            val started = SystemClock.elapsedRealtime()
             try {
                 run(applicationContext)
+                Debug.log.info("job", "job.end", "dur_ms" to SystemClock.elapsedRealtime() - started)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 // Most likely full storage. The next run tries again; an app that ends would show a message.
                 Log.w(TAG, "background run failed: ${e.javaClass.simpleName}")
+                Debug.log.error("job", "job.failed", "dur_ms" to SystemClock.elapsedRealtime() - started, error = e)
             }
             jobFinished(params, false)
         }
@@ -38,6 +44,7 @@ class SnapshotJob : JobService() {
 
     /** Android ends the run early; the next period brings a new one. */
     override fun onStopJob(params: JobParameters): Boolean {
+        Debug.log.warn("job", "job.stopped", "stop_reason" to params.stopReason)
         running?.cancel()
         return false
     }

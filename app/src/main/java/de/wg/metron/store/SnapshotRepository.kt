@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.store
 
-import kotlin.coroutines.cancellation.CancellationException
-import de.wg.metron.data.InstalledApps
-import de.wg.metron.data.InstalledApp
 import android.content.Context
 import android.os.SystemClock
+import de.wg.metron.Debug
+import de.wg.metron.core.analysis.Capacity
+import de.wg.metron.core.analysis.ChargeReading
 import de.wg.metron.core.analysis.DeviceTotals
 import de.wg.metron.core.analysis.Level
 import de.wg.metron.core.analysis.SYSTEM_PACKAGE
@@ -25,10 +25,10 @@ import de.wg.metron.data.AppUsage
 import de.wg.metron.data.BatteryReader
 import de.wg.metron.data.BatteryReading
 import de.wg.metron.data.DefaultDumpsysRunner
-import de.wg.metron.core.analysis.Capacity
-import de.wg.metron.core.analysis.ChargeReading
 import de.wg.metron.data.DumpResult
 import de.wg.metron.data.DumpsysRunner
+import de.wg.metron.data.InstalledApp
+import de.wg.metron.data.InstalledApps
 import de.wg.metron.data.NetworkReader
 import de.wg.metron.data.PhoneStateReader
 import de.wg.metron.data.UidTraffic
@@ -37,11 +37,12 @@ import de.wg.metron.data.shell.ShizukuBridge
 import de.wg.metron.export.ExportFormat
 import de.wg.metron.export.ExportWriter
 import de.wg.metron.ui.SnapshotMapping
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
 
 sealed interface SnapshotOutcome {
@@ -83,7 +84,7 @@ class SnapshotRepository(
      * asks less of Android: nothing while the battery stays at one level on the charger ([restsOnCharger]), and the
      * charge at most every hour while the screen stays off ([carriedCharge]).
      */
-    suspend fun takeSnapshot(minGapMs: Long = MIN_GAP_MS, background: Boolean = false): SnapshotOutcome = mutex.withLock {
+    suspend fun takeSnapshot(minGapMs: Long = MIN_GAP_MS, background: Boolean = false): SnapshotOutcome = noted(background) { mutex.withLock {
         val now = clock()
         // Before anything reads the rows, also when this call is then skipped.
         bootId()?.let { dao.retime(it, now, elapsedRealtime(), CLOCK_TOLERANCE_MS) }
@@ -193,6 +194,21 @@ class SnapshotRepository(
         // After the snapshot is stored: a failure here never costs it.
         runCatching { noteTips(takenAt) }.onFailure { if (it is CancellationException) throw it }
         SnapshotOutcome.Saved(id, level, failure)
+    } }
+
+    /** One line per snapshot: how long it took and what came of it, no values. */
+    private inline fun noted(background: Boolean, take: () -> SnapshotOutcome): SnapshotOutcome {
+        val start = clock()
+        val outcome = take()
+        if (outcome is SnapshotOutcome.Saved) {
+            Debug.log.info(
+                "store", "snapshot.saved", "dur_ms" to clock() - start, "level" to outcome.level.name,
+                "failure" to outcome.checkinFailure, "background" to background,
+            )
+        } else {
+            Debug.log.debug("store", "snapshot.skipped", "background" to background)
+        }
+        return outcome
     }
 
     /**

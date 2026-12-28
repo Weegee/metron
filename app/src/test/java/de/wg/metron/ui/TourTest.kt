@@ -32,7 +32,7 @@ class TourTest {
     @Test
     fun theIdsNeverChange() {
         // Kept on phones: a new step gets a new line here, an old one stays as it is.
-        assertEquals(listOf("apps", "hardware", "history", "findings", "access", "settings"), ids(all))
+        assertEquals(listOf("apps", "hardware", "history", "findings", "access", "debug_log", "settings"), ids(all))
     }
 
     @Test
@@ -56,7 +56,7 @@ class TourTest {
     fun interruptedItGoesOnAtTheSameStep() {
         assertEquals(TourSteps.FINDINGS, dueTour(TourSeen(null, "findings"), usage)!!.current)
         // The step it stood at has no element any more: the one after it.
-        assertEquals(TourSteps.SETTINGS, dueTour(TourSeen(null, "access"), deep)!!.current)
+        assertEquals(TourSteps.DEBUG_LOG, dueTour(TourSeen(null, "access"), deep)!!.current)
         assertEquals(TourSteps.APPS, dueTour(TourSeen(null, "gone"), usage)!!.current)
     }
 
@@ -129,8 +129,8 @@ class TourTest {
         repeat(3) { tour.move(1, usage) }
         assertEquals(TourSteps.ACCESS, tour.run!!.current)
         tour.keepTo(deep)
-        assertEquals(TourSteps.SETTINGS, tour.run!!.current)
-        assertEquals(4, tour.steps(deep).size)
+        assertEquals(TourSteps.DEBUG_LOG, tour.run!!.current)
+        assertEquals(5, tour.steps(deep).size)
     }
 
     @Test

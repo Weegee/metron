@@ -6,3 +6,7 @@
     <init>(...);
     *;
 }
+
+# The debug log writes stack traces: with the line numbers, retrace and the mapping.txt of the build turn them back
+# into names. Keeping the names themselves makes the APK too big.
+-keepattributes SourceFile,LineNumberTable

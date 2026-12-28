@@ -94,7 +94,8 @@ fun TabPage(
                     val settings = stringResource(R.string.settings_title)
                     IconButton(
                         onClick = actions.onSettings,
-                        modifier = Modifier.tourTarget(TourSteps.SETTINGS, settings, actions.onSettings),
+                        modifier = Modifier.tourTarget(TourSteps.SETTINGS, settings, actions.onSettings)
+                            .tourTarget(TourSteps.DEBUG_LOG, settings, actions.onSettings),
                     ) {
                         Icon(painterResource(R.drawable.ic_gear), contentDescription = stringResource(R.string.settings_title))
                     }

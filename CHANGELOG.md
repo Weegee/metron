@@ -4,6 +4,11 @@ All notable changes to Metron are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- **Debug log**, on from the start and only on your phone: what Metron did, for finding errors. In the settings you can
+  turn it off, hide or keep private data, and save, share or delete it.
+
 ## 0.7.0 - 2026-12-26
 
 - The Overview separates **Apps**, **Android**, **Hardware** and **Cannot be attributed**, each with its sum; together they are

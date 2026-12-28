@@ -2,6 +2,7 @@
 package de.wg.metron.change
 
 import android.database.sqlite.SQLiteException
+import de.wg.metron.Debug
 import de.wg.metron.core.advice.Setting
 import de.wg.metron.core.advice.SettingState
 import de.wg.metron.data.ChangeProblem
@@ -35,7 +36,18 @@ class SettingChanges(
     /** The other apps a change of [packageName]'s background data hits too. */
     fun sharing(packageName: String): List<String> = control.sharing(packageName)
 
-    suspend fun restrict(setting: Setting, packageName: String, reaction: ReactionEntity): ChangeResult {
+    /** Restricts [setting] for one app; only the kind of setting and of outcome go into the debug log, never the app. */
+    suspend fun restrict(setting: Setting, packageName: String, reaction: ReactionEntity): ChangeResult =
+        restrictNow(setting, packageName, reaction).also { note("setting.restrict", setting.name, it) }
+
+    suspend fun takeBack(id: Long): ChangeResult = takeBackNow(id).also { note("setting.take_back", null, it) }
+
+    private fun note(event: String, setting: String?, result: ChangeResult) {
+        val outcome = if (result is ChangeResult.Failed) result.problem.name else result.javaClass.simpleName
+        Debug.log.info("change", event, "setting" to setting, "result" to outcome)
+    }
+
+    private suspend fun restrictNow(setting: Setting, packageName: String, reaction: ReactionEntity): ChangeResult {
         val now = when (val reading = control.read(setting, packageName)) {
             is SettingReading.Unknown ->
                 return if (reading.problem == ChangeProblem.NOT_INSTALLED) ChangeResult.Gone else ChangeResult.Failed(reading.problem)
@@ -100,7 +112,7 @@ class SettingChanges(
         return ChangeResult.Failed(if (unread) ChangeProblem.INTERRUPTED else ChangeProblem.NOT_TAKEN_BACK)
     }
 
-    suspend fun takeBack(id: Long): ChangeResult {
+    private suspend fun takeBackNow(id: Long): ChangeResult {
         val row = repository.changes.byId(id)?.takeIf { it.undoneMs == null } ?: return ChangeResult.Gone
         val setting = Setting.entries.firstOrNull { it.name == row.setting }
         val before = SettingState.entries.firstOrNull { it.name == row.stateBefore }

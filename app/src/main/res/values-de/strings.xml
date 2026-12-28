@@ -1000,4 +1000,23 @@
     <string name="tour_next">Weiter</string>
     <string name="tour_done">Fertig</string>
     <string name="tour_got_it">Verstanden</string>
+    <string name="debug_log_title">Debug-Log</string>
+    <string name="debug_log_text">Hält fest, was Metron tut, nur auf diesem Handy</string>
+    <string name="debug_log_redact_title">Private Daten schwärzen</string>
+    <string name="debug_log_redact_text">Wieder einschalten löscht das ohne Schwärzen geschriebene Log</string>
+    <string name="debug_log_save_title">Debug-Log speichern</string>
+    <string name="debug_log_save_text">Als Datei an einem Ort deiner Wahl</string>
+    <string name="debug_log_share_title">Debug-Log teilen</string>
+    <string name="debug_log_share_text">Gesendet wird erst, wenn du ein Ziel wählst</string>
+    <string name="debug_log_delete_title">Debug-Log löschen</string>
+    <string name="debug_log_delete_text">Entfernt alles bisher Festgehaltene</string>
+    <string name="debug_log_delete_question">Debug-Log löschen?</string>
+    <string name="debug_log_delete_consequence">Das bisher Festgehaltene ist dann endgültig weg. Deine Akkuwerte bleiben.</string>
+    <string name="debug_log_delete_confirm">Löschen</string>
+    <string name="debug_log_saved">Debug-Log gespeichert</string>
+    <string name="debug_log_save_failed">Das Debug-Log wurde nicht gespeichert. Wähle einen anderen Ort.</string>
+    <string name="debug_log_share_failed">Das Debug-Log ließ sich nicht teilen. Speichere es stattdessen.</string>
+    <string name="debug_log_deleted">Debug-Log gelöscht</string>
+    <string name="tour_debug_log_title">Debug-Log</string>
+    <string name="tour_debug_log_text">Metron hält zur Fehlersuche fest, was es tut. Das bleibt auf diesem Handy. In den Einstellungen kannst du es abschalten, speichern, teilen oder löschen.</string>
 </resources>

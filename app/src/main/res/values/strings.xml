@@ -1000,4 +1000,23 @@
     <string name="tour_next">Next</string>
     <string name="tour_done">Done</string>
     <string name="tour_got_it">Got it</string>
+    <string name="debug_log_title">Debug log</string>
+    <string name="debug_log_text">Records what Metron does, only on this phone</string>
+    <string name="debug_log_redact_title">Hide private data</string>
+    <string name="debug_log_redact_text">Turning this on again deletes the log written without it</string>
+    <string name="debug_log_save_title">Save debug log</string>
+    <string name="debug_log_save_text">As a file in a place you choose</string>
+    <string name="debug_log_share_title">Share debug log</string>
+    <string name="debug_log_share_text">Nothing is sent until you choose where to</string>
+    <string name="debug_log_delete_title">Delete debug log</string>
+    <string name="debug_log_delete_text">Removes what was recorded so far</string>
+    <string name="debug_log_delete_question">Delete the debug log?</string>
+    <string name="debug_log_delete_consequence">What was recorded so far is gone for good. Your battery values stay.</string>
+    <string name="debug_log_delete_confirm">Delete</string>
+    <string name="debug_log_saved">Debug log saved</string>
+    <string name="debug_log_save_failed">The debug log was not saved. Choose another place.</string>
+    <string name="debug_log_share_failed">The debug log could not be shared. Try saving it.</string>
+    <string name="debug_log_deleted">Debug log deleted</string>
+    <string name="tour_debug_log_title">Debug log</string>
+    <string name="tour_debug_log_text">Metron records what it does, for finding errors. It stays on this phone. In the settings you can turn it off, save, share or delete it.</string>
 </resources>
