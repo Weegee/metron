@@ -100,9 +100,21 @@ object Explanations {
                     if (LaneKind.CPU in kinds) " " + stringResource(R.string.info_timeline_cost) else "",
                 if (LaneKind.CPU in kinds) stringResource(R.string.info_timeline_cpu) else null,
                 if (LaneKind.NETWORK in kinds) stringResource(R.string.info_timeline_relative) else null,
+                wakeLanes(timeline).ifEmpty { null },
             ).joinToString("\n\n"),
         )
     }
+
+    /** What the lanes for "kept active" and "woke the phone" mean, a line each; empty without them. */
+    @Composable
+    fun wakeLanes(timeline: TimelineUi): String = timeline.lanes.mapNotNull {
+        val note = when (it.kind) {
+            LaneKind.WAKELOCK -> R.string.fact_wakelocks_note
+            LaneKind.ALARMS -> R.string.fact_alarms_note
+            else -> return@mapNotNull null
+        }
+        stringResource(it.kind.label) + ": " + stringResource(note)
+    }.joinToString("\n")
 
     /** [inUnattributed]: there is a "Not attributed" which the computing power is therefore part of. */
     @Composable

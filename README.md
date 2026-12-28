@@ -5,7 +5,7 @@ or newer and has no internet permission.
 
 <p>
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_overview.jpg" alt="Overview page: ring with the battery use of apps, screen, mobile network and Android, and the list of apps" width="19%">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_history.jpg" alt="History page: battery level with bars for screen, mobile, CPU and GPS, and a picked section" width="19%">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_history.jpg" alt="History page: battery level with bars for screen, mobile, processor and GPS, and a picked section" width="19%">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_findings.jpg" alt="Findings page: what to do today, for the last 7 days and the last 4 weeks, each with the normal value and whether a saving is proven, and a changed setting under Followed" width="19%">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4_battery.jpg" alt="Battery page: health 87 %, charge cycles, temperature and capacity" width="19%">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5_app.jpg" alt="App detail: share of the battery use over time and what used the power" width="19%">
@@ -38,12 +38,12 @@ and why, needs a setup of six steps, once.**
 | Mobile and Wi-Fi data per app | | ✓ | ✓ |
 | Warnings about hidden drain: long foreground service, mobile data in the background | | ✓ | ✓ |
 | Share of the battery drain per app | | | ✓ |
-| CPU, wakelocks (keeping the phone awake), wake-up alarms, jobs and GPS per app | | | ✓ |
+| Per app: processor active, phone kept active, scheduled wake-ups, small tasks done on their own, GPS | | | ✓ |
 | Share of Android and of hardware such as screen and mobile network, and which apps used it | | | ✓ |
-| The other eight [warnings](docs/findings.md), such as a stuck wakelock | | | ✓ |
+| The other eight [warnings](docs/findings.md), such as an app keeping the phone active for a long stretch | | | ✓ |
 
-Sometimes Android does not estimate what the apps’ computing takes. Metron then says so, and the share per app leaves it out.
-**Not captured by Android** is what the battery gave out beyond Android's estimates; its page shows the sum.
+Sometimes Android does not say what it costs when the processor works for your apps. Metron then says so.
+**Not assigned by Android** is what remains of the measured total after Android's estimates; its page shows why.
 
 Tap the hint on the **Overview** page, or **Set up** in the settings: Metron leads you there on the phone, one step per
 screen. The same guide with pictures: [Set up Metron](docs/grant-access.md) ([Deutsch](docs/de/grant-access.md)); it

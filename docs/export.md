@@ -7,14 +7,14 @@ to send it. The file goes through the Android share sheet; Metron has no network
 
 | Format | Contains | Use it for |
 | --- | --- | --- |
-| **Report (Markdown)** | findings, apps with share, screen, background, CPU, wakelocks, wake-ups and mobile data, system parts, charge cycles, temperature, capacity and access level | reading, or pasting into a message or issue |
+| **Report (Markdown)** | findings, apps with share, screen, background, processor time, time the phone was kept active, scheduled wake-ups and mobile data, system parts, charge cycles, temperature, capacity and access level | reading, or pasting into a message or issue |
 | **Data (JSON)** | findings, apps, system parts and access level as numbers (schema 1), and the battery level curve; no cycles, temperature or capacity | scripts and other tools |
 | **Raw data (batterystats)** | the last `dumpsys batterystats --checkin` text, without account names | your own analysis; needs **Use per app** |
 
 ## Details
 
 - The period is the one the export sheet shows, with date and time.
-- Shares are of what the battery gave out, time on the charger not counted. "Not captured by Android" is that minus everything
+- Shares are of what the battery gave out, time on the charger not counted. "Not assigned by Android" is that minus everything
   Android estimates per app and part; it stands last, and the report shows the sum in mAh below the system parts. Where Android does not say what the battery gave out (Android 14 and 15), shares
   are of all the use Android estimated on battery. Rarely Android 16 or 17 leaves out its values on battery; then
   shares are of its estimates too, and time on the charger may count.

@@ -61,7 +61,7 @@ Die sechs Schritte geben auch den Zugriff für **Zeit je App**, du musst ihn nic
    Warte, bis oben **Shizuku läuft** steht, und komm zurück.
 
 6. **Metron freischalten:** Tippe auf **Freischalten …**, dann auf **Immer zulassen**, wenn Shizuku fragt. Tippe
-   danach auf **Rechte geben**, damit die Werte auch ohne Shizuku bleiben.
+   danach auf **Dauerhaft erlauben**, damit die Werte auch ohne Shizuku bleiben.
 
    <img src="../images/setup/de/5_unlock.jpg" alt="Schritt 6 mit dem Knopf Freischalten" width="270">
 

@@ -56,7 +56,7 @@ The six steps include the access for **Time per app**, so you need not set that 
 5. **Start Shizuku:** tap **Open Shizuku**, there under **Start via Wireless debugging** tap **Start**. Wait until
    **Shizuku is running** stands at the top, and come back.
 
-6. **Unlock Metron:** tap **Unlock …**, then **Allow all the time** when Shizuku asks. Then tap **Give rights**, so
+6. **Unlock Metron:** tap **Unlock …**, then **Allow all the time** when Shizuku asks. Then tap **Allow for good**, so
    that the values stay without Shizuku.
 
    <img src="images/setup/en/5_unlock.jpg" alt="Step 6 with the button Unlock" width="270">
