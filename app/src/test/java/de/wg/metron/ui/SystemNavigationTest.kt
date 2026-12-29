@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.SavedStateHandle
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -110,5 +111,17 @@ class SystemNavigationTest {
         tap(R.string.component_phone)
         waitFor(context.getString(R.string.hardware_share_note))
         compose.onNodeWithText("9.0\u00A0mAh", substring = true).assertExists()
+    }
+
+    @Test
+    fun theExplanationLinksTheTips() {
+        tap(R.string.export_part_cell)
+        waitFor(context.getString(R.string.about_cell))
+        compose.onNodeWithText(context.getString(R.string.about_more)).performScrollTo().performClick()
+        compose.onNodeWithText(context.getString(R.string.about_tips)).performScrollTo().performClick()
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithText(context.getString(R.string.about_cell)).fetchSemanticsNodes().isEmpty()
+        }
+        waitFor(context.getString(R.string.page_findings))
     }
 }
