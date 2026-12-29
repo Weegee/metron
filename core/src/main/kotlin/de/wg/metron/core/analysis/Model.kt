@@ -69,17 +69,22 @@ data class Report(
     val cpuUnattributed: Boolean = false,
     /** What the battery gave out, as far as the shares count it: their 100 %. Null without charge values. */
     val drainedMah: Double? = null,
+    /** How much of "Not attributed" arose with the screen off or dozing; null when that cannot be told. */
+    val restScreenOffMah: Double? = null,
 )
 
 /** The sum behind "Not attributed" in whole mAh: [drainedMah] - [estimatedMah] = [restMah]. */
-data class RestSum(val drainedMah: Long, val estimatedMah: Long, val restMah: Long)
+data class RestSum(val drainedMah: Long, val estimatedMah: Long, val restMah: Long, val screenOffMah: Long? = null) {
+    /** What is left of the rest, so that both lines add up to it. */
+    val screenOnMah: Long? get() = screenOffMah?.let { restMah - it }
+}
 
 /**
  * Null without a "Not attributed" in [system]. The estimate is what remains of the two other rounded figures, so that
  * the sum adds up.
  */
-fun restSum(drainedMah: Double?, system: List<SystemReport>): RestSum? {
+fun restSum(drainedMah: Double?, system: List<SystemReport>, screenOffMah: Double? = null): RestSum? {
     val rest = system.firstOrNull { it.part == SystemPart.UNATTRIBUTED }?.powerMah?.roundToLong() ?: return null
     val drained = drainedMah?.roundToLong() ?: return null
-    return RestSum(drained, drained - rest, rest)
+    return RestSum(drained, drained - rest, rest, screenOffMah?.roundToLong()?.coerceAtMost(rest))
 }

@@ -55,6 +55,7 @@ fun CheckinBlock.carryCharge(previous: SnapshotData, taken: SnapshotData): Pair<
             device.copy(
                 powerSource = PowerSource.USAGE, componentMah = before.componentMah, appsMah = before.appsMah,
                 drainMah = before.drainMah, dischargeMah = before.dischargeMah, chargeCarried = true,
+                dischargeScreenOffMah = before.dischargeScreenOffMah, screenOffEstimatedMah = before.screenOffEstimatedMah,
             ) to uids
         }
     }

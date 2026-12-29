@@ -46,13 +46,14 @@ object Analysis {
             noCpu = lists.noCpu,
             cpuUnattributed = lists.cpuUnattributed,
             drainedMah = lists.drainedMah,
+            restScreenOffMah = lists.restScreenOffMah,
         )
     }
 
     private data class Lists(
         val apps: List<AppReport>, val values: List<AppValues>, val system: List<SystemReport>,
         val pending: Boolean = false, val noCpu: Boolean = false, val cpuUnattributed: Boolean = false,
-        val drainedMah: Double? = null,
+        val drainedMah: Double? = null, val restScreenOffMah: Double? = null,
     )
 
     /** Below this, shares would only say which app happened to do something in a few minutes. */
@@ -115,7 +116,19 @@ object Analysis {
         // "Not attributed" is a gap, not a consumer: it stands last however large it is.
         val order = compareBy<SystemReport> { it.part == SystemPart.UNATTRIBUTED }
             .thenByDescending { it.sharePercent ?: 0.0 }.thenByDescending { it.activeMs ?: 0L }
-        return Lists(apps, values, system.sortedWith(order), pending, noCpu, noCpu && !pending && unattributed > 0, total)
+        return Lists(apps, values, system.sortedWith(order), pending, noCpu, noCpu && !pending && unattributed > 0, total,
+            if (unattributed > 0 && !pending) restScreenOff(device, unattributed) else null)
+    }
+
+    /**
+     * The part of [rest] that arose with the screen off: what the counter saw then minus Android's estimates for that
+     * time. Null when one of the two is missing, when [rest] does not come from the counter, or when the estimates of
+     * one of the two states are larger than what the battery gave out in it: then the difference says nothing.
+     */
+    private fun restScreenOff(device: DeviceTotals, rest: Double): Double? {
+        if (device.powerSource != PowerSource.USAGE || (device.dischargeMah ?: 0L) <= 0L) return null
+        val off = (device.dischargeScreenOffMah ?: return null) - (device.screenOffEstimatedMah ?: return null)
+        return off.takeIf { it >= 0 && it <= rest }
     }
 
     /** What 100 % of the battery use is: every UID and part, or what the battery gave out if that is more. */

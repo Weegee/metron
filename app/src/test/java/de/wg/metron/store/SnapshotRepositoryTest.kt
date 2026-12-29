@@ -276,7 +276,7 @@ class SnapshotRepositoryTest {
         val text = File("../core/src/test/resources/checkin/usage-window.txt").readText()
             .replace(Regex("9,0,l,bt,.*"), "9,0,l,bt,0,${elapsed - onChargerMs},0,$elapsed,$elapsed,1000,$elapsed,$elapsed,4000,3900000,4000000,0")
             .replace(Regex("9,0,l,m,.*"), "9,0,l,m,$screenOnMs,0,0,1800000,$radioMs,$radioMs,$screenOnMs,0,4,0,0,0,0,30,0,0,0,0,0,0,0\n" +
-                "9,0,l,dc,15,16,0,0,$discharge,0,0,0,0,0")
+                "9,0,l,dc,15,16,0,0,$discharge,${discharge / 2},0,0,0,0")
         usageReads = 0
         val gap = if (background) SnapshotRepository.MIN_GAP_MS else SnapshotRepository.OPEN_GAP_MS
         repo(deep, DumpResult.Success(text, DeepSource.ADB_GRANT, 0)).takeSnapshot(gap, background)
@@ -306,6 +306,8 @@ class SnapshotRepositoryTest {
         assertEquals("charge of before", first.uids.associate { it.uid to it.components }, carried.uids.associate { it.uid to it.components })
         assertEquals(first.device!!.componentMah, carried.device!!.componentMah)
         assertEquals(600L, carried.device!!.dischargeMah)
+        assertEquals("stored and read back", 300L, carried.device!!.dischargeScreenOffMah)
+        assertEquals(100.0, carried.device!!.screenOffEstimatedMah!!, 0.001)
         assertTrue(carried.device!!.chargeCarried)
         assertTrue("an hour later", asksForTheCharge())
         assertFalse(newest().device!!.chargeCarried)

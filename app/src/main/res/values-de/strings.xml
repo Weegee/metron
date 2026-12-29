@@ -276,6 +276,10 @@
     <string name="rest_harmless_no_cpu">Dahinter steckt keine zusätzliche, versteckte App. Eine App, die den Prozessor viel arbeiten lässt, kann aber zum Teil darin stecken.</string>
     <string name="rest_compare">Um Verbraucher zu finden, vergleiche die Apps untereinander: Dieser Wert ändert ihre Reihenfolge nicht.</string>
     <string name="rest_compare_no_cpu">Du kannst die Apps trotzdem vergleichen. Eine solche App steht dabei vielleicht zu weit unten; ihre Seite zeigt unter „Prozessor aktiv“, wie lange der Prozessor für sie gearbeitet hat.</string>
+    <string name="rest_split_title">Wann dieser Rest entstand</string>
+    <string name="rest_screen_on">Bei eingeschaltetem Bildschirm</string>
+    <string name="rest_screen_off">Bei ausgeschaltetem Bildschirm</string>
+    <string name="rest_split_note">Bei ausgeschaltetem Bildschirm (das schwache Always-on-Display zählt als aus) misst Android den Akku getrennt. Das zeigt, wann der Rest entstand, nicht welche App oder welcher Teil ihn verbraucht hat.</string>
     <string name="export_unattributed_sum">Von Android nicht zugeordnet: %1$s mAh vom Akku abgegeben (gemessen) − %2$s mAh Androids Schätzungen für Apps und Teile = %3$s mAh. Android schätzt je App und Teil nur; was dabei nicht aufgeht, steht hier.</string>
     <string name="timeline_charging">Grau unterlegt: am Ladegerät</string>
     <string name="timeline_unmeasured">Hier liegt noch keine Messung.</string>

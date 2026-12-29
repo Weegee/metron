@@ -405,7 +405,10 @@ class SnapshotRepository(
     }
 
     private fun systemRows(d: DeviceTotals): List<SystemTotalEntity> =
-        d.componentMah.map { SystemTotalEntity(0, SystemTotalEntity.COMPONENT, it.key, it.value) } +
+        listOfNotNull(
+            d.dischargeScreenOffMah?.let { SystemTotalEntity(0, SystemTotalEntity.SCREEN_OFF, SystemTotalEntity.DRAIN, it.toDouble()) },
+            d.screenOffEstimatedMah?.let { SystemTotalEntity(0, SystemTotalEntity.SCREEN_OFF, SystemTotalEntity.ESTIMATED, it) },
+        ) + d.componentMah.map { SystemTotalEntity(0, SystemTotalEntity.COMPONENT, it.key, it.value) } +
             d.appsMah.map { SystemTotalEntity(0, SystemTotalEntity.COMPONENT_APPS, it.key, it.value) } +
             d.kernelWakelockMs.entries.sortedByDescending { it.value }.take(TOP_ROWS)
                 .map { SystemTotalEntity(0, SystemTotalEntity.KERNEL_WAKELOCK, it.key, it.value.toDouble()) } +

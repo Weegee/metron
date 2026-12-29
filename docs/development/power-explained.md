@@ -68,10 +68,10 @@ Android's values are from a power meter.
 
 ### Can Metron shrink or split it honestly?
 
-**By screen on and screen off: yes, recommended first** (assumed, not tried). Android counts the charge given out
-with the screen off (checkin `dc`; Metron parses it but does not use it yet), and `--usage` gives its values apart
-for screen on and off ([usage-format.md](usage-format.md)). Metron could show how much of the rest arose with the
-screen off. No new estimate and no new permission is needed. It says when, not who.
+**By screen on and screen off: built** ([unattributed.md](unattributed.md); not tried on the phone). Android counts
+the charge given out with the screen off (checkin `dc`), and `--usage` gives its values apart for screen on and off
+([usage-format.md](usage-format.md)). Metron shows how much of the rest arose with the screen off. No new estimate
+and no new permission is needed. It says when, not who.
 
 **Processor share from each app's computing time: possible, but very rough.**
 

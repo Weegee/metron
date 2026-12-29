@@ -17,6 +17,8 @@ data class UsageDump(
     val appsMah: Map<String, Double>,
     val uidMah: Map<Int, Map<String, Double>>,
     val droppedLines: Int,
+    /** Whole device with the screen off or dozing, all components added up; null without such a section. */
+    val screenOffMah: Double? = null,
 )
 
 /**
@@ -45,6 +47,8 @@ object UsageDumpParser {
         var section = Section.BEFORE
         var onBattery = false
         var powerStates = false
+        var screenOff = false
+        var screenOffMah: Double? = null
         var drain: Double? = null
         var uid = 0
         var dropped = 0
@@ -72,6 +76,7 @@ object UsageDumpParser {
                 line == "Global" -> {
                     section = Section.GLOBAL
                     onBattery = false
+                    screenOff = false
                 }
                 line.startsWith("UID ") -> {
                     val parsed = UID_LINE.matchEntire(line)?.let { uidOf(it.groupValues[1]) }
@@ -90,6 +95,8 @@ object UsageDumpParser {
                     val label = state.groupValues[1]
                     if ("on battery" in label) powerStates = true
                     onBattery = "on battery" in label && "not on battery" !in label
+                    screenOff = onBattery && "screen off" in label
+                    if (screenOff && section == Section.GLOBAL && screenOffMah == null) screenOffMah = 0.0
                     if (onBattery && section == Section.UID) {
                         for (m in COMPONENT.findAll(state.groupValues[2])) {
                             val name = m.groupValues[1]
@@ -113,12 +120,14 @@ object UsageDumpParser {
                     } else {
                         add(device, m.groupValues[1], total)
                         add(apps, m.groupValues[1], billed)
+                        // "reattributed" only moves charge from one consumer to another.
+                        if (screenOff && m.groupValues[1] != "reattributed") screenOffMah = (screenOffMah ?: 0.0) + total
                     }
                 }
             }
         }
         if (section == Section.BEFORE) return null
-        return UsageDump(drain, powerStates, device, apps, uids.filterValues { it.isNotEmpty() }, dropped)
+        return UsageDump(drain, powerStates, device, apps, uids.filterValues { it.isNotEmpty() }, dropped, screenOffMah)
     }
 
     private fun number(text: String): Double? = text.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 && it <= MAX_MAH }

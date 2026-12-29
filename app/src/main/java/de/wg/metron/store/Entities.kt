@@ -124,7 +124,10 @@ data class AppUsageEntity(
 )
 data class SystemTotalEntity(
     val snapshotId: Long,
-    /** component, component_apps (the billed part, with `--usage`), kernel_wakelock or wakeup_reason. */
+    /**
+     * component, component_apps (the billed part, with `--usage`), kernel_wakelock, wakeup_reason or screen_off
+     * ([DRAIN]: what the battery gave out with the screen off, [ESTIMATED]: Android's estimates for that time).
+     */
     val kind: String,
     val name: String,
     val value: Double,
@@ -134,6 +137,9 @@ data class SystemTotalEntity(
         const val COMPONENT_APPS = "component_apps"
         const val KERNEL_WAKELOCK = "kernel_wakelock"
         const val WAKEUP_REASON = "wakeup_reason"
+        const val SCREEN_OFF = "screen_off"
+        const val DRAIN = "drain"
+        const val ESTIMATED = "estimated"
     }
 }
 

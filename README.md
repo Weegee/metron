@@ -44,7 +44,7 @@ and why, needs a setup of six steps, once.**
 | The other eight [warnings](docs/findings.md), such as an app keeping the phone active for a long stretch | | | ✓ |
 
 Sometimes Android does not say what it costs when the processor works for your apps. Metron then says so.
-**Not assigned by Android** is what remains of the measured total after Android's estimates; its page shows why.
+**Not assigned by Android** is what remains of the measured total after Android's estimates; its page shows why, and how much with the screen on or off.
 
 Tap the hint on the **Overview** page, or **Set up** in the settings: Metron leads you there on the phone, one step per
 screen. The same guide with pictures: [Set up Metron](docs/grant-access.md) ([Deutsch](docs/de/grant-access.md)); it

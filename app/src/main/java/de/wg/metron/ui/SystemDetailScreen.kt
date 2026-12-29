@@ -125,7 +125,7 @@ fun SystemDetailScreen(
                 }
                 if (facts.isNotEmpty()) Facts(facts)
                 if (detail.part == SystemPart.UNATTRIBUTED) {
-                    restSum(detail.drainedMah, detail.parts)?.let { RestExplained(it, detail.cpuUnattributed, format) }
+                    restSum(detail.drainedMah, detail.parts, detail.restScreenOffMah)?.let { RestExplained(it, detail.cpuUnattributed, format) }
                 }
                 // The components of a part are shares of that part, never of the whole.
                 val components = format.components(own?.takeIf { it.sharePercent != null }?.components.orEmpty(), chart,
@@ -229,6 +229,15 @@ private fun RestExplained(sum: RestSum, noCpu: Boolean, format: Format) {
         line(R.string.rest_estimated, "\u2212 ", sum.estimatedMah)
         HorizontalDivider()
         line(R.string.export_part_unattributed, "= ", sum.restMah)
+    }
+    val off = sum.screenOffMah
+    val on = sum.screenOnMah
+    if (off != null && on != null) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionTitle(stringResource(R.string.rest_split_title))
+        line(R.string.rest_screen_on, "", on)
+        line(R.string.rest_screen_off, "", off)
+        Text(stringResource(R.string.rest_split_note), style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         listOf(

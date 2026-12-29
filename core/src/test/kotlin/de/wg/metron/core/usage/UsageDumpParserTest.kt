@@ -21,6 +21,17 @@ class UsageDumpParserTest {
     }
 
     @Test
+    fun theScreenOffSectionIsAlsoAddedUpByItself() {
+        assertEquals(100.0, dump.screenOffMah!!, 0.001)
+        val none = UsageDumpParser.parse("Estimated power use (mAh):\n Global\n (on battery, screen on)\n cpu: 1 apps: 1\n")!!
+        assertNull(none.screenOffMah)
+        val moved = UsageDumpParser.parse(
+            "Estimated power use (mAh):\n Global\n (on battery, screen off/doze)\n cpu: 3 apps: 1\n reattributed: 2 apps: 2\n",
+        )!!
+        assertEquals(3.0, moved.screenOffMah!!, 0.001)
+    }
+
+    @Test
     fun uidsHaveTheirOwnComponentsWithoutTheSubStates() {
         assertEquals(mapOf("mobile_radio" to 70.0, "cpu" to 10.0), dump.uidMah.getValue(10100))
         assertEquals(mapOf("screen" to 50.0, "cpu" to 15.0), dump.uidMah.getValue(10101))

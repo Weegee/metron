@@ -75,6 +75,18 @@ class SharesTextTest {
             compose.onNodeWithText(context.getString(id)).assertExists()
         }
         assert(count(R.string.rest_why_no_cpu) == 0)
+        // Both states add up to the rest.
+        for (value in listOf("510\u00A0mAh", "900\u00A0mAh")) compose.onNodeWithText(value, substring = true).assertExists()
+        for (id in listOf(R.string.rest_screen_on, R.string.rest_screen_off, R.string.rest_split_note)) {
+            compose.onNodeWithText(context.getString(id)).assertExists()
+        }
+    }
+
+    @Test
+    fun withoutTheScreenOffFiguresTheRestIsNotSplit() {
+        compose.setContent { MetronTheme { SystemDetailScreen(UiFixtures.systemRest.copy(restScreenOffMah = null), {}, {}) } }
+        compose.onNodeWithText(context.getString(R.string.rest_title)).assertExists()
+        assert(count(R.string.rest_split_title) == 0 && count(R.string.rest_screen_off) == 0)
     }
 
     @Test

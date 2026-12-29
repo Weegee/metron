@@ -253,6 +253,7 @@ data class SystemDetailUi(
     val cpuUnattributed: Boolean = false,
     /** What the battery gave out in the period, for the sum behind "Not attributed". */
     val drainedMah: Double? = null,
+    val restScreenOffMah: Double? = null,
     /** With [part] OTHER, which one of the others. */
     val component: String? = null,
     /** For a piece of the phone: who used it, the most first. */
