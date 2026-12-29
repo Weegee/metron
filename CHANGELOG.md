@@ -6,20 +6,15 @@ All notable changes to Metron are listed here. The format follows
 
 ## Unreleased
 
+- **Plain words** all over the app, chosen by comparing two texts at a time, such as "Kept the phone active".
+- "Not captured by Android" is now **Not assigned by Android**, and Metron says why Android cannot assign it, also that
+  an app keeping the processor busy can partly be in it.
+- The page of an app says below the values what keeping the phone active and scheduled wake-ups mean.
 - **Pages under Hardware and Android explain themselves**: what it is and, after a tap, what draws power and what you
   can do. Where nothing is proven, they say so.
-- **A note for right now** on the page of a part: weak mobile reception, a very bright or fast redrawing screen, the
-  always-on display.
-- **Plain words** all over the app, chosen by comparing two texts at a time: "Processor active", "Kept the phone active",
-  "Scheduled wake-ups", "Small tasks done on their own", "Phone at rest" and more.
-- "Not captured by Android" is now **Not assigned by Android**, and Metron says why Android cannot assign it: what is
-  estimated, what is probably in it and why it can be large.
-- The page of an app says below the values what keeping the phone active and scheduled wake-ups mean, also under the
-  timeline.
-- Where Android gives no processor value, Metron now says that an app keeping the processor busy can partly be in that
-  rest.
-- **Debug log**, on from the start and only on your phone: what Metron did, for finding errors. In the settings you can
-  turn it off, hide or keep private data, and save, share or delete it.
+- **A note for right now** there: weak mobile reception, a very bright or fast redrawing screen, always-on display.
+- **Debug log**, on from the start and only on your phone, for finding errors. In the settings you can turn it off, hide
+  or keep private data, and save, share or delete it.
 
 ## 0.7.0 - 2026-12-26
 
