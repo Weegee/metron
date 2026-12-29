@@ -1,15 +1,17 @@
 # What "Not assigned by Android" consists of, and what Metron can do about it
 
-State: 2026-12-29. Sources in brackets refer to the list in [power-explained.md](power-explained.md). Nothing here was
-tried on a phone; what is said about Android's code was read in the android16-release source.
+State: 2026-12-29. Sources in brackets refer to the list in [power-explained.md](power-explained.md). Apart from the
+list of power rails, nothing here was tried on a phone; what is said about Android's code was read in the
+android16-release source (power rails: android17-release).
 
 ## Result
 
-- The rest is one measured total minus many estimates. Android measures nothing that would name its parts.
+- The rest is one measured total minus many estimates. Android's battery statistics measure nothing that would name its
+  parts.
 - Metron now splits it by screen on and screen off on the page of "Not assigned by Android". It says **when** the rest
   arose, not who used it.
-- No other way without a new permission is worth building today. One way may give real measurements and needs a test
-  on the phone first (power rails, below).
+- One way may give real measurements, without a new permission from Android 15 on, and needs a test from Metron on the
+  phone first ([power rails](power-rails.md)). No other way without a new permission is worth building today.
 
 ## How large it is
 
@@ -51,7 +53,8 @@ with the screen off. The rest of 30 mAh splits into 20 with the screen off and 1
 | Processor share from computing time | a figure per app | a wrong figure is likely | time per app, not per speed on this phone; currents from a hidden class | about a factor of 130 uncertain [13, 15, 16] |
 | Scaling the estimates up to the measured total | no rest any more | every app value changes | nothing to base it on | would claim what Android does not measure |
 | Fitting the rest to radio, processor or wake lock time over many days | a likely cause | weeks of data, own model | the times, not the link | a correlation, easily read as a measurement |
-| Power rails from `dumpsys powerstats` | **measured** energy per rail of the chip, if the phone has meters | a test, a parser, a new block on a page | the service dumps meter channels and takes `--proto meter`; it checks the DUMP permission, which Metron's deep access already has (`PowerStatsService`, android16-release) | untested: which rails a Pixel 8 Pro reports, whether Metron may call it, and the cost. Test first |
+| Power rails of the chip | **measured** energy per rail, if the phone has meters | reading, storing, a new block on a page | a public API (Android 15) without permission, and `dumpsys powerstats` with `DUMP` ([power-rails.md](power-rails.md)) | untried from Metron. Test first |
 | Split in the exported report | the two figures in Markdown and JSON | new export texts | as above | not asked for; easy to add |
 
-The test for the rails, with the phone unlocked: `adb shell dumpsys powerstats` and look for "available Channels".
+A Pixel 8 Pro lists 24 rails in `adb shell dumpsys powerstats` (2026-12-29). What they hold and what reading them
+takes: [power-rails.md](power-rails.md).
