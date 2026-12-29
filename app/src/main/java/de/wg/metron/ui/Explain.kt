@@ -20,6 +20,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -56,15 +57,22 @@ fun InfoButton(explanation: Explanation, modifier: Modifier = Modifier) {
 
 @Composable
 fun ExplanationBody(explanation: Explanation) {
+    // What the sheet is about is not marked as a term in it.
+    val shown = rememberTermMatcher().find(explanation.title).map { it.term }.toSet()
+    CompositionLocalProvider(LocalShownTerms provides shown) { ExplanationColumn(explanation) }
+}
+
+@Composable
+private fun ExplanationColumn(explanation: Explanation) {
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(explanation.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-        Text(explanation.meaning, style = MaterialTheme.typography.bodyLarge)
+        TermText(explanation.meaning, style = MaterialTheme.typography.bodyLarge)
         explanation.normal?.let {
             SectionTitle(stringResource(R.string.explain_normal_label))
-            Text(it, style = MaterialTheme.typography.bodyLarge)
+            TermText(it, style = MaterialTheme.typography.bodyLarge)
         }
         explanation.term?.let {
             Text(stringResource(R.string.explain_term, it), style = MaterialTheme.typography.bodyMedium,

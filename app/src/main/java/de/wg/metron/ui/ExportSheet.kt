@@ -45,7 +45,7 @@ fun ExportContent(rawAvailable: Boolean, period: String?, onPick: (ExportFormat)
         }
         Column(Modifier.padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             period?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
-            Text(stringResource(R.string.export_sheet_privacy), style = MaterialTheme.typography.bodyMedium,
+            TermText(stringResource(R.string.export_sheet_privacy), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
             ExportRow(R.string.export_sheet_markdown, R.string.export_sheet_markdown_text) { onPick(ExportFormat.MARKDOWN) }
             ExportRow(R.string.export_sheet_json, R.string.export_sheet_json_text) { onPick(ExportFormat.JSON) }
@@ -68,7 +68,7 @@ private fun ExportRow(title: Int, text: Int, onClick: () -> Unit) {
         Icon(painterResource(R.drawable.ic_export), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         Column(Modifier.weight(1f)) {
             Text(stringResource(title), style = MaterialTheme.typography.bodyLarge)
-            Text(stringResource(text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TermText(stringResource(text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

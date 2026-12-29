@@ -196,7 +196,7 @@ internal fun Mark(
 ) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp), tint = color)
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = color)
+        TermText(text, style = MaterialTheme.typography.bodyMedium, color = color)
     }
 }
 
@@ -208,13 +208,13 @@ private fun named(@StringRes text: Int, @StringRes vararg names: Int): Annotated
 }
 
 @Composable
-private fun Intro(@StringRes text: Int) = Text(stringResource(text), style = MaterialTheme.typography.bodyMedium)
+private fun Intro(@StringRes text: Int) = TermText(stringResource(text), style = MaterialTheme.typography.bodyMedium)
 
 @Composable
 private fun ColumnScope.Body(ui: SetupUi, phone: PhoneSetup, step: SetupStep) {
     when (step) {
         SetupStep.INSTALL -> {
-            Text(bolded(stringResource(R.string.setup_what_shizuku), listOf(ShizukuName)),
+            TermText(bolded(stringResource(R.string.setup_what_shizuku), listOf(ShizukuName)),
                 style = MaterialTheme.typography.bodyMedium)
             Numbered(
                 listOf(
@@ -268,7 +268,7 @@ private fun OptionsBody(brand: Brand) {
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(stringResource(R.string.setup_bank_title), style = MaterialTheme.typography.titleSmall)
-            Text(stringResource(R.string.setup_bank_text), style = MaterialTheme.typography.bodyMedium)
+            TermText(stringResource(R.string.setup_bank_text), style = MaterialTheme.typography.bodyMedium)
         }
     }
     Numbered(
@@ -348,7 +348,7 @@ internal fun Numbered(items: List<AnnotatedString>, below: @Composable (index: I
                     Text((index + 1).toString(), style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSecondaryContainer)
                 }
-                Text(text, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, letterSpacing = 0.sp))
+                TermText(text, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, letterSpacing = 0.sp))
             }
             below(index)
         }
@@ -429,7 +429,7 @@ private fun ColumnScope.Footer(
 ) {
     val needsWord = phone.needsWord(step)
     if (needsWord) {
-        Text(youText(phone, step), style = MaterialTheme.typography.bodyMedium,
+        TermText(youText(phone, step), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     } else {
         Mark(R.drawable.ic_check_circle, stringResource(R.string.setup_self))
@@ -492,7 +492,7 @@ private fun youText(phone: PhoneSetup, step: SetupStep): String {
 
 @Composable
 private fun Problem(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error,
+    TermText(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error,
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
 }
 
@@ -642,7 +642,7 @@ private fun Help(items: List<HelpItem>, onClose: () -> Unit) {
                 Column {
                     Column(Modifier.semantics(mergeDescendants = true) {}) {
                         Text(item.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                        item.text?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                        item.text?.let { TermText(it, style = MaterialTheme.typography.bodyMedium) }
                     }
                     item.button?.let { (label, onClick) -> StartLink(onClick) { Text(label) } }
                 }

@@ -94,7 +94,7 @@ fun LaneSheetContent(state: StartUiState, lane: LaneKind?, modifier: Modifier = 
         Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
         val from = format.time(range.first, state.nowMs)
         val to = format.time(range.second, state.nowMs)
-        Text(
+        TermText(
             if (state.selection == null) stringResource(R.string.timeline_period, from, to)
             else stringResource(R.string.timeline_selected, from, to, format.duration(range.second - range.first)),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -114,9 +114,9 @@ fun LaneSheetContent(state: StartUiState, lane: LaneKind?, modifier: Modifier = 
             AxisLabels(shown)
         }
         barLength(shown, lane, format)?.let {
-            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TermText(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Text(stringResource(meaning(lane)), style = MaterialTheme.typography.bodyLarge)
+        TermText(stringResource(meaning(lane)), style = MaterialTheme.typography.bodyLarge)
         Facts(laneFacts(state, shown, lane, format))
         // As everywhere else, what belongs to Android is named apart from the apps.
         val (services, apps) = state.listApps.partition { it.androidService }

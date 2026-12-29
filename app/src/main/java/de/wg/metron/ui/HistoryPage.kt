@@ -106,7 +106,7 @@ fun HistoryPage(
                         item(key = "appslocked") { LockedRow(stringResource(R.string.locked_apps), onOpenAccess, PageWidth.padding(top = 8.dp)) }
                     } else if (apps.isEmpty()) {
                         item(key = "noapps") {
-                            Text(stringResource(R.string.list_empty), style = MaterialTheme.typography.bodyMedium,
+                            TermText(stringResource(R.string.list_empty), style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = PageWidth.padding(top = 12.dp))
                         }
                     }
@@ -154,7 +154,7 @@ private fun TimelineCard(
 ) {
     PageCard(modifier) {
         if (timeline.points.size < 2) {
-            Text(stringResource(R.string.start_empty_text), style = MaterialTheme.typography.bodyMedium,
+            TermText(stringResource(R.string.start_empty_text), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             return@PageCard
         }
@@ -173,10 +173,10 @@ private fun TimelineCard(
         val screenOff = if (picked) state.sectionReport?.drainScreenOffPercentPerHour else state.drainScreenOffPerHour
         if (picked || !state.plugged) {
             drain?.let {
-                Text(stringResource(R.string.start_drain, format.percent(it)), style = MaterialTheme.typography.bodyMedium)
+                TermText(stringResource(R.string.start_drain, format.percent(it)), style = MaterialTheme.typography.bodyMedium)
             }
             screenOff?.let {
-                Text(stringResource(R.string.start_drain_screen_off, format.percent(it)), style = MaterialTheme.typography.bodyMedium,
+                TermText(stringResource(R.string.start_drain_screen_off, format.percent(it)), style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -193,7 +193,7 @@ private fun SelectionLine(
 ) {
     val sel = dragged() ?: state.selection
     Column {
-        Text(
+        TermText(
             if (unmeasured()) {
                 stringResource(R.string.timeline_unmeasured)
             } else if (sel == null) {
@@ -220,7 +220,7 @@ private fun SelectionLine(
 private fun ListHead(state: StartUiState, format: Format, onTab: (ListTab) -> Unit, modifier: Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
+            TermText(
                 if (state.selection != null) stringResource(R.string.list_in_section)
                 else periodText(state.sinceMs ?: state.nowMs, state.report?.unpluggedMs, format),
                 style = MaterialTheme.typography.titleMedium,

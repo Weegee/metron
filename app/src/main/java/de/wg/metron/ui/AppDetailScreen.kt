@@ -100,7 +100,7 @@ fun AppDetailScreen(
                 if (detail.androidPackages.isNotEmpty()) Explained(serviceText(detail.androidPackages), onTips)
                 AppRecommendations(detail, format, actions, onOpenAccess) { sheetState.opened = it }
                 findingsWithoutRow(detail).forEach { FindingBox(it, format, detail.nowMs) }
-                if (detail.sharesPending) Text(stringResource(R.string.shares_pending), style = MaterialTheme.typography.bodyLarge)
+                if (detail.sharesPending) TermText(stringResource(R.string.shares_pending), style = MaterialTheme.typography.bodyLarge)
                 detail.timeline?.let {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         TimelineTitle(stringResource(if (it.share) R.string.detail_activity_share else R.string.detail_activity),
@@ -108,13 +108,13 @@ fun AppDetailScreen(
                         Timeline(it, selection, { selection = it }, description = stringResource(R.string.detail_activity_label, detail.name),
                             plotHeight = 72.dp)
                         Explanations.wakeLanes(it).takeIf(String::isNotEmpty)?.let { meaning ->
-                            Text(meaning, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            TermText(meaning, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
                 val app = detail.app
                 if (app == null) {
-                    Text(stringResource(R.string.detail_no_values), style = MaterialTheme.typography.bodyLarge)
+                    TermText(stringResource(R.string.detail_no_values), style = MaterialTheme.typography.bodyLarge)
                 } else {
                     ComponentsSection(app, format, onOpenSystem)
                     val chart = LocalChartColors.current
@@ -210,10 +210,10 @@ private fun SettingsButtons(detail: AppDetailUi, pages: List<FixPage>, onOpen: (
                 else -> R.string.detail_open_app_info to R.string.detail_hint_app_info
             }
             OutlinedButton(onClick = { onOpen(page) }) { Text(stringResource(button)) }
-            Text(stringResource(hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TermText(stringResource(hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (service) {
-            Text(stringResource(R.string.detail_hint_service), style = MaterialTheme.typography.bodyMedium,
+            TermText(stringResource(R.string.detail_hint_service), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -228,7 +228,7 @@ private fun ComponentsSection(app: AppReport, format: Format, onOpen: (SystemPla
         SectionTitle(stringResource(R.string.detail_components))
         Facts(rows)
         val screen = if (app.onScreenMs >= 60_000) stringResource(R.string.detail_components_screen, format.duration(app.onScreenMs)) else null
-        Text(listOfNotNull(stringResource(R.string.detail_components_note), screen).joinToString(" "),
+        TermText(listOfNotNull(stringResource(R.string.detail_components_note), screen).joinToString(" "),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -245,7 +245,7 @@ private fun NameNote(kind: NameKind) {
         NameKind.UNKNOWN -> R.string.name_unknown to R.string.info_name_unknown
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(note), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        TermText(stringResource(note), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         InfoButton(Explanation(stringResource(note), stringResource(reason)))
     }
 }

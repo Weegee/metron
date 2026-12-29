@@ -207,19 +207,19 @@ internal fun TipSheet(tip: Tip, phone: PhoneState, format: Format, actions: TipA
         SheetHead(tipNow(kind, phone), tipAction(kind)) { Symbol(texts.symbol, 32.dp) }
         tip.saving?.let {
             Column {
-                Text(
+                TermText(
                     stringResource(R.string.tip_estimate_sheet, percentRange(it.lowPercent, it.highPercent, format)),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                Text(stringResource(R.string.tip_estimate_basis), style = MaterialTheme.typography.bodyMedium,
+                TermText(stringResource(R.string.tip_estimate_basis), style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Column {
             SectionTitle(stringResource(if (proven) R.string.tip_proven else R.string.tip_unproven_title))
-            if (!proven) Text(stringResource(R.string.tip_unproven_text), style = MaterialTheme.typography.bodyMedium)
+            if (!proven) TermText(stringResource(R.string.tip_unproven_text), style = MaterialTheme.typography.bodyMedium)
             texts.sources.zip(tipLinks(kind)).forEach { (source, link) ->
-                Text(stringResource(source), style = MaterialTheme.typography.bodyMedium)
+                TermText(stringResource(source), style = MaterialTheme.typography.bodyMedium)
                 TextButton(
                     onClick = { actions.openSource(link) }, modifier = Modifier.heightIn(min = 48.dp),
                     // A round shape would clip the ends of a link that takes two lines.
@@ -232,16 +232,16 @@ internal fun TipSheet(tip: Tip, phone: PhoneState, format: Format, actions: TipA
         }
         Column {
             SectionTitle(stringResource(R.string.tip_downside))
-            Text(stringResource(texts.downside), style = MaterialTheme.typography.bodyMedium)
+            TermText(stringResource(texts.downside), style = MaterialTheme.typography.bodyMedium)
         }
         val measure = when {
             !kind.measurable -> R.string.tip_measure_never
             proven -> R.string.tip_measure
             else -> R.string.tip_measure_unproven
         }
-        Text(stringResource(measure), style = MaterialTheme.typography.bodyMedium,
+        TermText(stringResource(measure), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(boldName(texts.where, texts.label), style = MaterialTheme.typography.bodyMedium)
+        TermText(boldName(texts.where, texts.label), style = MaterialTheme.typography.bodyMedium)
         Column {
             Button(onClick = { actions.openPage(kind) }, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.tip_open))

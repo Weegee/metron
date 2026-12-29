@@ -72,14 +72,14 @@ fun SetupComputerScreen(
             if (!help) LinkButton(stringResource(R.string.setup_help), { help = true }, Modifier.fillMaxWidth())
         },
     ) {
-        Text(stringResource(R.string.setup_computer_intro), style = MaterialTheme.typography.bodyMedium)
+        TermText(stringResource(R.string.setup_computer_intro), style = MaterialTheme.typography.bodyMedium)
         Numbered(steps()) { index ->
             when (index) {
                 0 -> ui.phone?.let { PhoneButton(it, onShowSteps, onDeveloperOptions) }
                 COMMANDS_STEP -> Commands(onSend, onCopy)
             }
         }
-        Text(stringResource(R.string.setup_computer_shizuku), style = MaterialTheme.typography.bodyMedium,
+        TermText(stringResource(R.string.setup_computer_shizuku), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (help) OpenHelp(helpItems(ui.brand), scroll, onClose = { help = false })
     }

@@ -82,9 +82,9 @@ fun ChangeDialog(
                     ChangeStep.READING -> Busy(R.string.change_reading)
                     ChangeStep.WORKING -> Busy(R.string.change_working)
                     ChangeStep.PROBLEM -> {
-                        Text(stringResource(problemText(change.problem)))
+                        TermText(stringResource(problemText(change.problem)))
                         if (offersPage && page != null) {
-                            Text(switchHint(change.setting, page, change.to))
+                            TermText(switchHint(change.setting, page, change.to))
                         }
                     }
                     ChangeStep.ASK -> Question(change, back)
@@ -148,10 +148,10 @@ private fun Question(change: ChangeUi, back: Boolean) {
         },
     )
     if (change.others.isNotEmpty()) {
-        Text(stringResource(R.string.change_shared, change.others.joinToString()))
+        TermText(stringResource(R.string.change_shared, change.others.joinToString()))
     }
     if (back) {
-        Text(stringResource(R.string.change_back_note))
+        TermText(stringResource(R.string.change_back_note))
     } else {
         val lost = if (change.setting == Setting.BACKGROUND_DATA) R.string.change_lost_data else R.string.change_lost_use
         Part(R.string.change_lost, AnnotatedString(stringResource(lost)))
@@ -166,7 +166,7 @@ private fun Part(title: Int, text: AnnotatedString) {
             stringResource(title), style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary, modifier = Modifier.semantics { heading() },
         )
-        Text(text)
+        TermText(text)
     }
 }
 

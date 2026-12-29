@@ -101,6 +101,7 @@ private val SlideSpec = tween<IntOffset>(durationMillis = 300)
 /** The routes below the four pages of [Page]. */
 object Routes {
     const val SETTINGS = "settings"
+    const val HELP = "help"
     const val APP = "app/{key}"
     const val SYSTEM = "system/{part}?component={component}"
     const val SETUP = "setup"
@@ -197,6 +198,7 @@ fun MetronNavHost(
             }
         },
         onSettings = { nav.navigate(Routes.SETTINGS) { launchSingleTop = true } },
+        onHelp = { nav.navigate(Routes.HELP) { launchSingleTop = true } },
         onRefresh = { viewModel.refresh(0L, byHand = true) },
         snackbar = snackbar,
     )
@@ -313,7 +315,7 @@ fun MetronNavHost(
             .focusGroup()
             .then(if (touring) Modifier.clearAndSetSemantics {} else Modifier),
         propagateMinConstraints = true,
-    ) { NavHost(
+    ) { CompositionLocalProvider(LocalAllTerms provides { nav.navigate(Routes.HELP) { launchSingleTop = true } }) { NavHost(
         nav,
         startDestination = Page.OVERVIEW.route,
         enterTransition = { forwardIn() },
@@ -359,6 +361,12 @@ fun MetronNavHost(
         }
         composable(Page.BATTERY.route) {
             BatteryPage(state, actions) { capacityOpen = true }
+        }
+        composable(Routes.HELP) {
+            HelpPage({ nav.navigateUp() }) {
+                tour.again(shown)
+                nav.popBackStack(Page.OVERVIEW.route, inclusive = false)
+            }
         }
         composable(Routes.SETTINGS) {
             SettingsPage(state, { nav.navigateUp() }, openAccess, { capacityOpen = true }, { daysOpen = true },
@@ -408,7 +416,7 @@ fun MetronNavHost(
             }
         }
         setupScreens(nav, setupModel, viewModel, actions, snackbar)
-    } }
+    } } }
     if (touring) {
         TourOverlay(
             tour, state,

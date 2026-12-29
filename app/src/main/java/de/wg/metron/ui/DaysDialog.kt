@@ -57,7 +57,7 @@ fun DaysDialog(kept: DaysUi, today: LocalDate, format: Format, onSave: (Int) -> 
             // The warning stays below the scrolling part, so it is seen at any font size.
             Column {
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-                    Text(stringResource(R.string.days_dialog_text), Modifier.padding(bottom = 8.dp))
+                    TermText(stringResource(R.string.days_dialog_text), Modifier.padding(bottom = 8.dp))
                     Column(Modifier.selectableGroup()) {
                         DayRetention.CHOICES.forEach { days ->
                             Row(

@@ -6,6 +6,9 @@ All notable changes to Metron are listed here. The format follows
 
 ## Unreleased
 
+- **Help**, the new button beside the gear: every term explained with a search, a guide readable without internet, and
+  the tour.
+- **Words with a dotted line** can be tapped anywhere in the text and open their explanation.
 - **Plain words** all over the app, chosen by comparing two texts at a time, such as "Kept the phone active".
 - "Not captured by Android" is now **Not assigned by Android**. Metron says why, also that a busy app can partly be in
   it, and for periods read from this version on how much arose with the screen on and off.

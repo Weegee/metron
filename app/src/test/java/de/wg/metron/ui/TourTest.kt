@@ -32,7 +32,7 @@ class TourTest {
     @Test
     fun theIdsNeverChange() {
         // Kept on phones: a new step gets a new line here, an old one stays as it is.
-        assertEquals(listOf("apps", "hardware", "explain", "history", "findings", "access", "debug_log", "settings"), ids(all))
+        assertEquals(listOf("apps", "hardware", "explain", "history", "findings", "access", "debug_log", "help", "settings"), ids(all))
     }
 
     @Test
@@ -48,7 +48,7 @@ class TourTest {
     fun atFirstTheWholeTourFromTheStart() {
         val run = dueTour(TourSeen(null, null), usage)!!
         // Without the steps that only an update brings.
-        assertEquals(usage - TourSteps.DEBUG_LOG - TourSteps.EXPLAIN, run.steps)
+        assertEquals(usage - TourSteps.DEBUG_LOG - TourSteps.EXPLAIN - TourSteps.HELP, run.steps)
         assertEquals(TourSteps.APPS, run.current)
         assertEquals(false, run.news)
     }

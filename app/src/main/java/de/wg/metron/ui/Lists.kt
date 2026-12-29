@@ -58,14 +58,14 @@ fun RestLine(listed: ListedApps, format: Format, modifier: Modifier = Modifier) 
     // Every listed row has at least LISTED_SHARE when shares are known.
     val text = if (listed.restShare < LISTED_SHARE) pluralStringResource(R.plurals.list_more, listed.rest, listed.rest)
     else pluralStringResource(R.plurals.list_rest, listed.rest, listed.rest, format.percent(listed.restShare))
-    Text(text, style = MaterialTheme.typography.bodyMedium,
+    TermText(text, style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier.padding(vertical = 12.dp))
 }
 
 /** A quiet line that says what the values mean. */
 @Composable
 fun Note(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
+    TermText(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
 }
 
 /** Whole percent of the battery use for Apps and System, together 100; null without shares. */
@@ -211,7 +211,7 @@ fun ListRow(
             Text(title, style = MaterialTheme.typography.bodyLarge,
                 maxLines = if (LocalDensity.current.fontScale >= STACK_FONT_SCALE) 4 else 2, overflow = TextOverflow.Ellipsis)
             if (secondary.isNotEmpty()) {
-                Text(secondary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TermText(secondary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             // The share once more as a length; the number on the right says it in words.
             if (bar != null) {

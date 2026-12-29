@@ -107,7 +107,7 @@ fun Facts(rows: List<Fact>, modifier: Modifier = Modifier) {
 
 @Composable
 private fun Note(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium.copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph),
+    TermText(text, style = MaterialTheme.typography.bodyMedium.copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph),
         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
 }
 
@@ -115,7 +115,7 @@ private fun Note(text: String) {
 private fun Label(text: String, modifier: Modifier = Modifier) {
     // A long word breaks at a syllable with a hyphen, not wherever the line happens to end.
     val style = MaterialTheme.typography.bodyLarge.copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph)
-    Text(text, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
+    TermText(text, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
 }
 
 /** From this font scale on, label and value no longer fit side by side. */

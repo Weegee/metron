@@ -122,7 +122,7 @@ class TourScreenTest(private val look: Look) {
     @Test
     fun aNewStepSaysSoAndEndsWithGotIt() {
         val preferences = context.getSharedPreferences("tour", Context.MODE_PRIVATE)
-        preferences.edit().putStringSet("seen", setOf("apps", "history", "findings", "access", "debug_log")).commit()
+        preferences.edit().putStringSet("seen", setOf("apps", "history", "findings", "access", "debug_log", "help")).commit()
         val tour = Tour(de.wg.metron.store.TourMemory(context))
         tour.offer(TourSteps.shown(UiFixtures.usage.level))
         var state by mutableStateOf(UiFixtures.usage)
@@ -137,7 +137,7 @@ class TourScreenTest(private val look: Look) {
     @Test
     fun anUpdateTellsAboutTheDebugLog() {
         val preferences = context.getSharedPreferences("tour", Context.MODE_PRIVATE)
-        preferences.edit().putStringSet("seen", setOf("apps", "history", "findings", "access", "settings")).commit()
+        preferences.edit().putStringSet("seen", setOf("apps", "history", "findings", "access", "settings", "help")).commit()
         val tour = Tour(de.wg.metron.store.TourMemory(context))
         tour.offer(TourSteps.shown(UiFixtures.usage.level))
         compose.setContent { MetronTheme { Toured(tour, UiFixtures.usage) } }
@@ -145,7 +145,7 @@ class TourScreenTest(private val look: Look) {
         compose.onNodeWithContentDescription(context.getString(R.string.tour_name, 1, 1, title)).assertIsDisplayed()
     }
 
-    /** The tour of an update from 0.7.0: both new steps show their card, in each look of this class. */
+    /** The tour of an update from 0.7.0: the new steps show their card, in each look of this class. */
     @Test
     fun anUpdateShowsTheCardOfTheExplanationThenOfTheDebugLog() {
         val preferences = context.getSharedPreferences("tour", Context.MODE_PRIVATE)
@@ -154,10 +154,10 @@ class TourScreenTest(private val look: Look) {
         val tour = Tour(de.wg.metron.store.TourMemory(context))
         tour.offer(TourSteps.shown(UiFixtures.deep))
         compose.setContent { MetronTheme { Toured(tour, UiFixtures.deep) } }
-        listOf(TourSteps.EXPLAIN, TourSteps.DEBUG_LOG).forEachIndexed { index, step ->
+        listOf(TourSteps.EXPLAIN, TourSteps.DEBUG_LOG, TourSteps.HELP).forEachIndexed { index, step ->
             compose.waitForIdle()
             val title = context.getString(R.string.tour_new, context.getString(step.title))
-            compose.onNodeWithContentDescription(context.getString(R.string.tour_name, index + 1, 2, title))
+            compose.onNodeWithContentDescription(context.getString(R.string.tour_name, index + 1, 3, title))
                 .assertIsDisplayed()
             compose.onNodeWithTag(TOUR_TARGET).assertIsDisplayed()
             val place = tour.placeOf(step)!!
@@ -165,7 +165,7 @@ class TourScreenTest(private val look: Look) {
             val element = compose.onNodeWithTag(TOUR_TARGET).fetchSemanticsNode().boundsInRoot
             val card = compose.onNodeWithTag(TOUR_CARD).fetchSemanticsNode().boundsInRoot
             assertTrue("$step: the card $card covers $element", card.bottom <= element.top || card.top >= element.bottom)
-            compose.onNodeWithText(context.getString(if (index == 0) R.string.tour_next else R.string.tour_got_it))
+            compose.onNodeWithText(context.getString(if (index < 2) R.string.tour_next else R.string.tour_got_it))
                 .performClick()
         }
         compose.onNodeWithTag(TOUR_CARD).assertDoesNotExist()

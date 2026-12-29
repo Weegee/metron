@@ -80,10 +80,10 @@ fun SetupOverview(
         if (phone == null) return@SetupFrame
         Text(stringResource(R.string.setup_heading), style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.semantics { heading() })
-        Text(bolded(stringResource(R.string.setup_what_shizuku), listOf(ShizukuName)),
+        TermText(bolded(stringResource(R.string.setup_what_shizuku), listOf(ShizukuName)),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Levels(phone, onUsageAccess)
-        Text(stringResource(R.string.setup_after), style = MaterialTheme.typography.bodyMedium,
+        TermText(stringResource(R.string.setup_after), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -143,7 +143,7 @@ private fun Level(
         Column(Modifier.weight(1f)) {
             Column(Modifier.semantics(mergeDescendants = true) {}) {
                 Text(stringResource(name), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(text), style = MaterialTheme.typography.bodyMedium,
+                TermText(stringResource(text), style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(stringResource(state), style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary)
@@ -162,7 +162,7 @@ private fun ColumnScope.OverviewButtons(
     onComputer: () -> Unit,
 ) {
     if (!mainUser) {
-        Text(stringResource(R.string.setup_main_user), style = MaterialTheme.typography.bodyMedium)
+        TermText(stringResource(R.string.setup_main_user), style = MaterialTheme.typography.bodyMedium)
         return
     }
     val see = phone.reached(SetupGoal.SEE)

@@ -61,7 +61,7 @@ fun FindingBox(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 FindingLead(finding)
-                Text(findingText(finding, format, nowMs), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                TermText(findingText(finding, format, nowMs), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 if (onClick != null) Icon(painterResource(R.drawable.ic_chevron), contentDescription = null)
             }
             if (actions != null) Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) { actions() }
@@ -122,9 +122,10 @@ internal fun AdviceRow(
                 if (above != null) Text(above, style = MaterialTheme.typography.labelMedium,
                     color = LocalContentColor.current.copy(alpha = 0.75f))
                 Text(title, style = MaterialTheme.typography.titleMedium.splitByRule())
+                // The row's own line stays plain: a term on it would take the tap that opens the row.
                 Text(text, style = MaterialTheme.typography.bodyMedium)
-                if (values != null) Text(values, style = MaterialTheme.typography.bodyMedium)
-                if (note != null) Text(note, style = MaterialTheme.typography.bodySmall,
+                if (values != null) TermText(values, style = MaterialTheme.typography.bodyMedium)
+                if (note != null) TermText(note, style = MaterialTheme.typography.bodySmall,
                     color = LocalContentColor.current.copy(alpha = 0.75f))
             }
             if (onClick != null) Icon(painterResource(R.drawable.ic_chevron), contentDescription = null)

@@ -35,7 +35,7 @@ fun SetupDoneScreen(
         scroll = rememberScrollState(),
         footer = { MainButton(stringResource(if (see) R.string.setup_done_see else R.string.setup_done_findings), onNext) },
     ) {
-        Text(
+        TermText(
             stringResource(if (see) R.string.setup_done_heading_see else R.string.setup_done_heading_change),
             style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() },
         )
@@ -45,7 +45,7 @@ fun SetupDoneScreen(
 
 @Composable
 private fun See(access: AccessState?, onDeveloperOptions: () -> Unit) {
-    Text(stringResource(R.string.setup_done_first_shares), style = MaterialTheme.typography.bodyMedium)
+    TermText(stringResource(R.string.setup_done_first_shares), style = MaterialTheme.typography.bodyMedium)
     LevelCard {
         if (access?.shizukuRunning == true) Done(R.string.setup_done_shizuku)
         if (access?.shizukuPermitted == true) Done(R.string.setup_done_allowed)
@@ -65,7 +65,7 @@ private fun Done(@StringRes text: Int) =
 private fun Note(@StringRes title: Int, @StringRes text: Int, extra: @Composable () -> Unit = {}) {
     LevelCard {
         Text(stringResource(title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-        Text(stringResource(text), style = MaterialTheme.typography.bodyMedium)
+        TermText(stringResource(text), style = MaterialTheme.typography.bodyMedium)
         extra()
     }
 }

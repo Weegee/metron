@@ -112,9 +112,9 @@ fun Explained(text: PartText, onTips: () -> Unit) {
     )
     val more = sections.any { it.second != null }
     PageCard(Modifier.fillMaxWidth()) {
-        Text(stringResource(text.about), style = MaterialTheme.typography.bodyLarge)
+        TermText(stringResource(text.about), style = MaterialTheme.typography.bodyLarge)
         if (!more) {
-            Text(stringResource(R.string.about_nothing_more), style = MaterialTheme.typography.bodyLarge,
+            TermText(stringResource(R.string.about_nothing_more), style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             return@PageCard
         }
@@ -122,7 +122,7 @@ fun Explained(text: PartText, onTips: () -> Unit) {
             Column {
                 Text(stringResource(heading), style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.semantics { heading() })
-                Text(stringResource(body ?: R.string.about_unknown), style = MaterialTheme.typography.bodyLarge)
+                TermText(stringResource(body ?: R.string.about_unknown), style = MaterialTheme.typography.bodyLarge)
             }
         }
         if (open && text.tips) TextButton(onTips, Modifier.heightIn(min = 48.dp)) {
@@ -150,7 +150,7 @@ fun NowHintBox(hint: NowHint) {
         color = MaterialTheme.colorScheme.tertiaryContainer) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(text), style = MaterialTheme.typography.bodyLarge)
+            TermText(stringResource(text), style = MaterialTheme.typography.bodyLarge)
             if (value != null) Text(value, style = MaterialTheme.typography.bodyMedium)
         }
     }

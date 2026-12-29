@@ -106,14 +106,14 @@ fun FindingsPage(
             verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             if (hasAccessNotice(state)) item(key = "locked") { AccessNotice(state, onOpenAccess, PageWidth) }
             if (nothing) item(key = "none") {
-                Text(stringResource(R.string.findings_none), style = MaterialTheme.typography.bodyLarge,
+                TermText(stringResource(R.string.findings_none), style = MaterialTheme.typography.bodyLarge,
                     modifier = PageWidth.padding(vertical = 12.dp))
             }
             items(entries, key = { it.key }) { entry ->
                 val open = { opened = entry.key }
                 when (entry) {
                     is Entry.Section -> SectionTitle(stringResource(entry.title), PageWidth)
-                    is Entry.Missing -> Text(pluralStringResource(R.plurals.advice_missing, entry.days, entry.days),
+                    is Entry.Missing -> TermText(pluralStringResource(R.plurals.advice_missing, entry.days, entry.days),
                         style = MaterialTheme.typography.bodyMedium, modifier = PageWidth)
                     is Entry.Advised -> AdvisedRow(entry.a, format, state.nowMs, PageWidth, open)
                     is Entry.More -> {
@@ -129,7 +129,7 @@ fun FindingsPage(
                     is Entry.Bare -> AdviceRow(subjectName(entry.f.key, entry.f.name), findingText(entry.f, format, state.nowMs), null, entry.f.strong,
                         PageWidth, open) { FindingLead(entry.f) }
                     is Entry.Changes -> ChangeCard(entry.rows, format, state.nowMs, advice.takeBack, PageWidth)
-                    is Entry.EachAlone -> Text(stringResource(R.string.tips_each),
+                    is Entry.EachAlone -> TermText(stringResource(R.string.tips_each),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = PageWidth)
                     is Entry.Offered -> TipRow(entry.tip, state.tips!!.phone, format, PageWidth, open)
@@ -245,7 +245,7 @@ private fun entries(state: StartUiState, allOf: List<String>): List<Entry> = bui
 private fun FindingSheet(f: FindingUi, format: Format, nowMs: Long, onFine: () -> Unit, onHide: () -> Unit, onMore: () -> Unit) {
     SheetBody {
         SheetHead(null, subjectName(f.key, f.name)) { FindingLead(f) }
-        Text(findingText(f, format, nowMs), style = MaterialTheme.typography.bodyLarge)
+        TermText(findingText(f, format, nowMs), style = MaterialTheme.typography.bodyLarge)
         Column {
             SheetButton(R.string.findings_fine, onFine)
             SheetButton(R.string.findings_hide, onHide)
@@ -272,7 +272,7 @@ private fun FineCard(
 ) {
     PageCard(modifier) {
         SectionTitle(stringResource(R.string.findings_fine_title))
-        Text(stringResource(R.string.findings_fine_text), style = MaterialTheme.typography.bodyMedium,
+        TermText(stringResource(R.string.findings_fine_text), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         fine.forEach { entry ->
             val name = if (entry.rule != null) stringResource(R.string.findings_rule_modem) else entry.name

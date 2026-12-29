@@ -102,7 +102,7 @@ internal fun DebugLogRows(log: DebugLog, snackbar: SnackbarHostState?) {
         AlertDialog(
             onDismissRequest = { asking = false },
             title = { Text(stringResource(R.string.debug_log_delete_question)) },
-            text = { Text(stringResource(R.string.debug_log_delete_consequence)) },
+            text = { TermText(stringResource(R.string.debug_log_delete_consequence)) },
             confirmButton = {
                 TextButton(onClick = {
                     asking = false
@@ -126,7 +126,7 @@ private fun SwitchRow(title: String, text: String, checked: Boolean, onChange: (
     ) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TermText(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Switch(checked, onCheckedChange = null)
     }

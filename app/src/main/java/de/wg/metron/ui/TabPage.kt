@@ -68,12 +68,13 @@ enum class Page(val route: String, @StringRes val label: Int, @DrawableRes val i
 class PageActions(
     val onPage: (Page) -> Unit = {},
     val onSettings: () -> Unit = {},
+    val onHelp: () -> Unit = {},
     val onRefresh: () -> Unit = {},
     val snackbar: SnackbarHostState? = null,
 )
 
 /**
- * The frame of the four pages: title with the gear, the bar at the bottom and pull to refresh. Before the first
+ * The frame of the four pages: title with help and the gear, the bar at the bottom and pull to refresh. Before the first
  * values there is a spinner or a line saying that they are on the way, else [content].
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -91,6 +92,13 @@ fun TabPage(
                 title = { Text(stringResource(page.label)) },
                 actions = {
                     barActions()
+                    val help = stringResource(R.string.help_title)
+                    IconButton(
+                        onClick = actions.onHelp,
+                        modifier = Modifier.tourTarget(TourSteps.HELP, help, actions.onHelp),
+                    ) {
+                        Icon(painterResource(R.drawable.ic_help), contentDescription = help)
+                    }
                     val settings = stringResource(R.string.settings_title)
                     IconButton(
                         onClick = actions.onSettings,
@@ -172,7 +180,7 @@ private fun EmptyStart(saveFailed: Boolean, modifier: Modifier) {
         // With full storage there is no first reading to wait for.
         if (saveFailed) NoticeRow(stringResource(R.string.start_save_failed))
         Text(stringResource(R.string.start_empty_title), style = MaterialTheme.typography.titleLarge)
-        Text(stringResource(R.string.start_empty_text), style = MaterialTheme.typography.bodyLarge,
+        TermText(stringResource(R.string.start_empty_text), style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

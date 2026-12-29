@@ -125,7 +125,7 @@ internal fun AppRecommendations(
 }
 
 @Composable
-private fun Line(text: String) = Text(text, style = MaterialTheme.typography.bodyLarge)
+private fun Line(text: String) = TermText(text, style = MaterialTheme.typography.bodyLarge)
 
 /** One group for a screen reader, so that the button has a subject. */
 @Composable

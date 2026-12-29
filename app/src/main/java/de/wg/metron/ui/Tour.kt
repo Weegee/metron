@@ -126,9 +126,12 @@ object TourSteps {
         setOf(Page.OVERVIEW, Page.FINDINGS), Routes.SETUP)
     val DEBUG_LOG = TourStep("debug_log", 3, R.string.tour_debug_log_title, R.string.tour_debug_log_text,
         Page.entries.toSet(), Routes.SETTINGS, newsOnly = true)
+    val HELP = TourStep("help", 4, R.string.tour_help_title, R.string.tour_help_text, Page.entries.toSet(),
+        Routes.HELP, newsOnly = true)
     val SETTINGS = TourStep("settings", 1, R.string.settings_title, R.string.tour_settings_step_text, Page.entries.toSet(),
         Routes.SETTINGS)
-    val all = listOf(APPS, HARDWARE, EXPLAIN, HISTORY, FINDINGS, ACCESS, DEBUG_LOG, SETTINGS)
+    val all = listOf(APPS, HARDWARE, EXPLAIN, HISTORY, FINDINGS, ACCESS, DEBUG_LOG, HELP,
+        SETTINGS)
 
     /**
      * The steps this phone has an element for: the row to the setup is gone once everything is set up, and where the

@@ -131,7 +131,7 @@ internal fun AdviceSheet(
         if (normal == null) {
             // Only today's finding waits for a normal value; the others compare with a limit.
             val text = if (advice.rule == Rule.FINDING) stringResource(R.string.advice_normal_unknown) else adviceValues(advice, format)
-            Text(text, style = MaterialTheme.typography.bodyMedium)
+            TermText(text, style = MaterialTheme.typography.bodyMedium)
         } else {
             val most = maxOf(advice.value, normal).takeIf { it > 0 } ?: 1.0
             val other = when {
@@ -152,27 +152,27 @@ internal fun AdviceSheet(
                 (normal / most).toFloat(), MaterialTheme.colorScheme.outline)
         }
         val reasons = adviceReasons(advice, format)
-        if (reasons.isNotEmpty()) Text(reasons.joinToString(" "), style = MaterialTheme.typography.bodyMedium)
+        if (reasons.isNotEmpty()) TermText(reasons.joinToString(" "), style = MaterialTheme.typography.bodyMedium)
         // A running service is ended in the app first, and stopped by force where that does not help.
         if (advice.kind == AdviceKind.STOP || advice.kind == AdviceKind.END_SERVICE) {
-            Text(stringResource(R.string.advice_stop_effect), style = MaterialTheme.typography.bodyMedium)
+            TermText(stringResource(R.string.advice_stop_effect), style = MaterialTheme.typography.bodyMedium)
         }
         if (advice.kind == AdviceKind.STOP) {
-            Text(stringResource(R.string.advice_then_restrict), style = MaterialTheme.typography.bodyMedium)
+            TermText(stringResource(R.string.advice_then_restrict), style = MaterialTheme.typography.bodyMedium)
         }
         adviceBasis(advice)?.let {
-            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TermText(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         adviceEvidence(advice)?.let {
-            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TermText(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         // The question before a change names what is lost; who does it on the settings page reads it here.
         if (page != null && (now == null || withPage)) lostText(advice)?.let {
-            Text(stringResource(it), style = MaterialTheme.typography.bodyMedium)
+            TermText(stringResource(it), style = MaterialTheme.typography.bodyMedium)
         }
         val unseen = !advice.measurable
-        if (advice.rule == Rule.WEAK_SIGNAL) Text(stringResource(R.string.advice_calling_unseen), style = MaterialTheme.typography.bodyMedium)
-        if (page != null && now == null) Text(fixHint(advice, page), style = MaterialTheme.typography.bodyMedium)
+        if (advice.rule == Rule.WEAK_SIGNAL) TermText(stringResource(R.string.advice_calling_unseen), style = MaterialTheme.typography.bodyMedium)
+        if (page != null && now == null) TermText(fixHint(advice, page), style = MaterialTheme.typography.bodyMedium)
         Column {
             if (now != null) {
                 Button(onClick = { onChange?.invoke(now) }, modifier = Modifier.heightIn(min = 48.dp)) {
@@ -180,7 +180,7 @@ internal fun AdviceSheet(
                     Text(stringResource(text))
                 }
                 if (withPage && page != null) {
-                    Text(fixHint(advice, page), style = MaterialTheme.typography.bodyMedium)
+                    TermText(fixHint(advice, page), style = MaterialTheme.typography.bodyMedium)
                     TextButton(onClick = onOpenPage, modifier = Modifier.heightIn(min = 48.dp)) { Text(fixButton(page, a.name)) }
                     SheetButton(R.string.advice_done, onDone)
                 }
@@ -190,7 +190,7 @@ internal fun AdviceSheet(
                 if (unseen) SheetButton(R.string.advice_done_hide, onHide) else SheetButton(R.string.advice_done, onDone)
             } else {
                 Button(onClick = onDone, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.advice_done)) }
-                Text(stringResource(R.string.advice_done_note), style = MaterialTheme.typography.bodySmall,
+                TermText(stringResource(R.string.advice_done_note), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (later != null) SheetButton(R.string.change_restrict_later) { onChange?.invoke(later) }
@@ -224,9 +224,9 @@ private fun lostText(advice: Advice): Int? = when {
 internal fun FollowedSheet(f: FollowedUi, format: Format, onClose: () -> Unit, onMore: (() -> Unit)?) {
     SheetBody {
         SheetHead(null, followedTitle(f)) { SubjectIcon(f.subject, f.packageName, f.name) }
-        Text(followedText(f, format), style = MaterialTheme.typography.bodyLarge)
+        TermText(followedText(f, format), style = MaterialTheme.typography.bodyLarge)
         if (f.result is FollowResult.Less) {
-            Text(stringResource(R.string.advice_less_note), style = MaterialTheme.typography.bodyMedium)
+            TermText(stringResource(R.string.advice_less_note), style = MaterialTheme.typography.bodyMedium)
         }
         Column {
             SheetButton(R.string.advice_stop, onClose)
@@ -254,11 +254,11 @@ internal fun ChangeCard(changes: List<ChangedUi>, format: Format, nowMs: Long, o
                 Column(Modifier.weight(1f)) {
                     val title = if (c.setting == Setting.BACKGROUND_DATA) R.string.change_row_data else R.string.change_row_use
                     Text(stringResource(title, c.name), style = MaterialTheme.typography.titleMedium)
-                    Text(
+                    TermText(
                         stringResource(R.string.change_row_when, changeTime(c, format, nowMs), stateName(c.setting, c.before)),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    changeResult(c, format, nowMs)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                    changeResult(c, format, nowMs)?.let { TermText(it, style = MaterialTheme.typography.bodyMedium) }
                     TextButton(
                         onClick = { onTakeBack(c) }, modifier = Modifier.heightIn(min = 48.dp),
                         contentPadding = PaddingValues(end = 12.dp),

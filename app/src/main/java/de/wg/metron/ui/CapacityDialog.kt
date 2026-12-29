@@ -89,7 +89,7 @@ fun CapacityDialog(
                     modifier = Modifier.semantics { if (rejected) error(wrong) },
                     // The unit is part of the label: a suffix would only show once the field has the focus.
                     label = { Text(stringResource(R.string.capacity_field)) },
-                    supportingText = { Text(if (rejected) wrong else help) },
+                    supportingText = { TermText(if (rejected) wrong else help) },
                     isError = rejected,
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),

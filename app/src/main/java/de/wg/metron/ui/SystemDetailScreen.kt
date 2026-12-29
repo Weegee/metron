@@ -97,7 +97,7 @@ fun SystemDetailScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     own?.sharePercent?.let { Facts(listOf(Fact(stringResource(R.string.fact_share), format.share(it, own.powerMah), share))) }
                     shareNote(detail, own, name)?.let {
-                        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        TermText(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 // The share first, then what is true right now, then what this is.
@@ -133,7 +133,7 @@ fun SystemDetailScreen(
                 if (components.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     SectionTitle(stringResource(R.string.detail_components))
                     Facts(components)
-                    Text(stringResource(R.string.system_components_note, name), style = MaterialTheme.typography.bodyMedium,
+                    TermText(stringResource(R.string.system_components_note, name), style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (detail.users.isNotEmpty()) UsersSection(detail, name, format, onOpenApp, onOpenSystem)
@@ -187,7 +187,7 @@ private fun UsersSection(
     val screen = detail.part == SystemPart.SCREEN
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SectionTitle(stringResource(R.string.hardware_users, name))
-        Text(stringResource(if (screen) R.string.hardware_users_screen_note else R.string.hardware_users_note),
+        TermText(stringResource(if (screen) R.string.hardware_users_screen_note else R.string.hardware_users_note),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         val android = stringResource(SystemPart.ANDROID_SYSTEM.label)
         Facts(detail.users.take(LISTED_USERS).map { user ->
@@ -244,7 +244,7 @@ private fun RestExplained(sum: RestSum, noCpu: Boolean, format: Format) {
             if (noCpu) R.string.rest_why_no_cpu else R.string.rest_why,
             if (noCpu) R.string.rest_harmless_no_cpu else R.string.rest_harmless,
             if (noCpu) R.string.rest_compare_no_cpu else R.string.rest_compare,
-        ).forEach { Text(stringResource(it), style = MaterialTheme.typography.bodyLarge) }
+        ).forEach { TermText(stringResource(it), style = MaterialTheme.typography.bodyLarge) }
     }
 }
 
@@ -268,7 +268,7 @@ private fun WakeList(title: String, groups: List<WakeGroup>, note: String?, valu
             ))
         })
         if (unknown.isNotEmpty()) {
-            Text(stringResource(R.string.system_raw_hint), style = MaterialTheme.typography.bodySmall,
+            TermText(stringResource(R.string.system_raw_hint), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             unknown.forEach { Row2(it.names.single().first, value(it.value)) }
         }

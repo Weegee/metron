@@ -3,6 +3,8 @@ package de.wg.metron.ui
 
 import android.content.Context
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
@@ -112,6 +114,26 @@ class PagesNavigationTest {
         page(R.string.page_battery).performClick()
         page(R.string.page_overview).performClick()
         compose.onNodeWithText(app).assertIsDisplayed()
+    }
+
+    @Test
+    fun theHelpButtonOpensTheHelpAndBackReturns() {
+        compose.onNodeWithContentDescription(text(R.string.help_title)).performClick()
+        compose.onNodeWithText(text(R.string.help_tab_terms)).assertIsDisplayed()
+        Espresso.pressBack()
+        compose.waitForIdle()
+        page(R.string.page_overview).assertIsSelected()
+    }
+
+    @Test
+    fun theExplanationOfAWordLeadsToAllTerms() {
+        page(R.string.page_battery).performClick()
+        compose.onAllNodes(hasContentDescription(text(R.string.glossary_explain).substringBefore("%"), substring = true))
+            .onFirst().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(text(R.string.glossary_all)).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(text(R.string.help_tab_terms)).assertIsDisplayed()
     }
 
     @Test

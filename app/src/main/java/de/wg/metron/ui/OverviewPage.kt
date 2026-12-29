@@ -10,7 +10,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -80,7 +79,7 @@ private fun UpdatedLine(state: StartUiState, format: Format, onRefresh: () -> Un
         format.day(updated) == format.day(state.nowMs) -> stringResource(R.string.start_updated, format.clock(updated))
         else -> stringResource(R.string.start_updated_on, format.time(updated, state.nowMs))
     }
-    Text(
+    TermText(
         text,
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -104,12 +103,12 @@ private fun RingCard(state: StartUiState, ring: List<RingSegment>?, format: Form
     PageCard(modifier) {
         CardTitle(stringResource(R.string.ring_title), Explanations.period(state.level))
         state.sinceMs?.let {
-            Text(periodText(it, state.report?.unpluggedMs, format), style = MaterialTheme.typography.bodyMedium,
+            TermText(periodText(it, state.report?.unpluggedMs, format), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (state.plugged) {
             val left = Explanations.chargerLeftOut(state.level)
-            Text(
+            TermText(
                 stringResource(R.string.start_charging) +
                     (if (left) " " + stringResource(R.string.start_charging_not_counted) else ""),
                 style = MaterialTheme.typography.bodyMedium,
@@ -141,7 +140,7 @@ private fun AppsCard(
         Note(stringResource(listCaption(state.report)))
         if (state.report?.noCpu == true) Note(Explanations.noCpuText(state.report.cpuUnattributed))
         if (apps.isEmpty()) {
-            Text(stringResource(R.string.list_empty), style = MaterialTheme.typography.bodyMedium,
+            TermText(stringResource(R.string.list_empty), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Rows(apps, largest, LocalChartColors.current.of(RingKind.APPS), state, format, onOpenApp) { row ->
