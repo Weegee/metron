@@ -123,7 +123,7 @@
     <string name="row_active">%1$s in Betrieb</string>
     <string name="list_empty">In diesem Zeitraum hat keine App etwas getan.</string>
     <string name="locked_deep_title">Verbrauch je App fehlt</string>
-    <string name="locked_deep_text">So siehst du, wie lange der Prozessor für jede App aktiv war, wie lange sie das Handy aktiv gehalten hat und welchen Anteil am Akku sie hat. Tippe für die Schritte.</string>
+    <string name="locked_deep_text">So siehst du je App: Prozessor aktiv, Handy aktiv gehalten und Anteil am Akku. Tippe für die Schritte.</string>
     <string name="locked_usage_title">Zeit je App fehlt</string>
     <string name="locked_usage_text">So siehst du, wie lange jede App lief. Tippe für die Schritte.</string>
     <string name="locked_system">So siehst du, wie viel Akku Bildschirm, Mobilfunk und Android brauchen. Tippe für die Schritte.</string>
@@ -240,7 +240,7 @@
     <string name="component_memory">Arbeitsspeicher</string>
     <string name="component_system_services">Was Android für Apps erledigt</string>
     <string name="component_phone">Telefonate</string>
-    <string name="component_idle">Handy in Ruhe (Bildschirm aus)</string>
+    <string name="component_idle">Handy in Ruhe</string>
     <string name="component_value_app">%1$s der App, %2$s\u00A0mAh</string>
     <string name="component_value_part">%1$s davon, %2$s\u00A0mAh</string>
     <string name="row_no_reason">Android nennt keinen Grund für diese Schätzung</string>
@@ -681,7 +681,7 @@
     <string name="advice_action_uninstall">%1$s deinstallieren, falls du sie nicht brauchst</string>
     <string name="advice_action_optimise">Akkunutzung von %1$s auf „Optimiert“ stellen</string>
     <string name="advice_often_over">%1$s war an %2$d von %3$d Tagen auffällig</string>
-    <string name="advice_over_limit">%1$s ist auffällig</string>
+    <string name="advice_over_limit">Auffällig: %1$s</string>
     <string name="advice_more_background">%1$s arbeitet %2$s-mal so viel wie sonst</string>
     <string name="advice_named">%1$s: %2$s</string>
     <string name="advice_unused">%1$s war 4 Wochen nicht auf dem Bildschirm, hat aber trotzdem gearbeitet</string>

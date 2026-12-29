@@ -43,7 +43,7 @@ class RuleTextTest {
     fun anUnusedAppNamesTheCaveatAndWhatIsLost() {
         show(unused)
         count("App deinstallieren, falls du sie nicht brauchst")
-        count("App war 4 Wochen nicht auf dem Bildschirm, aber aktiv")
+        count("App war 4 Wochen nicht auf dem Bildschirm, hat aber trotzdem gearbeitet")
         count("Anteil am Akkuverbrauch: 3,0\u00A0% in 4 Wochen")
         count("Vielleicht dient sie einem Widget, einer Uhr, einem Auto oder einer anderen App.")
         count("Beim Deinstallieren gehen die Daten der App auf diesem Handy verloren.")
@@ -66,9 +66,9 @@ class RuleTextTest {
     fun aLimitCrossedOftenNamesTheDaysAndTheLimit() {
         show(often)
         count("App beenden")
-        count("App lag an 9 von 14 Tagen über einem Grenzwert")
-        count("Rechenzeit über dem Grenzwert")
-        count("Grenzwert: 30\u00A0min Rechenzeit und 10\u00A0% des Tages")
+        count("App war an 9 von 14 Tagen auffällig")
+        count("Auffällig: Prozessor aktiv")
+        count("Auffällig ab: Der Prozessor arbeitet 30\u00A0min und 10\u00A0% des Tages")
         count("Beenden erzwingen“ kommen")
         count("Normalwert", 0)
     }
@@ -77,7 +77,7 @@ class RuleTextTest {
     fun anExemptAppSaysWhatTheExemptionAllowsAndWhatComesLater() {
         show(long(AdviceRule.UNRESTRICTED, Metric.POWER_SHARE, 0.02, 0.02))
         count("Akkunutzung von App auf „Optimiert“ stellen")
-        count("von der Akku-Optimierung ausgenommen")
+        count("Android bremst App nicht")
         count("was Android anderen Apps verwehrt")
         count("Nachrichten oder Abgleiche vielleicht später")
         count("auf den Namen „Hintergrundnutzung zulassen“ tippen und „Optimiert“ wählen")
@@ -90,7 +90,7 @@ class RuleTextTest {
         show(Advice(Span.WEEK, AdviceRule.MORE_BACKGROUND, "org.example.app", Metric.WAKEUPS, 1200.0, 400.0, 12.0, 4.0,
             Metric.WAKEUPS, basis = 3))
         count("Restrict battery use of App")
-        count("App is 3 times as busy as usual")
+        count("App works 3 times as much as usual")
         count("Your screen time does not explain it.", 0)
     }
 }

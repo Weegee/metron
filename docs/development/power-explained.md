@@ -1,4 +1,4 @@
-# What draws power, and what "Not captured by Android" holds
+# What draws power, and what "Not assigned by Android" holds
 
 State: 2026-12-28. Phone in mind: Pixel 8 Pro with GrapheneOS (Android 17). This is research for later texts and
 features; it changes nothing in the app.
@@ -7,7 +7,7 @@ features; it changes nothing in the app.
 
 1. Your phone counts how much charge left the battery, but what each app and part used is mostly only worked out:
    from how long it was busy and from typical values the manufacturer entered.
-2. "Not captured by Android" is what remains when all those worked-out values are taken away from the total; on a
+2. "Not assigned by Android" is what remains when all those worked-out values are taken away from the total; on a
    Pixel 8 Pro with GrapheneOS it also holds the processor's computing, because Android there gives no value for it.
 3. It is no extra, secret app, but an app that computes a lot can be partly hidden in it, and the phone's data does
    not say how much of it belongs to what.
@@ -20,7 +20,7 @@ features; it changes nothing in the app.
 | assumed | follows from code or sources, but no page says it and it was not tried |
 | unknown | no source was found; this does not show that there is none |
 
-## 1. "Not captured by Android"
+## 1. "Not assigned by Android"
 
 Metron computes it as: charge the battery gave out minus all of Android's values for apps and parts, when
 positive (`Analysis.kt`). Every value that is missing or too low ends up there; values that are too high make it
@@ -83,7 +83,7 @@ screen off. No new estimate and no new permission is needed. It says when, not w
 - Models that know the speed still erred by up to 34 %; models that also know the idle states reached 96 to 98 %
   on average [17] (2015, older phones). Without the speed, expect worse (assumed).
 
-Recommendation: do not take a processor estimate out of "Not captured by Android" and do not add it to Android's
+Recommendation: do not take a processor estimate out of "Not assigned by Android" and do not add it to Android's
 values. If it is built at all, show it as a range in a row of its own, named "Processor, Metron's rough estimate",
 and only after a comparison with measured drain on the phone. Until then, the computing time per app is the
 honest value.

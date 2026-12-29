@@ -119,7 +119,7 @@ private fun Label(text: String, modifier: Modifier = Modifier) {
 }
 
 /** From this font scale on, label and value no longer fit side by side. */
-private const val STACK_FONT_SCALE = 1.5f
+internal const val STACK_FONT_SCALE = 1.5f
 
 /**
  * With a large font a long word no longer fits its line: it is then split at a syllable with a hyphen rather than

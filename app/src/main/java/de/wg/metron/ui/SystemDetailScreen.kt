@@ -24,12 +24,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.wg.metron.R
 import de.wg.metron.core.analysis.Level
@@ -188,13 +190,24 @@ private fun UsersSection(
 /** Where "Not attributed" comes from, with the figures of this period, and what it says and does not say. */
 @Composable
 private fun RestExplained(sum: RestSum, noCpu: Boolean, format: Format) {
+    // As in Facts: at a large font the figure goes below its label, or the label's words break apart.
+    val stacked = LocalDensity.current.fontScale >= STACK_FONT_SCALE
     @Composable
-    fun line(label: Int, sign: String, value: Long) = Row(
-        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(stringResource(label), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Text(sign + stringResource(R.string.format_mah, format.number(value.toDouble(), 0)), style = MaterialTheme.typography.bodyLarge)
+    fun line(label: Int, sign: String, value: Long) {
+        val name = stringResource(label)
+        val figure = sign + stringResource(R.string.format_mah, format.number(value.toDouble(), 0))
+        val whole = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}
+        if (stacked) {
+            Column(whole) {
+                Text(name, style = MaterialTheme.typography.bodyLarge)
+                Text(figure, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(whole, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text(figure, style = MaterialTheme.typography.bodyLarge)
+            }
+        }
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(stringResource(R.string.rest_title))

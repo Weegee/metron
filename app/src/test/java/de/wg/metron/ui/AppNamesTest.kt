@@ -66,9 +66,9 @@ class AppNamesTest {
         // Not installed here says nothing about the other profile.
         assertEquals("Signal (other profile)" to NameKind.OTHER_PROFILE, name("uid:1010191", "org.thoughtcrime.securesms"))
         assertEquals("org.example.never (other profile)" to NameKind.OTHER_PROFILE, name("uid:1010192", "org.example.never"))
-        assertEquals("Here (sandbox)" to NameKind.SANDBOX, name("uid:20101"))
-        assertEquals("App sandbox" to NameKind.SANDBOX, name("uid:20999"))
-        assertEquals("Isolated process" to NameKind.ISOLATED, name("uid:99007"))
+        assertEquals("Here (walled-off part)" to NameKind.SANDBOX, name("uid:20101"))
+        assertEquals("Walled-off part of an app" to NameKind.SANDBOX, name("uid:20999"))
+        assertEquals("Walled-off helper" to NameKind.ISOLATED, name("uid:99007"))
         assertEquals("Unknown app (ID 10999)" to NameKind.UNKNOWN, name("uid:10999"))
     }
 }

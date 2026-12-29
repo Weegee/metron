@@ -89,6 +89,14 @@ class AppAdviceContentTest(private val lang: String) {
     }
 
     @Test
+    fun keptActiveAndWakeUpsAreExplainedInPlace() {
+        page(UiFixtures.appDeep)
+        // Once under the timeline, once under the value.
+        exists(text(R.string.fact_wakelocks_note), 2)
+        exists(text(R.string.fact_alarms_note), 2)
+    }
+
+    @Test
     fun nothingToRecommendSaysWhy() {
         var detail by mutableStateOf(UiFixtures.appNothing)
         show { AppDetailScreen(detail, {}, {}, {}) }

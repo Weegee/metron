@@ -1,7 +1,7 @@
 # Plain words: which app texts people without technical knowledge do not understand
 
-State: 2026-12-28. Source: `app/src/main/res/values/strings.xml` and `values-de/strings.xml`. This is a list of
-proposals; it changes nothing in the app. Facts follow [power-explained.md](power-explained.md): nothing is claimed
+State: 2026-12-28; applied to the app texts on 2026-12-29, the duels as recorded in [wahl.md](../entwicklung/ansichten/hilfe/wahl.md). Source: `app/src/main/res/values/strings.xml` and `values-de/strings.xml`. This is a list of
+proposals as they were before the change. Facts follow [power-explained.md](power-explained.md): nothing is claimed
 that Android does not measure, and estimates are called estimates.
 
 ## Rules for the new texts

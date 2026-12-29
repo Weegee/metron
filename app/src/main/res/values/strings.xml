@@ -123,7 +123,7 @@
     <string name="row_active">%1$s in use</string>
     <string name="list_empty">No app did anything in this period.</string>
     <string name="locked_deep_title">Use per app is missing</string>
-    <string name="locked_deep_text">See how long the processor was active for each app, how long it kept the phone active and its share of the battery. Tap to see the steps.</string>
+    <string name="locked_deep_text">See for each app: processor active, phone kept active and share of the battery. Tap to see the steps.</string>
     <string name="locked_usage_title">Time per app is missing</string>
     <string name="locked_usage_text">See how long each app ran. Tap to see the steps.</string>
     <string name="locked_system">See how much battery the screen, the mobile network and Android use. Tap to see the steps.</string>
@@ -240,7 +240,7 @@
     <string name="component_memory">Memory</string>
     <string name="component_system_services">Work Android does for apps</string>
     <string name="component_phone">Phone calls</string>
-    <string name="component_idle">Phone at rest (screen off)</string>
+    <string name="component_idle">Phone at rest</string>
     <string name="component_value_app">%1$s of the app, %2$s\u00A0mAh</string>
     <string name="component_value_part">%1$s of it, %2$s\u00A0mAh</string>
     <string name="row_no_reason">Android gives no reason for this estimate</string>
@@ -681,7 +681,7 @@
     <string name="advice_action_uninstall">Uninstall %1$s if you do not need it</string>
     <string name="advice_action_optimise">Set battery use of %1$s to “Optimised”</string>
     <string name="advice_often_over">%1$s stood out on %2$d of %3$d days</string>
-    <string name="advice_over_limit">%1$s stands out</string>
+    <string name="advice_over_limit">Stands out: %1$s</string>
     <string name="advice_more_background">%1$s works %2$s times as much as usual</string>
     <string name="advice_named">%1$s: %2$s</string>
     <string name="advice_unused">%1$s was not on screen for 4 weeks, but still did work</string>
