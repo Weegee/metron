@@ -240,7 +240,7 @@
     <string name="component_memory">Memory</string>
     <string name="component_system_services">Work Android does for apps</string>
     <string name="component_phone">Phone calls</string>
-    <string name="component_idle">Phone at rest</string>
+    <string name="component_idle">Phone at rest (screen off)</string>
     <string name="component_value_app">%1$s of the app, %2$s\u00A0mAh</string>
     <string name="component_value_part">%1$s of it, %2$s\u00A0mAh</string>
     <string name="row_no_reason">Android gives no reason for this estimate</string>

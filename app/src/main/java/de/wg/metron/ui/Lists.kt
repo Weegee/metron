@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -29,8 +30,8 @@ import de.wg.metron.R
 import de.wg.metron.core.analysis.AppReport
 import de.wg.metron.core.analysis.Level
 import de.wg.metron.core.analysis.Report
-import de.wg.metron.core.analysis.SystemPart
 import de.wg.metron.core.analysis.SystemGroup
+import de.wg.metron.core.analysis.SystemPart
 import de.wg.metron.core.analysis.SystemPlace
 import de.wg.metron.core.analysis.SystemReport
 import de.wg.metron.core.analysis.group
@@ -204,7 +205,9 @@ fun ListRow(
     ) {
         leading()
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            // At a large font two lines cut the longer names off.
+            Text(title, style = MaterialTheme.typography.bodyLarge,
+                maxLines = if (LocalDensity.current.fontScale >= STACK_FONT_SCALE) 4 else 2, overflow = TextOverflow.Ellipsis)
             if (secondary.isNotEmpty()) {
                 Text(secondary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

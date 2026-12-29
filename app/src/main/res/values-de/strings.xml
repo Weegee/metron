@@ -240,7 +240,7 @@
     <string name="component_memory">Arbeitsspeicher</string>
     <string name="component_system_services">Was Android für Apps erledigt</string>
     <string name="component_phone">Telefonate</string>
-    <string name="component_idle">Handy in Ruhe</string>
+    <string name="component_idle">Handy in Ruhe (Bildschirm aus)</string>
     <string name="component_value_app">%1$s der App, %2$s\u00A0mAh</string>
     <string name="component_value_part">%1$s davon, %2$s\u00A0mAh</string>
     <string name="row_no_reason">Android nennt keinen Grund für diese Schätzung</string>
