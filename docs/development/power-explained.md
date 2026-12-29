@@ -105,7 +105,7 @@ or says unknown. No source gave a measured figure for a single part of the Pixel
 
 | Part (string) | In everyday words | What draws power | Usually uses a lot | What you can do |
 | --- | --- | --- | --- | --- |
-| Screen (`component_screen`) | the lit display | brightness and refresh rate [24, 35] | high brightness: +86.5 % energy at 100 % instead of 0 % in one study [24]; 120 Hz [24, 35] | lower brightness, 60 Hz, dark theme (saves little except when very bright; an OLED screen draws less for dark pixels, an LCD has a backlight) [24, 26, 34] |
+| Screen (`component_screen`) | the lit display | brightness and refresh rate [24, 35] | high brightness: +86.5 % energy at 100 % instead of 0 % in one study [24]; 120 Hz [24, 35] | lower brightness, 60 Hz, dark theme (saves little except when very bright; an OLED screen draws less for dark pixels, an LCD has a backlight; phones that came out after 2017 likely have OLED) [24, 26, 34] |
 | Always-on display (`component_ambient_display`) | the faint clock while locked | lit pixels [25] | about 36 mA instead of 10 mA in one lab test [25] | turn it off [26] |
 | Processor (`component_cpu`) | the chip doing the computing | cores running, faster costs more [9] | apps that keep computing with the screen off [40] | keep apps on "Optimized", keep Adaptive Battery on [26] |
 | Graphics (`component_gpu`) | the chip that draws pictures | unknown | games with heavy graphics (assumed) [28] | play them less when the battery is low [28] |

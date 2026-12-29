@@ -1036,7 +1036,7 @@
     <string name="about_unknown">Dazu ist nichts belegt.</string>
     <string name="about_nothing_more">Was hier viel braucht und was helfen würde, ist nicht bekannt.</string>
     <string name="about_screen">Das ist die leuchtende Anzeige. Je heller sie ist und je öfter sie sich pro Sekunde neu aufbaut, desto mehr Strom braucht sie. Es hilft, die Helligkeit zu senken.</string>
-    <string name="draws_screen">Leuchten und neu Aufbauen. Bei einem OLED-Bildschirm, wie ihn die meisten Handys seit 2017 haben, leuchtet jeder Punkt selbst: Dunkle Flächen brauchen weniger. Ein LCD-Bildschirm hat eine Lampe hinter dem ganzen Bild, dort sparen dunkle Farben nicht.</string>
+    <string name="draws_screen">Leuchten und neu Aufbauen. Bei einem OLED-Bildschirm, wie ihn Handys nach 2017 wahrscheinlich haben, leuchtet jeder Punkt selbst: Dunkle Flächen brauchen weniger. Ein LCD-Bildschirm hat eine Lampe hinter dem ganzen Bild, dort sparen dunkle Farben nicht.</string>
     <string name="uses_screen">Große Helligkeit: In einer Studie kostete die höchste Stufe 86 Prozent mehr Energie als die niedrigste. Außerdem 120 statt 60 Bilder pro Sekunde.</string>
     <string name="helps_screen">Die Helligkeit senken, 60 Bilder pro Sekunde wählen, das dunkle Design nutzen. Das dunkle Design spart wenig, außer der Bildschirm ist sehr hell.</string>
     <string name="about_ambient">Die schwache Uhr und die Zeichen, die bei gesperrtem Handy leuchten.</string>

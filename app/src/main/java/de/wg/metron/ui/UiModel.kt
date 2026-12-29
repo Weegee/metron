@@ -222,7 +222,7 @@ data class AppDetailUi(
     val timeline: TimelineUi?,
     val wakelockCount: Long?,
     val service: ServiceState? = null,
-    /** For a service of Android, the packages that share its ID; else empty. */
+    /** For a service of Android and for Google Play services, the packages that share its ID; else empty. */
     val androidPackages: List<String> = emptyList(),
     val restricted: Boolean = false,
     /** It has to keep running: only its app info is offered. */

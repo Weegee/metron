@@ -56,6 +56,15 @@ class PartExplainedTest {
     }
 
     @Test
+    fun googlePlayServicesAreExplainedAlsoAsAnOrdinaryApp() {
+        val play = listOf("com.google.android.gms")
+        assertEquals(play, explainedPackages(play) { false })
+        assertEquals(listOf("org.example.service"), explainedPackages(listOf("org.example.service")) { true })
+        assertEquals(emptyList<String>(), explainedPackages(listOf("org.example.app")) { false })
+        assertEquals(emptyList<String>(), explainedPackages(emptyList()) { true })
+    }
+
+    @Test
     fun theRestIsShownAfterATap() {
         var tips = 0
         compose.setContent { MetronTheme { Explained(partText(SystemPlace(SystemPart.SCREEN))!!) { tips++ } } }

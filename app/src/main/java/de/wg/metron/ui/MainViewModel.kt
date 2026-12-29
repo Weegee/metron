@@ -795,7 +795,7 @@ class MainViewModel(
             key = key, name = s.names[key] ?: named.name, nameKind = named.kind, iconPackage = named.packageName, nowMs = s.nowMs, level = s.level, app = app,
             findings = s.findings.filter { it.key == key },
             service = s.services[key],
-            androidPackages = app?.packages.orEmpty().takeIf { it.isNotEmpty() && it.all(::isAndroidService) }.orEmpty(),
+            androidPackages = explainedPackages(app?.packages.orEmpty(), ::isAndroidService),
             restricted = live.backgroundRestricted(key) == true,
             isProtected = isProtected(key, app?.packages, live.inUse()),
             powerSource = s.report?.powerSource,

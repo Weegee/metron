@@ -6,7 +6,8 @@
 set -euo pipefail
 
 prog=${0##*/}
-max_bytes=4000000
+# 4.0 MB until the pages of the parts got their texts in two languages (about 70 kB, no new library).
+max_bytes=4200000
 usage() {
   cat <<EOF
 Usage: $prog [--debug-key | --cert-sha256 FILE] APK

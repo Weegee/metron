@@ -84,10 +84,19 @@ private fun componentText(name: String): PartText = when (name.lowercase()) {
     else -> PartText(R.string.about_unknown_part)
 }
 
-/** For the page of an app that is a service of Android; [packages] are those that share its ID. */
+private const val PLAY_SERVICES = "com.google.android.gms"
+
+/**
+ * The [packages] of an ID whose page says what it is: all of them services of Android, or Google Play services, which
+ * are an ordinary app where they run sandboxed, as on GrapheneOS. Else empty.
+ */
+fun explainedPackages(packages: List<String>, isAndroidService: (String) -> Boolean): List<String> =
+    packages.takeIf { it.isNotEmpty() && (PLAY_SERVICES in it || it.all(isAndroidService)) }.orEmpty()
+
+/** For the page of an app named by [explainedPackages]. */
 fun serviceText(packages: List<String>): PartText = when {
     "com.android.systemui" in packages -> PartText(R.string.about_system_ui)
-    "com.google.android.gms" in packages -> PartText(R.string.about_play_services, R.string.draws_play_services,
+    PLAY_SERVICES in packages -> PartText(R.string.about_play_services, R.string.draws_play_services,
         R.string.uses_play_services, R.string.helps_play_services)
     else -> PartText(R.string.about_android_service)
 }

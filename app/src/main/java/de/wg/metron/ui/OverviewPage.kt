@@ -51,8 +51,9 @@ fun OverviewPage(
     val appsCard = locked + (if (hasAccessNotice(state)) 1 else 0) + 1
     val list = rememberLazyListState()
     TabPage(Page.OVERVIEW, state, actions) {
+        val hardwareCard = appsCard + 1 + sections.indexOfFirst { it.kind == RingKind.HARDWARE }.coerceAtLeast(0)
         val tourItems = mapOf(TourSteps.ACCESS to locked, TourSteps.APPS to appsCard,
-            TourSteps.HARDWARE to appsCard + 1 + sections.indexOfFirst { it.kind == RingKind.HARDWARE }.coerceAtLeast(0))
+            TourSteps.HARDWARE to hardwareCard, TourSteps.EXPLAIN to hardwareCard)
         LazyColumn(Modifier.fillMaxSize().tourScroll(list, tourItems), list, contentPadding = PaddingValues(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             item(key = "updated") { UpdatedLine(state, format, actions.onRefresh, PageWidth) }

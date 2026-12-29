@@ -1036,7 +1036,7 @@
     <string name="about_unknown">Nothing proven is known about this.</string>
     <string name="about_nothing_more">What uses a lot here and what would help is not known.</string>
     <string name="about_screen">This is the lit display. The brighter it is and the more often it redraws itself each second, the more power it needs. Lowering the brightness helps.</string>
-    <string name="draws_screen">Light and redrawing. An OLED screen, which most phones since 2017 have, lights every dot by itself, so dark areas need less. An LCD screen has a lamp behind the whole picture, so dark colours do not save there.</string>
+    <string name="draws_screen">Light and redrawing. An OLED screen, which phones made after 2017 likely have, lights every dot by itself, so dark areas need less. An LCD screen has a lamp behind the whole picture, so dark colours do not save there.</string>
     <string name="uses_screen">High brightness: in one study, the highest setting took 86 percent more energy than the lowest. Also 120 pictures per second instead of 60.</string>
     <string name="helps_screen">Lower the brightness, choose 60 pictures per second, use the dark theme. The dark theme saves little unless the screen is very bright.</string>
     <string name="about_ambient">The faint clock and symbols that glow while the phone is locked.</string>

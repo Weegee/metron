@@ -145,6 +145,32 @@ class TourScreenTest(private val look: Look) {
         compose.onNodeWithContentDescription(context.getString(R.string.tour_name, 1, 1, title)).assertIsDisplayed()
     }
 
+    /** The tour of an update from 0.7.0: both new steps show their card, in each look of this class. */
+    @Test
+    fun anUpdateShowsTheCardOfTheExplanationThenOfTheDebugLog() {
+        val preferences = context.getSharedPreferences("tour", Context.MODE_PRIVATE)
+        preferences.edit()
+            .putStringSet("seen", setOf("apps", "hardware", "history", "findings", "access", "settings")).commit()
+        val tour = Tour(de.wg.metron.store.TourMemory(context))
+        tour.offer(TourSteps.shown(UiFixtures.deep))
+        compose.setContent { MetronTheme { Toured(tour, UiFixtures.deep) } }
+        listOf(TourSteps.EXPLAIN, TourSteps.DEBUG_LOG).forEachIndexed { index, step ->
+            compose.waitForIdle()
+            val title = context.getString(R.string.tour_new, context.getString(step.title))
+            compose.onNodeWithContentDescription(context.getString(R.string.tour_name, index + 1, 2, title))
+                .assertIsDisplayed()
+            compose.onNodeWithTag(TOUR_TARGET).assertIsDisplayed()
+            val place = tour.placeOf(step)!!
+            assertEquals("$step is cut off", place.whole.height, place.seen.height, 1f)
+            val element = compose.onNodeWithTag(TOUR_TARGET).fetchSemanticsNode().boundsInRoot
+            val card = compose.onNodeWithTag(TOUR_CARD).fetchSemanticsNode().boundsInRoot
+            assertTrue("$step: the card $card covers $element", card.bottom <= element.top || card.top >= element.bottom)
+            compose.onNodeWithText(context.getString(if (index == 0) R.string.tour_next else R.string.tour_got_it))
+                .performClick()
+        }
+        compose.onNodeWithTag(TOUR_CARD).assertDoesNotExist()
+    }
+
     companion object {
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
