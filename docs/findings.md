@@ -20,7 +20,7 @@ limits are in `core/src/main/kotlin/de/wg/metron/core/analysis/Thresholds.kt`, e
 - An app you have already restricted is not advised to be restricted again.
 - An app that was removed gets neither a card nor a recommendation. What you followed stays under **Followed**.
 - With **Use per app**, Android counts CPU time, jobs, GPS and data only while the phone runs on battery, and wakelocks
-  and wake-up alarms only while the screen is off too.
+  and scheduled wake-ups only while the screen is off too.
 
 ## Put a finding away
 

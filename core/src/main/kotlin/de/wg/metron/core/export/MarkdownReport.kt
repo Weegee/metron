@@ -53,7 +53,7 @@ object MarkdownReport {
             })
             restSum(report.drainedMah, report.system)?.let {
                 fun mah(value: Long) = f.number(value.toDouble(), 0)
-                out.append('\n').append(text.unattributed(mah(it.drainedMah), mah(it.estimatedMah), mah(it.restMah))).append('\n')
+                out.append('\n').append(text.unattributed(mah(it.drainedMah), mah(it.estimatedMah), mah(it.restMah), report.noCpu)).append('\n')
             }
         }
 

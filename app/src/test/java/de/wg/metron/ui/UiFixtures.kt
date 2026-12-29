@@ -221,6 +221,7 @@ object UiFixtures {
 
     val systemCell get() = page(SystemPart.CELL)
     val systemScreen get() = page(SystemPart.SCREEN)
+    val systemIdle get() = page(SystemPart.IDLE)
     val systemCalls get() = page(SystemPart.OTHER, "phone")
     /** All of it is billed to apps, so that it has no share of its own. */
     val systemAudio get() = page(SystemPart.OTHER, "audio")

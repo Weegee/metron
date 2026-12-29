@@ -97,9 +97,16 @@ fun SystemDetailScreen(
                     }
                 }
                 val facts = buildList {
-                    own?.activeMs?.let { add(Fact(stringResource(R.string.fact_active), format.duration(it),
-                        explain.of(R.string.fact_active, if (detail.part == SystemPart.CELL) R.string.info_cell_active else R.string.info_active,
-                            R.string.term_active), chart.of(detail.part))) }
+                    // The resting phone is not "active": its time has a wording of its own.
+                    val idle = detail.part == SystemPart.IDLE
+                    val label = if (idle) R.string.fact_idle else R.string.fact_active
+                    val meaning = when (detail.part) {
+                        SystemPart.CELL -> R.string.info_cell_active
+                        SystemPart.IDLE -> R.string.info_idle
+                        else -> R.string.info_active
+                    }
+                    own?.activeMs?.let { add(Fact(stringResource(label), format.duration(it),
+                        explain.of(label, meaning, R.string.term_active), chart.of(detail.part))) }
                     if (detail.part == SystemPart.CELL) {
                         val active = detail.radioActiveMs
                         val unplugged = detail.unpluggedMs

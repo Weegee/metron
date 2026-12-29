@@ -121,6 +121,7 @@
     <string name="row_service_ended">lief bis %1$s</string>
     <string name="row_background_data">%1$s mobile Daten im Hintergrund</string>
     <string name="row_active">%1$s in Betrieb</string>
+    <string name="row_idle">%1$s in Ruhe</string>
     <string name="list_empty">In diesem Zeitraum hat keine App etwas getan.</string>
     <string name="locked_deep_title">Verbrauch je App fehlt</string>
     <string name="locked_deep_text">So siehst du je App: Prozessor aktiv, Handy aktiv gehalten und Anteil am Akku. Tippe für die Schritte.</string>
@@ -186,6 +187,7 @@
     <string name="fact_wifi_data">WLAN-Daten</string>
     <string name="fact_packages">Gehört zusammen</string>
     <string name="fact_active">Aktiv</string>
+    <string name="fact_idle">In Ruhe</string>
     <string name="fact_radio_share">Mobilfunk beschäftigt, von der Zeit am Akku</string>
     <string name="locked_app_values">So siehst du für diese App: Prozessor aktiv, Handy aktiv gehalten, geplantes Aufwecken, kleine Arbeiten ohne dein Zutun und GPS. Tippe für die Schritte.</string>
     <string name="system_kernel_wakelocks">Was das Handy aktiv gehalten hat</string>
@@ -274,7 +276,7 @@
     <string name="rest_harmless_no_cpu">Dahinter steckt keine zusätzliche, versteckte App. Eine App, die den Prozessor viel arbeiten lässt, kann aber zum Teil darin stecken.</string>
     <string name="rest_compare">Um Verbraucher zu finden, vergleiche die Apps untereinander: Dieser Wert ändert ihre Reihenfolge nicht.</string>
     <string name="rest_compare_no_cpu">Du kannst die Apps trotzdem vergleichen. Eine solche App steht dabei vielleicht zu weit unten; ihre Seite zeigt unter „Prozessor aktiv“, wie lange der Prozessor für sie gearbeitet hat.</string>
-    <string name="export_unattributed_sum">Von Android nicht zugeordnet: %1$s mAh vom Akku abgegeben (gemessen) − %2$s mAh Androids Schätzungen für Apps und Teile = %3$s mAh. Android schätzt je App und Teil nur; was dabei nicht aufgeht, steht hier. Dahinter steckt keine zusätzliche, versteckte App.</string>
+    <string name="export_unattributed_sum">Von Android nicht zugeordnet: %1$s mAh vom Akku abgegeben (gemessen) − %2$s mAh Androids Schätzungen für Apps und Teile = %3$s mAh. Android schätzt je App und Teil nur; was dabei nicht aufgeht, steht hier.</string>
     <string name="timeline_charging">Grau unterlegt: am Ladegerät</string>
     <string name="timeline_unmeasured">Hier liegt noch keine Messung.</string>
     <string name="finding_strong">Sehr auffällig</string>
@@ -333,6 +335,7 @@
     <string name="info_wifi_data">Was die App über WLAN gesendet und empfangen hat. Google rät zu WLAN statt Mobilfunk, um Akku zu sparen; wie viel es spart, dazu fanden wir keine Messung.</string>
     <string name="info_packages">Diese Apps zählt Android als eine, ihr Verbrauch steht deshalb zusammen. Technisch teilen sie sich eine Nutzer-ID.</string>
     <string name="info_active">Wie lange dieser Teil gearbeitet hat.</string>
+    <string name="info_idle">So lange hat Android das Handy als ruhend gezählt.</string>
     <string name="info_radio_share">So lange hat das Handy über das Mobilfunknetz gefunkt oder auf mehr gewartet, als Anteil an der Zeit. Das ist Zeit, keine Datenmenge: Nach jedem Senden bleibt der Funk noch einige Sekunden an. Bei vielen kleinen Übertragungen ist er deshalb fast dauernd an, auch bei wenig Daten.</string>
     <string name="term_top">Prozesszustand „top“</string>
     <string name="term_process_state">Prozesszustände</string>
@@ -354,7 +357,7 @@
     <string name="name_removed">Diese App ist nicht mehr installiert.</string>
     <string name="name_other_profile">Diese App gehört zu einem anderen Profil.</string>
     <string name="name_sandbox">Ein abgeschotteter Teil einer App.</string>
-    <string name="name_isolated">Ein abgetrennter Hilfsprozess.</string>
+    <string name="name_isolated">Ein abgeschotteter Helfer.</string>
     <string name="name_unknown">Android nennt zu dieser ID keine App.</string>
     <string name="info_name_removed">Android zählt weiter, was die App verbraucht hat. Metron merkt sich Namen und Symbol der Apps, die es installiert gesehen hat, für 60 Tage.</string>
     <string name="info_name_other_profile">Ein Arbeitsprofil oder privater Bereich hat eigene Apps. Android zählt sie getrennt, und Metron kann ihre Einstellungen nicht öffnen.</string>

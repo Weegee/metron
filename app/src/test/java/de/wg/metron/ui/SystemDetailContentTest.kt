@@ -54,6 +54,13 @@ class SystemDetailContentTest {
     }
 
     @Test
+    fun theRestingPhoneIsNotCalledActive() {
+        show(UiFixtures.systemIdle)
+        compose.onNodeWithText(text(R.string.fact_idle), substring = true).assertExists()
+        compose.onNodeWithText(text(R.string.fact_active), substring = true).assertDoesNotExist()
+    }
+
+    @Test
     fun theScreenNamesTheAppsByTheirTime() {
         show(UiFixtures.systemScreen)
         compose.onNodeWithText(text(R.string.hardware_users_screen_note)).assertExists()

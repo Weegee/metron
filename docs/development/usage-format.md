@@ -40,7 +40,7 @@ were taken, no code. The test dump in `core/src/test/resources/usage/` is invent
 - The screen: a part of its own with all of its charge on battery.
 - Every other part of the system: `total - apps`.
 - `systemRows` gives each component without a part of its own a row, `SystemPlace.group` puts every row under Android,
-  Hardware or "Cannot be attributed" (a name Metron does not know). The export keeps `OTHER` as one part.
+  Hardware or "Not assigned by Android" (a name Metron does not know). The export keeps `OTHER` as one part.
 - "Not assigned by Android" (`UNATTRIBUTED`): what the battery gave out minus all of the above, when positive. The base is the larger of the two, so the
   shares add up to 100 % and nothing is scaled up. It stands last in the system parts however large it is, in grey, and
   its page shows the sum in whole mAh (`restSum`).
@@ -52,7 +52,7 @@ is inside the app values already. On these versions the `pwi` values count time 
 ## What the checkin counters cover
 
 In `BatteryStatsImpl` (same branch) the counters run on on-battery time bases: CPU time, foreground service time,
-process states, network bytes, screen and mobile radio times only on battery; partial wakelocks and wake-up alarms
+process states, network bytes, screen and mobile radio times only on battery; partial wakelocks and scheduled wake-ups
 only on battery with the screen off.
 
 ## Limits of the parser

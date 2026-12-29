@@ -121,6 +121,7 @@
     <string name="row_service_ended">ran until %1$s</string>
     <string name="row_background_data">%1$s mobile data in the background</string>
     <string name="row_active">%1$s in use</string>
+    <string name="row_idle">%1$s at rest</string>
     <string name="list_empty">No app did anything in this period.</string>
     <string name="locked_deep_title">Use per app is missing</string>
     <string name="locked_deep_text">See for each app: processor active, phone kept active and share of the battery. Tap to see the steps.</string>
@@ -186,6 +187,7 @@
     <string name="fact_wifi_data">Wi-Fi data</string>
     <string name="fact_packages">Belong together</string>
     <string name="fact_active">Active</string>
+    <string name="fact_idle">At rest</string>
     <string name="fact_radio_share">Mobile network busy, of the time on battery</string>
     <string name="locked_app_values">See for this app: processor active, phone kept active, scheduled wake-ups, small tasks done on their own and GPS. Tap to see the steps.</string>
     <string name="system_kernel_wakelocks">What kept the phone active</string>
@@ -274,7 +276,7 @@
     <string name="rest_harmless_no_cpu">There is no extra, hidden app behind it. An app that keeps the processor very busy can partly be in it.</string>
     <string name="rest_compare">To find what drains the battery, compare the apps with each other: this value does not change their order.</string>
     <string name="rest_compare_no_cpu">You can still compare the apps. An app that keeps the processor very busy may stand too low; its page shows under “Processor active” how long the processor worked for it.</string>
-    <string name="export_unattributed_sum">Not assigned by Android: %1$s mAh the battery gave out (measured) − %2$s mAh Android’s estimates for apps and parts = %3$s mAh. Android only estimates apps and parts; what does not add up is here. There is no extra, hidden app behind it.</string>
+    <string name="export_unattributed_sum">Not assigned by Android: %1$s mAh the battery gave out (measured) − %2$s mAh Android’s estimates for apps and parts = %3$s mAh. Android only estimates apps and parts; what does not add up is here.</string>
     <string name="timeline_charging">Shaded: on the charger</string>
     <string name="timeline_unmeasured">No measurement there yet.</string>
     <string name="finding_strong">Stands out strongly</string>
@@ -333,6 +335,7 @@
     <string name="info_wifi_data">What the app sent and received over Wi-Fi. Google advises Wi-Fi instead of the mobile network to save battery; we found no measurement of how much it saves.</string>
     <string name="info_packages">Android counts these apps as one, so their use is added up. Technically they share one user ID.</string>
     <string name="info_active">How long this part was working.</string>
+    <string name="info_idle">How long Android counted the phone as resting.</string>
     <string name="info_radio_share">How long the phone was using the mobile network or waiting for more, as a part of the time. This is time, not data: after each transfer the radio stays on for a few seconds. So many small transfers can keep it on all the time, even with little data.</string>
     <string name="term_top">process state “top”</string>
     <string name="term_process_state">process states</string>
@@ -353,8 +356,8 @@
     <string name="app_isolated">Walled-off helper</string>
     <string name="name_removed">This app is no longer installed.</string>
     <string name="name_other_profile">This app belongs to another profile.</string>
-    <string name="name_sandbox">A closed-off part of an app.</string>
-    <string name="name_isolated">A walled-off helper process.</string>
+    <string name="name_sandbox">A walled-off part of an app.</string>
+    <string name="name_isolated">A walled-off helper.</string>
     <string name="name_unknown">Android names no app for this ID.</string>
     <string name="info_name_removed">Android still counts what the app used. Metron remembers the name and the icon of apps it has seen installed, for 60 days.</string>
     <string name="info_name_other_profile">A work profile or private space keeps its own apps. Android counts them separately, and Metron cannot open their settings.</string>
@@ -849,7 +852,7 @@
     <string name="setup_unlock">Unlock …</string>
     <string name="setup_unlocking">Is being set up …</string>
     <string name="setup_keep_title">Allow reading for good?</string>
-    <string name="setup_keep_text">Metron gives itself four fixed rights, only for itself, to read Android’s battery statistics. They stay after a restart and without Shizuku, until you uninstall Metron.</string>
+    <string name="setup_keep_text">Metron allows itself four things, only for itself, to read Android’s battery statistics. They stay after a restart and without Shizuku, until you uninstall Metron.</string>
     <string name="setup_keep_give">Allow for good</string>
     <string name="setup_problem_shizuku">Shizuku has stopped. Start it again, then tap “Unlock”.</string>
     <string name="setup_problem_not_allowed">Shizuku did not allow Metron.</string>

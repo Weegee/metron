@@ -72,6 +72,8 @@ class MarkdownReportTest {
         val said = render(report)
         assertTrue(said, said.contains("\n\nNot attributed: 300 mAh measured - 90 mAh estimated = 210 mAh.\n"))
         assertTrue(!render(report.copy(system = system.take(1))).contains("Not attributed:"))
+        // Without processor values the sentence after the sum has to say so.
+        assertTrue(render(report.copy(noCpu = true)).contains("= 210 mAh. Apps with a busy processor can partly be in it.\n"))
     }
 
     @Test

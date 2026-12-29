@@ -153,7 +153,9 @@ fun SystemListRow(
     part: SystemReport, format: Format, modifier: Modifier, bar: Float?,
     barColor: Color? = LocalChartColors.current.of(part.part), onClick: () -> Unit,
 ) {
-    val secondary = part.activeMs?.let { stringResource(R.string.row_active, format.duration(it)) }
+    // The resting phone is not "in use": its time has a wording of its own.
+    val active = if (part.part == SystemPart.IDLE) R.string.row_idle else R.string.row_active
+    val secondary = part.activeMs?.let { stringResource(active, format.duration(it)) }
         ?: part.sharePercent?.let { format.mainCause(part.components) }?.let { stringResource(R.string.row_mainly, it) }
         ?: when {
             part.part == SystemPart.UNATTRIBUTED -> stringResource(R.string.row_unattributed)

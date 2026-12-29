@@ -114,7 +114,7 @@ or says unknown. No source gave a measured figure for a single part of the Pixel
 | Wi-Fi (`component_wifi`) | internet over a home or public network | sending, receiving, searching for networks [38] | weak signal, frequent searching [38] | stay near the router; turn off when unused (assumed) |
 | Bluetooth (`component_bluetooth`) | headphones, watch, car | the radio | little: 1.8 points more in 26 hours when on without a device [37] | nothing needed for the battery [37] |
 | GPS (`component_gnss`) | finding where you are | accuracy and how often the place is updated [32] | navigation and other precise tracking [32]; indoors more in a 2019 test [49] | turn off location or restrict it per app [33] |
-| Kept awake (`component_wakelock`) | an app keeps the phone from sleeping | the processor cannot rest [40] | apps holding it for hours [40], frequent wake-up alarms [41] | restrict heavy apps [42]; withdraw "Alarms & reminders" [52] |
+| Kept the phone active (`component_wakelock`) | an app keeps the phone from sleeping | the processor cannot rest [40] | apps holding it for hours [40], frequent wake-up alarms [41] | restrict heavy apps [42]; withdraw "Alarms & reminders" [52] |
 | Sound (`component_audio`) | speaker and headphones | decoding the sound [9] | unknown; little during playback with the screen on [29] | unknown |
 | Video (`component_video`) | playing and recording films | mostly the screen and decoding [29] | long watching [28]; depends on format and phone [50] | watch less or dimmer when the battery is low [28] |
 | Camera (`component_camera`) | photos and filming | preview and pictures [9] | heavy use [28] | use it less when the battery is low [28] |
