@@ -60,6 +60,7 @@ fun AppDetailScreen(
     pages: List<FixPage> = listOf(FixPage.APP_BATTERY),
     actions: AppPageActions = AppPageActions(),
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    onTips: () -> Unit = {},
     /** A question about a change shows what failed. */
     problem: Boolean = false,
     /** A change was made or found made: the open sheet goes. */
@@ -96,6 +97,7 @@ fun AppDetailScreen(
                     Facts(listOf(Fact(stringResource(R.string.fact_share), format.share(it, detail.app.powerMah),
                         Explanations.share(detail.powerSource, noCpu = detail.noCpu, cpuUnattributed = detail.cpuUnattributed))))
                 }
+                if (detail.androidPackages.isNotEmpty()) Explained(serviceText(detail.androidPackages), onTips)
                 AppRecommendations(detail, format, actions, onOpenAccess) { sheetState.opened = it }
                 findingsWithoutRow(detail).forEach { FindingBox(it, format, detail.nowMs) }
                 if (detail.sharesPending) Text(stringResource(R.string.shares_pending), style = MaterialTheme.typography.bodyLarge)

@@ -67,6 +67,9 @@ import de.wg.metron.store.AdviceSource
 import de.wg.metron.store.TipMemory
 import de.wg.metron.store.TipSource
 import de.wg.metron.data.PhoneStateReader
+import de.wg.metron.data.signalLevelOf
+import de.wg.metron.core.tips.NowHint
+import de.wg.metron.core.tips.NowHints
 import de.wg.metron.core.tips.PhoneState
 import de.wg.metron.core.tips.TipKind
 import kotlinx.coroutines.sync.Mutex
@@ -123,6 +126,7 @@ class MainViewModel(
     private val retention: DayRetention = DayRetention(app),
     private val changes: SettingChanges? = null,
     private val phone: () -> PhoneState = PhoneStateReader(app)::read,
+    private val signalLevel: () -> Int? = { signalLevelOf(app) },
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
     private val tipMemory = TipMemory(app)
@@ -791,6 +795,7 @@ class MainViewModel(
             key = key, name = s.names[key] ?: named.name, nameKind = named.kind, iconPackage = named.packageName, nowMs = s.nowMs, level = s.level, app = app,
             findings = s.findings.filter { it.key == key },
             service = s.services[key],
+            androidPackages = app?.packages.orEmpty().takeIf { it.isNotEmpty() && it.all(::isAndroidService) }.orEmpty(),
             restricted = live.backgroundRestricted(key) == true,
             isProtected = isProtected(key, app?.packages, live.inUse()),
             powerSource = s.report?.powerSource,
@@ -808,6 +813,10 @@ class MainViewModel(
         findings.forEach(::unhide)
         ids.forEach(::endReaction)
     }
+
+    /** What the page of a part can say about this moment; read only while that page is open. */
+    suspend fun nowHints(place: SystemPlace): List<NowHint> =
+        withContext(Dispatchers.Default) { NowHints.of(place, phone(), signalLevel) }
 
     /** One system part since the charge: who used it, or for Android the largest kernel wakelocks and wakeup reasons. */
     fun systemDetail(place: SystemPlace): Flow<SystemDetailUi> = settled.map { s ->

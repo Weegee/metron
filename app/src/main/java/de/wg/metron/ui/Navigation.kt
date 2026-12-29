@@ -50,6 +50,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.core.net.toUri
+import androidx.compose.runtime.produceState
+import de.wg.metron.core.tips.NowHint
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -90,6 +92,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val REFRESH_EVERY_MS = 5L * 60 * 1000
+/** How often an open page of a part looks again at what is true right now. */
+private const val HINT_EVERY_MS = 5_000L
 /** The screen below moves by this part of the width. */
 private const val PARALLAX = 4
 private val SlideSpec = tween<IntOffset>(durationMillis = 300)
@@ -236,6 +240,7 @@ fun MetronNavHost(
     val openAccess = { nav.navigate(Routes.SETUP) { launchSingleTop = true } }
     val openApp = { key: String -> nav.navigate(Routes.app(key)) }
     val openSystem = { place: SystemPlace -> nav.navigate(Routes.system(place)) }
+    val openTips = { actions.onPage(Page.FINDINGS) }
     // What the person can do with a finding and a recommendation, on the Findings page and on an app's page.
     fun hideFinding(finding: FindingUi) {
         viewModel.hide(finding)
@@ -380,6 +385,7 @@ fun MetronNavHost(
                     closeSheet = sheetDone,
                     onSheetClosed = { sheetDone = false },
                     onOpenSystem = openSystem,
+                    onTips = openTips,
                 )
             }
         }
@@ -387,7 +393,19 @@ fun MetronNavHost(
             val part = runCatching { SystemPart.valueOf(entry.arguments?.getString("part").orEmpty()) }.getOrDefault(SystemPart.OTHER)
             val place = SystemPlace(part, entry.arguments?.getString("component").takeIf { part == SystemPart.OTHER })
             val detail by remember(place) { viewModel.systemDetail(place) }.collectAsStateWithLifecycle(null)
-            detail?.let { SystemDetailScreen(it, { nav.navigateUp() }, openAccess, openApp, openSystem) }
+            // Read only while this page is in front, so that a hint goes away when it stops being true.
+            val lifecycle = LocalLifecycleOwner.current.lifecycle
+            val hints by produceState(emptyList<NowHint>(), place, lifecycle) {
+                lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                    while (true) {
+                        value = viewModel.nowHints(place)
+                        delay(HINT_EVERY_MS)
+                    }
+                }
+            }
+            detail?.let {
+                SystemDetailScreen(it, { nav.navigateUp() }, openAccess, openApp, openSystem, hints, openTips)
+            }
         }
         setupScreens(nav, setupModel, viewModel, actions, snackbar)
     } }

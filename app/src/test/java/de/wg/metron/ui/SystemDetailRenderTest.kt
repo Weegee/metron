@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package de.wg.metron.ui
 
+import android.content.Context
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.core.app.ApplicationProvider
+import com.github.takahirom.roborazzi.captureRoboImage
+import de.wg.metron.R
+import de.wg.metron.core.tips.NowHint
 import java.util.TimeZone
 import org.junit.Before
 import org.junit.Rule
@@ -30,6 +39,18 @@ class SystemDetailRenderTest(private val look: Look) {
     @Test fun systemRest() = compose.render("system-rest", look) { SystemDetailScreen(UiFixtures.systemRest, {}, {}) }
     @Test fun systemRestNoCpu() =
         compose.render("system-rest-no-cpu", look) { SystemDetailScreen(UiFixtures.systemRestNoCpu, {}, {}) }
+
+    /** With a hint for right now, then with the explanation unfolded. */
+    @Test
+    fun systemNow() {
+        compose.render("system-now", look) {
+            SystemDetailScreen(UiFixtures.systemScreen, {}, {},
+                hints = listOf(NowHint.Bright(90), NowHint.FastRefresh(120)))
+        }
+        val more = ApplicationProvider.getApplicationContext<Context>().getString(R.string.about_more)
+        compose.onNodeWithText(more).performScrollTo().performClick()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/system-open-${look.name}.png")
+    }
 
     companion object {
         @JvmStatic

@@ -32,23 +32,23 @@ class TourTest {
     @Test
     fun theIdsNeverChange() {
         // Kept on phones: a new step gets a new line here, an old one stays as it is.
-        assertEquals(listOf("apps", "hardware", "history", "findings", "access", "debug_log", "settings"), ids(all))
+        assertEquals(listOf("apps", "hardware", "explain", "history", "findings", "access", "debug_log", "settings"), ids(all))
     }
 
     @Test
     fun theRowToTheSetupIsAStepOnlyWhileSomethingIsMissing() {
-        assertEquals(all - TourSteps.HARDWARE, TourSteps.shown(Level.BASIC))
-        assertEquals(all - TourSteps.HARDWARE, usage)
+        assertEquals(all - TourSteps.HARDWARE - TourSteps.EXPLAIN, TourSteps.shown(Level.BASIC))
+        assertEquals(all - TourSteps.HARDWARE - TourSteps.EXPLAIN, usage)
         assertEquals(all - TourSteps.ACCESS, deep)
         // Nothing to point at when Android names no hardware.
-        assertEquals(deep - TourSteps.HARDWARE, TourSteps.shown(UiFixtures.deep.copy(system = emptyList())))
+        assertEquals(deep - TourSteps.HARDWARE - TourSteps.EXPLAIN, TourSteps.shown(UiFixtures.deep.copy(system = emptyList())))
     }
 
     @Test
     fun atFirstTheWholeTourFromTheStart() {
         val run = dueTour(TourSeen(null, null), usage)!!
         // Without the steps that only an update brings.
-        assertEquals(usage - TourSteps.DEBUG_LOG, run.steps)
+        assertEquals(usage - TourSteps.DEBUG_LOG - TourSteps.EXPLAIN, run.steps)
         assertEquals(TourSteps.APPS, run.current)
         assertEquals(false, run.news)
     }

@@ -46,6 +46,7 @@ import de.wg.metron.core.analysis.group
 import de.wg.metron.core.analysis.place
 import de.wg.metron.core.analysis.restSum
 import de.wg.metron.core.analysis.usedOn
+import de.wg.metron.core.tips.NowHint
 
 /**
  * One part of the system since the charge, built like the page of an app: its share of the whole, then only what that
@@ -55,7 +56,7 @@ import de.wg.metron.core.analysis.usedOn
 @Composable
 fun SystemDetailScreen(
     detail: SystemDetailUi, onBack: () -> Unit, onOpenAccess: () -> Unit, onOpenApp: (String) -> Unit = {},
-    onOpenSystem: (SystemPlace) -> Unit = {},
+    onOpenSystem: (SystemPlace) -> Unit = {}, hints: List<NowHint> = emptyList(), onTips: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val format = remember(context) { Format(context) }
@@ -79,8 +80,11 @@ fun SystemDetailScreen(
                     .padding(bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
+                val about = partText(detail.place)
                 if (detail.level != Level.DEEP) {
                     LockedRow(stringResource(R.string.locked_system), onOpenAccess)
+                    hints.forEach { NowHintBox(it) }
+                    about?.let { Explained(it, onTips) }
                     return@Column
                 }
                 val own = detail.parts.firstOrNull { it.place == detail.place }
@@ -96,6 +100,9 @@ fun SystemDetailScreen(
                         Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
+                // The share first, then what is true right now, then what this is.
+                hints.forEach { NowHintBox(it) }
+                about?.let { Explained(it, onTips) }
                 val facts = buildList {
                     // The resting phone is not "active": its time has a wording of its own.
                     val idle = detail.part == SystemPart.IDLE

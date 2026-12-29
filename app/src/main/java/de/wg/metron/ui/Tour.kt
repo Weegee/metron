@@ -120,13 +120,15 @@ object TourSteps {
         Page.HISTORY.route)
     val FINDINGS = TourStep("findings", 1, R.string.page_findings, R.string.tour_findings_text, Page.entries.toSet(),
         Page.FINDINGS.route)
+    val EXPLAIN = TourStep("explain", 4, R.string.tour_explain_title, R.string.tour_explain_text, setOf(Page.OVERVIEW),
+        Routes.SYSTEM, newsOnly = true)
     val ACCESS = TourStep("access", 1, R.string.tour_access_title, R.string.tour_access_text,
         setOf(Page.OVERVIEW, Page.FINDINGS), Routes.SETUP)
     val DEBUG_LOG = TourStep("debug_log", 3, R.string.tour_debug_log_title, R.string.tour_debug_log_text,
         Page.entries.toSet(), Routes.SETTINGS, newsOnly = true)
     val SETTINGS = TourStep("settings", 1, R.string.settings_title, R.string.tour_settings_step_text, Page.entries.toSet(),
         Routes.SETTINGS)
-    val all = listOf(APPS, HARDWARE, HISTORY, FINDINGS, ACCESS, DEBUG_LOG, SETTINGS)
+    val all = listOf(APPS, HARDWARE, EXPLAIN, HISTORY, FINDINGS, ACCESS, DEBUG_LOG, SETTINGS)
 
     /**
      * The steps this phone has an element for: the row to the setup is gone once everything is set up, and where the
@@ -134,7 +136,7 @@ object TourSteps {
      * values that name some.
      */
     fun shown(level: Level, dumpFailed: Boolean = false, hardware: Boolean = level == Level.DEEP) =
-        all.filter { (it != ACCESS || level != Level.DEEP && !dumpFailed) && (it != HARDWARE || hardware) }
+        all.filter { (it != ACCESS || level != Level.DEEP && !dumpFailed) && (it != HARDWARE && it != EXPLAIN || hardware) }
 
     fun shown(state: StartUiState) = shown(state.level, dumpFailed(state), state.level == Level.DEEP &&
         systemSections(state.apps, state.system).any { it.kind == RingKind.HARDWARE })

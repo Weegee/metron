@@ -163,6 +163,7 @@ private fun SectionCard(
             val open = { onOpenSystem(part.place) }
             val row = if (index == 0 && section.kind == RingKind.HARDWARE) {
                 Modifier.tourTarget(TourSteps.HARDWARE, part.title(format), open)
+                    .tourTarget(TourSteps.EXPLAIN, part.title(format), open)
             } else Modifier
             SystemListRow(part, format, row, shareBar(part.sharePercent, largest), color, open)
         }

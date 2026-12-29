@@ -6,6 +6,12 @@ All notable changes to Metron are listed here. The format follows
 
 ## Unreleased
 
+- **Every page under Hardware and Android explains itself** at the top: what it is, and after a tap what draws power,
+  what usually uses a lot and what you can do. Where nothing is proven, it says so. So do the pages of Android's
+  services, such as System UI and Google Play services.
+- **A note for right now** where Metron can tell without a new permission: weak mobile reception, a very bright screen
+  set by hand, a screen redrawing 120 times a second, the always-on display. It is read only while the page is open and
+  goes away when it stops being true.
 - **Plain words** all over the app, chosen by comparing two texts at a time: "Processor active", "Kept the phone active",
   "Scheduled wake-ups", "Small tasks done on their own", "Phone at rest" and more.
 - "Not captured by Android" is now **Not assigned by Android**, and Metron says why Android cannot assign it: what is

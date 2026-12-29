@@ -105,12 +105,12 @@ or says unknown. No source gave a measured figure for a single part of the Pixel
 
 | Part (string) | In everyday words | What draws power | Usually uses a lot | What you can do |
 | --- | --- | --- | --- | --- |
-| Screen (`component_screen`) | the lit display | brightness and refresh rate [24, 35] | high brightness: +86.5 % energy at 100 % instead of 0 % in one study [24]; 120 Hz [24, 35] | lower brightness, 60 Hz, dark theme (saves little except when very bright) [24, 26, 34] |
+| Screen (`component_screen`) | the lit display | brightness and refresh rate [24, 35] | high brightness: +86.5 % energy at 100 % instead of 0 % in one study [24]; 120 Hz [24, 35] | lower brightness, 60 Hz, dark theme (saves little except when very bright; an OLED screen draws less for dark pixels, an LCD has a backlight) [24, 26, 34] |
 | Always-on display (`component_ambient_display`) | the faint clock while locked | lit pixels [25] | about 36 mA instead of 10 mA in one lab test [25] | turn it off [26] |
 | Processor (`component_cpu`) | the chip doing the computing | cores running, faster costs more [9] | apps that keep computing with the screen off [40] | keep apps on "Optimized", keep Adaptive Battery on [26] |
 | Graphics (`component_gpu`) | the chip that draws pictures | unknown | games with heavy graphics (assumed) [28] | play them less when the battery is low [28] |
 | AI chip (`component_tpu`) | the chip for AI features | unknown | unknown | unknown |
-| Mobile network (`component_mobile_radio`) | calls and data over the phone network | the radio; more with weak reception (no size found) | 5G more than LTE: 31 % against 25 % battery use on phones with a Snapdragon 8 Gen 2 chip, not the Pixel 8 Pro's Tensor; weak evidence [36] | use Wi-Fi where possible [27]; LTE for light use [36]; airplane mode when not needed [27] |
+| Mobile network (`component_mobile_radio`) | calls and data over the phone network | the radio; more with weak reception (no size found); it stays on for some seconds after a transfer ("tail time", set by the network) [74] | 5G more than LTE: 31 % against 25 % battery use on phones with a Snapdragon 8 Gen 2 chip, not the Pixel 8 Pro's Tensor; weak evidence [36] | use Wi-Fi where possible [27]; LTE for light use [36]; airplane mode when not needed [27] |
 | Wi-Fi (`component_wifi`) | internet over a home or public network | sending, receiving, searching for networks [38] | weak signal, frequent searching [38] | stay near the router; turn off when unused (assumed) |
 | Bluetooth (`component_bluetooth`) | headphones, watch, car | the radio | little: 1.8 points more in 26 hours when on without a device [37] | nothing needed for the battery [37] |
 | GPS (`component_gnss`) | finding where you are | accuracy and how often the place is updated [32] | navigation and other precise tracking [32]; indoors more in a 2019 test [49] | turn off location or restrict it per app [33] |
@@ -171,6 +171,21 @@ where Android gives one; the table lists what Metron can use to explain it.
 
 Whether an app process may reach each of these `dumpsys` services on GrapheneOS is assumed [59, 71], not tried.
 Metron gets no internet permission; none of the routes needs it.
+
+## 4. What the app says
+
+The pages under Hardware and Android show the texts of section 2 (`PartExplained.kt`). "Wi-Fi helps the mobile
+network" rests on Google's advice [27] and on the mobile radio not having to wake for data that goes over Wi-Fi
+(assumed); how much it saves was not measured.
+
+Hints for right now (`NowHints.kt`), each only with a value read without a new permission:
+
+| Hint | Shown when |
+| --- | --- |
+| Weak reception | signal level 1 of 4; level 0 also means no signal or unknown, so it stays silent [56] |
+| Very bright screen | automatic brightness off and the stored value at 75 % of the highest or more |
+| Fast redrawing | peak rate of 119 Hz or more |
+| Always-on display | switched on |
 
 ## Sources
 
@@ -250,3 +265,4 @@ writing code against them.
 - [71] <https://android.googlesource.com/platform/system/sepolicy/+/refs/heads/android16-release/public/service.te>
 - [72] <https://developer.android.com/reference/android/app/UiModeManager>
 - [73] <https://developer.android.com/topic/performance/vitals/bg-wifi>
+- [74] <https://developer.android.com/develop/connectivity/network-ops/network-access-optimization>
