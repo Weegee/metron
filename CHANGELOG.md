@@ -7,10 +7,8 @@ All notable changes to Metron are listed here. The format follows
 ## Unreleased
 
 - **Plain words** all over the app, chosen by comparing two texts at a time, such as "Kept the phone active".
-- "Not captured by Android" is now **Not assigned by Android**, and Metron says why Android cannot assign it, also that
-  an app keeping the processor busy can partly be in it.
-- The page of **Not assigned by Android** also says how much of it arose with the screen on and with the screen off.
-  It appears for periods read with this version or later.
+- "Not captured by Android" is now **Not assigned by Android**. Metron says why, also that a busy app can partly be in
+  it, and for periods read from this version on how much arose with the screen on and off.
 - The page of an app says below the values what keeping the phone active and scheduled wake-ups mean.
 - **Pages under Hardware and Android explain themselves**: what it is and, after a tap, what draws power and what you
   can do. Where nothing is proven, they say so.
