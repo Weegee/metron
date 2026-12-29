@@ -85,7 +85,7 @@ fun DaysDialog(kept: DaysUi, today: LocalDate, format: Format, onSave: (Int) -> 
                 if (deletes) {
                     val date = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "yMMMd"), locale)
                         .format(oldest)
-                    Text(
+                    TermText(
                         stringResource(R.string.days_dialog_shorter, date), Modifier.padding(top = 8.dp),
                         color = MaterialTheme.colorScheme.error,
                     )

@@ -544,7 +544,7 @@ private fun KeepRightsDialog(actions: SetupActions) {
     AlertDialog(
         onDismissRequest = actions.dismissUnlock,
         title = { Text(stringResource(R.string.setup_keep_title)) },
-        text = { Column(Modifier.verticalScroll(rememberScrollState())) { Text(stringResource(R.string.setup_keep_text)) } },
+        text = { Column(Modifier.verticalScroll(rememberScrollState())) { TermText(stringResource(R.string.setup_keep_text)) } },
         confirmButton = {
             Button(onClick = actions.confirmUnlock, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.setup_keep_give))
