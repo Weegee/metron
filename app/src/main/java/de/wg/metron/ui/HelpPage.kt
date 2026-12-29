@@ -52,14 +52,15 @@ private val guide = listOf(
     GuideSection(R.string.guide_pages_title, listOf(R.string.guide_overview, R.string.guide_history,
         R.string.guide_findings, R.string.guide_battery)),
     GuideSection(R.string.guide_values_title, listOf(R.string.guide_values_measured, R.string.guide_values_android)),
-    GuideSection(R.string.guide_limits_title, listOf(R.string.guide_limits_estimate, R.string.info_period_charger,
-        R.string.guide_limits_data)),
+    GuideSection(R.string.guide_limits_title, listOf(R.string.guide_limits_estimate, R.string.guide_limits_data)),
     GuideSection(R.string.guide_access_title, listOf(R.string.guide_access_intro, R.string.guide_access_basic,
         R.string.guide_access_usage, R.string.guide_access_deep)),
     GuideSection(R.string.guide_faq_title, emptyList()),
     // The answers are the texts that explain the same thing elsewhere.
     GuideSection(R.string.guide_faq_rest, listOf(R.string.info_unattributed_meaning)),
-    GuideSection(R.string.guide_faq_start, listOf(R.string.info_period_meaning_deep)),
+    // Without the deep values Metron counts, with them Android does, and only it leaves out the charger.
+    GuideSection(R.string.guide_faq_start, listOf(R.string.info_period_meaning, R.string.guide_faq_start_deep,
+        R.string.info_period_meaning_deep, R.string.info_period_charger)),
     GuideSection(R.string.guide_faq_send, listOf(R.string.guide_faq_send_answer)),
 )
 

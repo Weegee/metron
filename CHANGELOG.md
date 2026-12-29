@@ -6,18 +6,16 @@ All notable changes to Metron are listed here. The format follows
 
 ## Unreleased
 
-- **Help**, the new button beside the gear: every term explained with a search, a guide readable without internet, and
-  the tour.
-- **Words with a dotted line** can be tapped anywhere in the text and open their explanation.
-- **Plain words** all over the app, chosen by comparing two texts at a time, such as "Kept the phone active".
+- **Help**, the new button beside the gear: all terms explained, a guide and the tour. Words with a dotted line open
+  their explanation when tapped.
+- **Plain words** all over the app, such as "Kept the phone active".
+- "Not captured by Android" is now **Not assigned by Android**, and Metron says why.
+- The page of an app explains keeping the phone active and scheduled wake-ups.
+- **Pages under Hardware and Android explain themselves**: what it is, what draws power and what you can do, and what
+  costs power right now.
+- **Debug log** for finding errors, on from the start and only on your phone; the settings turn it off or share it.
 - "Not captured by Android" is now **Not assigned by Android**. Metron says why, also that a busy app can partly be in
   it, and for periods read from this version on how much arose with the screen on and off.
-- The page of an app says below the values what keeping the phone active and scheduled wake-ups mean.
-- **Pages under Hardware and Android explain themselves**: what it is and, after a tap, what draws power and what you
-  can do. Where nothing is proven, they say so.
-- **A note for right now** there: weak mobile reception, a very bright or fast redrawing screen, always-on display.
-- **Debug log**, on from the start and only on your phone, for finding errors. In the settings you can turn it off, hide
-  or keep private data, and save, share or delete it.
 
 ## 0.7.0 - 2026-12-26
 

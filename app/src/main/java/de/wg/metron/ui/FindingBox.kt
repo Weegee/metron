@@ -61,7 +61,10 @@ fun FindingBox(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 FindingLead(finding)
-                TermText(findingText(finding, format, nowMs), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                val line = findingText(finding, format, nowMs)
+                // A term on the line of a tappable row would take the tap that opens it.
+                if (onClick != null) Text(line, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                else TermText(line, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 if (onClick != null) Icon(painterResource(R.drawable.ic_chevron), contentDescription = null)
             }
             if (actions != null) Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) { actions() }

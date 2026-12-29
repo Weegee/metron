@@ -79,14 +79,14 @@ fun Facts(rows: List<Fact>, modifier: Modifier = Modifier) {
                     }
                 } else if (stacked) {
                     Column(Modifier.weight(1f).padding(end = 8.dp, top = 10.dp, bottom = 10.dp).then(whole)) {
-                        Label(fact.label)
+                        Label(fact.label, plain = fact.open != null)
                         Text(fact.value, style = MaterialTheme.typography.bodyLarge)
                         fact.note?.let { Note(it) }
                     }
                 } else {
                     Column(Modifier.weight(1f).then(whole).padding(vertical = 10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Label(fact.label, Modifier.weight(1f).padding(end = 16.dp))
+                            Label(fact.label, Modifier.weight(1f).padding(end = 16.dp), plain = fact.open != null)
                             Text(fact.value, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.End,
                                 modifier = Modifier.weight(1f))
                         }
@@ -112,10 +112,16 @@ private fun Note(text: String) {
 }
 
 @Composable
-private fun Label(text: String, modifier: Modifier = Modifier) {
+private fun Label(
+    text: String, modifier: Modifier = Modifier,
+    /** The label of a row that opens something: a term on it would take the tap. */
+    plain: Boolean = false,
+) {
     // A long word breaks at a syllable with a hyphen, not wherever the line happens to end.
     val style = MaterialTheme.typography.bodyLarge.copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph)
-    TermText(text, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    if (plain) Text(text, style = style, color = color, modifier = modifier)
+    else TermText(text, style = style, color = color, modifier = modifier)
 }
 
 /** From this font scale on, label and value no longer fit side by side. */
